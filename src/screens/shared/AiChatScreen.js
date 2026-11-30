@@ -26,6 +26,12 @@ import { chooseService, rootRouteForService } from '../../utils/careServices';
 const YES = /^(yes|yeah|yep|yes please|ok|okay|sure|please|go ahead|proceed|let'?s (do it|go)|i would|i'?d like (that|to))\b[.!]*$/i;
 const NO = /^(no|nope|not now|no thanks|no thank you|maybe later|later)\b[.!]*$/i;
 
+// A spoken or typed answer to a booking the assistant has just read back. Looser
+// than YES/NO because speech adds words ("yes please book it"). Only ever acts on
+// the person's own reply to the latest proposal: the model cannot confirm anything.
+const BOOK_YES = /^(yes|yeah|yep|yup|sure|ok|okay|confirm|book it|go ahead|please do|do it|send it|that'?s (fine|right|good)|correct|please)\b/i;
+const BOOK_NO = /^(no|nope|don'?t|do not|cancel|not now|wait|stop|leave it)\b/i;
+
 /**
  * Conversational AI assistant.
  *
@@ -333,6 +339,29 @@ export default function AiChatScreen({ clinician = false, careService = null, ro
     const message = (text ?? input).trim();
     if (!message || busy) return;
 
+    // Yes or no to the booking the assistant just read back (spoken or typed).
+    let pIdx = -1;
+    for (let k = messages.length - 1; k >= 0; k -= 1) { if (messages[k].role === 'assistant') { pIdx = k; break; } }
+    const pending = pIdx >= 0 && messages[pIdx].proposal && !messages[pIdx].booking ? messages[pIdx].proposal : null;
+    if (pending && (BOOK_YES.test(message) || BOOK_NO.test(message))) {
+      const yes = BOOK_YES.test(message) && !BOOK_NO.test(message);
+      setInput('');
+      const voice = voiceModeRef.current ? voiceRef.current : null;
+      setMessages((m) => [...m, { role: 'user', content: message }]);
+      voice?.onTurnStart();
+      let line;
+      if (yes) {
+        const r = await confirmBooking(pIdx, pending);
+        line = r.message;
+      } else {
+        setMessages((m) => { const next = [...m]; if (next[pIdx]) next[pIdx] = { ...next[pIdx], booking: 'declined' }; return next; });
+        line = 'Okay, I have not sent it. Tell me if you would like another time.';
+      }
+      setMessages((m) => [...m, { role: 'assistant', content: line }]);
+      if (voice) { voice.onDelta(line); voice.onDone(); }
+      return;
+    }
+
     // A typed answer to the offer the assistant just made.
     if (pendingOffer.current && (YES.test(message) || NO.test(message))) {
       const offer = pendingOffer.current;
@@ -557,6 +586,7 @@ export default function AiChatScreen({ clinician = false, careService = null, ro
         if (next[index]) next[index] = { ...next[index], booking: 'done', bookingMessage: res.message };
         return next;
       });
+      return { ok: true, message: res?.message || 'Done.' };
     } catch (e) {
       setMessages((m) => {
         const next = [...m];
@@ -568,6 +598,7 @@ export default function AiChatScreen({ clinician = false, careService = null, ro
         }
         return next;
       });
+      return { ok: false, message: e?.message || 'That could not be booked. Please try again.' };
     }
   };
 
