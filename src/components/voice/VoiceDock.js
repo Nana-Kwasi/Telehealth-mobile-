@@ -91,7 +91,7 @@ const removeFile = (uri) => {
 
 const RECORDING_OPTIONS = { ...Audio.RecordingOptionsPresets.HIGH_QUALITY, isMeteringEnabled: true };
 
-const VoiceDock = forwardRef(function VoiceDock({ onUtterance, onEscalation, onClose, onVoiceText, leading = null, endLabel = 'End' }, ref) {
+const VoiceDock = forwardRef(function VoiceDock({ onUtterance, onEscalation, onClose, onVoiceText, leading = null, endLabel = 'End', transparent = false }, ref) {
   const [phase, setPhase] = useState('warming');
   const [caption, setCaption] = useState('Getting ready…');
   const [heard, setHeard] = useState('');
@@ -809,7 +809,7 @@ const VoiceDock = forwardRef(function VoiceDock({ onUtterance, onEscalation, onC
         : '';
 
   return (
-    <View style={styles.dock}>
+    <View style={[styles.dock, transparent && styles.dockClear]}>
       <VoiceOrb state={orbState} levelRef={levelRef} onPress={onOrb} variant={orbVariant} />
       <Text style={styles.caption} numberOfLines={2}>{statusLine}</Text>
       <Text style={styles.hint}>{hint}</Text>
@@ -920,6 +920,7 @@ export function useVoiceReveal(active) {
 const styles = StyleSheet.create({
   dock: { alignItems: 'center', paddingTop: 4, paddingBottom: 10, paddingHorizontal: 16,
     borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(0,0,0,0.08)', backgroundColor: ZC.surface },
+  dockClear: { backgroundColor: 'transparent', borderTopWidth: 0 },
   caption: { marginTop: 2, minHeight: 40, fontSize: 16, lineHeight: 21, color: ZC.ink || '#14121f', textAlign: 'center' },
   hint: { fontSize: 12, color: '#5b6170', marginTop: 2, minHeight: 16 },
   controls: { flexDirection: 'row', alignItems: 'center', marginTop: 10 },

@@ -458,6 +458,31 @@ export default function AiChatScreen({ clinician = false, careService = null, ro
     setVoiceMode(true);
   }, [startInVoice, ready, voiceOk]);
 
+  // "Hi Nessa" on its own: a short spoken greeting, like Siri, then she listens.
+  // Said on the phone, not by the model, so it is instant and never rambles.
+  const greetedWake = useRef(null);
+  useEffect(() => {
+    if (!initialQuestion || initialQuestion.text || !ready || !voiceMode) return undefined;
+    if (greetedWake.current === initialQuestion.at) return undefined;
+    greetedWake.current = initialQuestion.at;
+    const t = setTimeout(async () => {
+      let first = '';
+      try {
+        const p = JSON.parse((await AsyncStorage.getItem('userProfile')) || '{}');
+        first = String(p.fullName || p.name || p.displayName || '').trim().split(/\s+/)[0] || '';
+      } catch { /* no name */ }
+      const h = new Date().getHours();
+      const part = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+      const line = `${part}${first ? `, ${first}` : ''}. How can I help?`;
+      const v = voiceRef.current;
+      if (!v) return;
+      v.onTurnStart();
+      v.onDelta(line);
+      v.onDone();
+    }, 700);
+    return () => clearTimeout(t);
+  }, [initialQuestion, ready, voiceMode]);
+
   // "Hi Nessa, …": the question said after the wake phrase is asked straight away.
   const askedWake = useRef(null);
   useEffect(() => {
@@ -682,21 +707,12 @@ export default function AiChatScreen({ clinician = false, careService = null, ro
   // "Hi Nessa": just the orb at the bottom of the screen, like Siri. Nessa's
   // latest reply shows as a short caption above it, at the pace she speaks it.
   if (compact) {
-    const lastIdx = messages.length - 1;
-    let replyIdx = -1;
-    for (let k = lastIdx; k >= 0; k -= 1) { if (messages[k].role === 'assistant') { replyIdx = k; break; } }
-    const reply = replyIdx >= 0 ? messages[replyIdx].content || '' : '';
-    const shown = voiceMode && replyIdx === lastIdx ? reveal.visible(reply) : reply;
+    // Only the orb: no transcript, the conversation is spoken.
     return (
       <View style={styles.compactWrap}>
-        {shown ? (
-          <ScrollView style={styles.compactReply} contentContainerStyle={{ paddingBottom: 4 }}>
-            <Text style={styles.compactReplyText}>{shown}</Text>
-          </ScrollView>
-        ) : null}
         {voiceMode ? (
           <VoiceDock ref={voiceRef} onUtterance={onVoiceUtterance} onEscalation={onVoiceEscalation}
-            onClose={onLeave} onVoiceText={onVoiceText} endLabel="Done"
+            onClose={onLeave} onVoiceText={onVoiceText} endLabel="Done" transparent
             leading={(
               <TouchableOpacity style={styles.plusBtn} onPress={() => onOpenFull?.()} accessibilityLabel="Open the full chat">
                 <Ionicons name="chatbubble-ellipses-outline" size={21} color={ZC.accentDeep} />
@@ -1143,8 +1159,6 @@ const styles = StyleSheet.create({
   urgentText: { fontSize: 14.5, lineHeight: 22, color: '#7c2d12' },
 
   compactWrap: { paddingTop: 6 },
-  compactReply: { maxHeight: 150, marginHorizontal: 22, marginBottom: 4 },
-  compactReplyText: { fontSize: 16.5, lineHeight: 24, color: ZC.ink, textAlign: 'center' },
   composerWrap: {
     borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(13,13,13,0.14)',
     backgroundColor: '#ffffff', paddingBottom: 4,
