@@ -15,6 +15,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as DocumentPicker from 'expo-document-picker';
 import VoiceDock, { useVoiceReveal } from '../../components/voice/VoiceDock';
 import { voiceAvailable } from '../../components/voice/speechApi';
+import { speakOnDevice } from '../../components/voice/deviceVoice';
 import { wakeWordEnabled, setWakeWordEnabled, wakeWordSupported } from '../../components/voice/useWakeWord';
 import { useNavigation } from '@react-navigation/native';
 import AddServiceModalMobile from '../../components/AddServiceModalMobile';
@@ -629,7 +630,7 @@ export default function AiChatScreen({ clinician = false, careService = null, ro
     if (!last || last.role !== 'assistant' || last.streaming || !last.content || spokenRef.current === i) return;
     spokenRef.current = i;
     Speech.stop();
-    Speech.speak(last.content.replace(/[*_#`>|-]+/g, ' ').replace(/\s+/g, ' ').slice(0, 1200));
+    speakOnDevice(last.content.replace(/[*_#`>|-]+/g, ' ').replace(/\s+/g, ' ').slice(0, 1200));
   }, [messages, speakReplies, voiceMode]);
 
   const toggleRecording = async () => {

@@ -6,6 +6,7 @@ import VoiceIo from '../../../modules/voice-io';
 import VoiceOrb from './VoiceOrb';
 import { pickOrbTheme } from './orbThemes';
 import { speak, transcribe } from './speechApi';
+import { speakOnDevice } from './deviceVoice';
 import { ALL_PHRASES, DIDNT_CATCH, NO_CONNECTION, THINKING, STILL_THINKING, chooseAck, isSmallTalk, pickPhrase } from './voiceAcks';
 import { ALL_BACKCHANNELS, classifyTurn, pickBackchannel } from './voiceTurn';
 import { ZC } from '../../constants/zencare';
@@ -500,8 +501,7 @@ const VoiceDock = forwardRef(function VoiceDock({ onUtterance, onEscalation, onC
     deviceSpeaking.current = true;
     const ended = new Promise((resolve) => {
       Speech.stop();
-      Speech.speak(text, {
-        language: 'en-GB',
+      speakOnDevice(text, {
         rate: 1.0,
         onDone: resolve,
         onStopped: resolve,
