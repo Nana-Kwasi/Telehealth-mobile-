@@ -1,3 +1,4 @@
+import QuestionnaireAnswersMobile from '../../components/QuestionnaireAnswersMobile';
 import TwoFactorChannelPicker from '../../components/TwoFactorChannelPicker';
 import PhoneForSmsMobile from '../../components/PhoneForSmsMobile';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
@@ -73,14 +74,6 @@ const SHARING = {
   labResults:    { label: 'Lab Results',    icon: 'flask-outline',     color: '#d97706' },
 };
 
-/** Intake answers shown read-only on the client's Therapy tab. */
-const THERAPY_FIELDS = [
-  ['therapyType', 'Therapy type'], ['sessionFrequency', 'Session frequency'],
-  ['sessionStructure', 'Session structure'], ['communicationPreference', 'Communication preference'],
-  ['reasonsForTherapy', 'Reasons for therapy'], ['therapyGoals', 'Therapy goals'],
-  ['phq', 'PHQ-9 score'], ['anxiety', 'Anxiety level'], ['depression', 'Depression level'],
-  ['physicalHealth', 'Physical health'], ['sleep', 'Sleep quality'], ['exercise', 'Exercise'],
-];
 
 const DEFAULT_PRIVACY = {
   dataSharing: { records: true, prescriptions: true, appointments: true, labResults: true },
@@ -454,17 +447,13 @@ export default function MedicalSettingsScreen({ navigation, variant = 'medical' 
 
         {/* ═══ THERAPY TAB (clients) ═══ */}
         {activeTab === 'therapy' && (
-          <View style={s.card}>
-            <Text style={s.cardTitle}>Your therapy details</Text>
-            <Text style={s.cardDesc}>From the questionnaire you completed when you joined. Ask your therapist to update anything that has changed.</Text>
-            {THERAPY_FIELDS.map(([key, label]) => {
-              const v = therapyIntake[key];
-              const text = Array.isArray(v) ? v.join(', ') : (v === 0 || v ? String(v) : 'Not specified');
-              return (
-                <Text key={key} style={s.infoRow}><Text style={s.infoKey}>{label}: </Text>{text}</Text>
-              );
-            })}
-          </View>
+          <QuestionnaireAnswersMobile
+            answers={therapyIntake}
+            accent={C.primary}
+            title="Your therapy details"
+            questionnaireOnly
+            intro="Everything you answered in the therapy questionnaire. Ask your therapist to update anything that has changed."
+          />
         )}
 
         {/* ═══ PROFILE TAB ═══ */}

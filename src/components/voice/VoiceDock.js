@@ -91,7 +91,7 @@ const removeFile = (uri) => {
 
 const RECORDING_OPTIONS = { ...Audio.RecordingOptionsPresets.HIGH_QUALITY, isMeteringEnabled: true };
 
-const VoiceDock = forwardRef(function VoiceDock({ onUtterance, onEscalation, onClose, onVoiceText }, ref) {
+const VoiceDock = forwardRef(function VoiceDock({ onUtterance, onEscalation, onClose, onVoiceText, leading = null, endLabel = 'End' }, ref) {
   const [phase, setPhase] = useState('warming');
   const [caption, setCaption] = useState('Getting ready…');
   const [heard, setHeard] = useState('');
@@ -814,6 +814,7 @@ const VoiceDock = forwardRef(function VoiceDock({ onUtterance, onEscalation, onC
       <Text style={styles.caption} numberOfLines={2}>{statusLine}</Text>
       <Text style={styles.hint}>{hint}</Text>
       <View style={styles.controls}>
+        {leading}
         <TouchableOpacity style={[styles.ctrl, phase === 'muted' && styles.ctrlActive]} onPress={toggleMute}
           accessibilityLabel={phase === 'muted' ? 'Unmute' : 'Mute'}>
           <Text style={[styles.ctrlText, phase === 'muted' && styles.ctrlTextActive]}>
@@ -821,7 +822,7 @@ const VoiceDock = forwardRef(function VoiceDock({ onUtterance, onEscalation, onC
           </Text>
         </TouchableOpacity>
         <TouchableOpacity style={[styles.ctrl, styles.end]} onPress={onClose} accessibilityLabel="End voice conversation">
-          <Text style={[styles.ctrlText, styles.endText]}>End</Text>
+          <Text style={[styles.ctrlText, styles.endText]}>{endLabel}</Text>
         </TouchableOpacity>
       </View>
     </View>
@@ -921,7 +922,7 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(0,0,0,0.08)', backgroundColor: ZC.surface },
   caption: { marginTop: 2, minHeight: 40, fontSize: 16, lineHeight: 21, color: ZC.ink || '#14121f', textAlign: 'center' },
   hint: { fontSize: 12, color: '#5b6170', marginTop: 2, minHeight: 16 },
-  controls: { flexDirection: 'row', marginTop: 10 },
+  controls: { flexDirection: 'row', alignItems: 'center', marginTop: 10 },
   ctrl: { paddingHorizontal: 22, paddingVertical: 10, borderRadius: 22, marginHorizontal: 6,
     backgroundColor: ZC.accentWash, minHeight: 44, justifyContent: 'center' },
   ctrlActive: { backgroundColor: ZC.accent },

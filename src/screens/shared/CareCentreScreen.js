@@ -7,7 +7,8 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRoute } from '@react-navigation/native';
-import ZCGround from '../../components/ZCGround';
+// Plain ground, the same as My Journal (no artwork behind the cards).
+const PlainGround = ({ children }) => <View style={{ flex: 1 }}>{children}</View>;
 import { api, getStoredUserId } from '../../services/apiClient';
 
 /**
@@ -143,9 +144,9 @@ export default function CareCentreScreen() {
 
   if (loading) {
     return (
-      <ZCGround>
+      <PlainGround>
         <View style={styles.centered}><ActivityIndicator color={P.accent} size="large" /></View>
-      </ZCGround>
+      </PlainGround>
     );
   }
 
@@ -157,7 +158,7 @@ export default function CareCentreScreen() {
     : String(r.times_of_day || '').replace(/[{}]/g, '').split(',')).filter(Boolean);
 
   return (
-    <ZCGround>
+    <PlainGround>
       <ScrollView showsVerticalScrollIndicator={false}
       // The keyboard covered whatever was being typed into: this screen had
       // no keyboard handling at all. iOS insets the scroll view; Android
@@ -388,7 +389,7 @@ export default function CareCentreScreen() {
           ))}
         </Section>
       </ScrollView>
-    </ZCGround>
+    </PlainGround>
   );
 }
 

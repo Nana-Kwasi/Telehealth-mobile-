@@ -1,7 +1,7 @@
 import React from 'react';
 import { TouchableOpacity, Text, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { chooseService, rootRouteForService, useAccountServices } from '../utils/careServices';
+import { switchToService, useAccountServices } from '../utils/careServices';
 
 /**
  * "Switch to Therapy / Medical" for an account that uses both services. Shown
@@ -13,12 +13,7 @@ export default function ServiceSwitchRow({ navigation, profile, current, color =
   if (services.length < 2) return null;
   const to = current === 'medical' ? 'therapy' : 'medical';
 
-  const onPress = async () => {
-    await chooseService(profile?.id || profile?.uid, to);
-    navigation.closeDrawer?.();
-    const root = navigation.getParent() || navigation;
-    root.reset({ index: 0, routes: [{ name: rootRouteForService(to) }] });
-  };
+  const onPress = () => switchToService(navigation, to);
 
   return (
     <TouchableOpacity style={[styles.row, { borderColor: color }]} onPress={onPress} activeOpacity={0.7}>

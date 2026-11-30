@@ -5,7 +5,9 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { ZC } from '../constants/zencare';
 import { api } from '../services/apiClient';
+import { useIsFocused } from '@react-navigation/native';
 import AiChatScreen from '../screens/shared/AiChatScreen';
+import useWakeWord from './voice/useWakeWord';
 
 /**
  * Floating entry point to the AI assistant.
@@ -17,9 +19,17 @@ import AiChatScreen from '../screens/shared/AiChatScreen';
  * The label is always visible on first render rather than an unexplained
  * sparkle: a patient should know what they are tapping before they tap it.
  */
-export default function AiAssistantFab({ clinician = false, bottom = 24, careService = null }) {
+export default function AiAssistantFab({ clinician = false, bottom = 24, careService = null, wakeWord = false }) {
   const [open, setOpen] = useState(false);
   const [available, setAvailable] = useState(false);
+  // What was said after "Hi Nessa", handed to the assistant as its first question.
+  const [wakeQuestion, setWakeQuestion] = useState(null);
+  const focused = useIsFocused();
+  const { listening } = useWakeWord({
+    active: wakeWord && available && focused && !open,
+    onWake: (text) => { setWakeQuestion({ text, at: Date.now() }); setOpen(true); },
+  });
+  const close = () => { setOpen(false); setWakeQuestion(null); };
 
   useEffect(() => {
     let cancelled = false;
@@ -46,25 +56,26 @@ export default function AiAssistantFab({ clinician = false, bottom = 24, careSer
         accessibilityLabel={clinician ? 'Open AI clinical assistant' : 'Open AI health assistant'}
       >
         <Ionicons name="sparkles" size={18} color="#ffffff" />
-        <Text style={styles.fabText}>{clinician ? 'AI Assistant' : 'Ask AI'}</Text>
+        <Text style={styles.fabText}>{clinician ? 'AI Assistant' : listening ? 'Say "Hi Nessa"' : 'Ask Nessa'}</Text>
       </TouchableOpacity>
 
       <Modal
         visible={open}
         animationType="slide"
         presentationStyle="pageSheet"
-        onRequestClose={() => setOpen(false)}
+        onRequestClose={close}
       >
         <View style={styles.sheetHeader}>
           <Text style={styles.sheetTitle}>
             {clinician ? 'NessaHub Clinical Assistant' : 'NessaHub Assistant'}
           </Text>
-          <TouchableOpacity onPress={() => setOpen(false)} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
+          <TouchableOpacity onPress={close} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
             <Ionicons name="close" size={24} color={ZC.ink2} />
           </TouchableOpacity>
         </View>
         <View style={styles.sheetBody}>
-          <AiChatScreen clinician={clinician} careService={careService} onLeave={() => setOpen(false)} />
+          <AiChatScreen clinician={clinician} careService={careService} onLeave={close}
+            startInVoice={!clinician} initialQuestion={wakeQuestion} />
         </View>
       </Modal>
     </>

@@ -3,7 +3,8 @@ import {
   View, Text, ScrollView, StyleSheet, ActivityIndicator, RefreshControl,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import ZCGround from '../../components/ZCGround';
+// Plain ground, the same as My Journal (no artwork behind the cards).
+const PlainGround = ({ children }) => <View style={{ flex: 1 }}>{children}</View>;
 import GlassFill, { glassStyle } from '../../components/GlassFill';
 import { ZC, zcStyles } from '../../constants/zencare';
 import { api } from '../../services/apiClient';
@@ -40,14 +41,14 @@ export default function MyCarePlanScreen({ peopleNoun = 'clinician' }) {
 
   if (loading) {
     return (
-      <ZCGround>
+      <PlainGround>
         <View style={styles.centered}><ActivityIndicator color={ZC.accent} size="large" /></View>
-      </ZCGround>
+      </PlainGround>
     );
   }
 
   return (
-    <ZCGround>
+    <PlainGround>
       <ScrollView showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.content}
         refreshControl={
@@ -82,7 +83,7 @@ export default function MyCarePlanScreen({ peopleNoun = 'clinician' }) {
           </View>
         ))}
       </ScrollView>
-    </ZCGround>
+    </PlainGround>
   );
 }
 

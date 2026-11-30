@@ -386,6 +386,14 @@ const ClientScheduleScreen = ({ navigation, route }) => {
         return;
       }
 
+      // File it on Billing (the server re-verifies with Paystack; one record per reference).
+      if (paid.reference) {
+        api('/api/v1/payments/record', {
+          method: 'POST',
+          body: { reference: paid.reference, description: `Therapy session with ${therapistData.name || 'your therapist'}` },
+        }).catch(() => {});
+      }
+
       await api('/api/v1/scheduled-calls', {
         method: 'POST',
         body: {
@@ -422,13 +430,6 @@ const ClientScheduleScreen = ({ navigation, route }) => {
     <View style={styles.container}>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity 
-          onPress={() => navigation.navigate('Home')}
-          style={styles.backButton}
-          activeOpacity={0.7}
-        >
-          <Ionicons name="arrow-back" size={26} color={Colors.text} />
-        </TouchableOpacity>
         <View style={styles.monthNavigation}>
           <TouchableOpacity onPress={() => navigateMonth(-1)} style={styles.navButton}>
             <Ionicons name="chevron-back" size={20} color={Colors.text} />
@@ -1118,8 +1119,9 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   calendarDay: {
-    width: width / 7,
-    minHeight: 100,
+    // A seventh of the GRID, not the screen: the card's margins pushed Sunday off the edge.
+    width: `${100 / 7}%`,
+    minHeight: 84,
     borderRightWidth: 0,
     borderBottomWidth: 0.5,
     borderColor: Colors.border,

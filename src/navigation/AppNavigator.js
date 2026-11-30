@@ -195,6 +195,7 @@ import MedPsychPsychiatristsScreen from '../screens/medpsych/MedPsychPsychiatris
 import MedPsychBookingScreen from '../screens/medpsych/MedPsychBookingScreen';
 
 // Drawer content components
+import { ServiceChooserGate } from '../components/ServiceChooserMobile';
 import CustomDrawerContent from '../components/CustomDrawerContent';
 import MedicalDrawerContent from '../components/MedicalDrawerContent';
 import TherapistDrawerContent from '../components/TherapistDrawerContent';
@@ -865,6 +866,7 @@ const TherapyDrawerNavigator = ({ profile }) => {
   const isSecondOpinion = tier === 'second_opinion';
 
   return (
+    <ServiceChooserGate profile={profile} current="therapy">
     <TherapyDrawer.Navigator
       drawerContent={(props) => <CustomDrawerContent {...props} profile={profile} />}
       screenOptions={{
@@ -923,7 +925,7 @@ const TherapyDrawerNavigator = ({ profile }) => {
       {/* The receiving end of the therapist's wellness messages — email-only
           until now, so there was no way to re-read one. */}
       <TherapyDrawer.Screen name="TherapyRecords" options={{ title: 'My Records' }}>
-        {(props) => <RecordExplorerScreen {...props} title="My records" />}
+        {(props) => <RecordExplorerScreen {...props} title="My records" side="therapy" />}
       </TherapyDrawer.Screen>
       <TherapyDrawer.Screen name="TherapyCarePlan" options={{ title: 'My Care Plan' }}>
         {(props) => <MyCarePlanScreen {...props} peopleNoun="therapist" />}
@@ -941,12 +943,14 @@ const TherapyDrawerNavigator = ({ profile }) => {
       <TherapyDrawer.Screen name="Settings" component={ClientSettingsScreen} />
       <TherapyDrawer.Screen name="Support" component={ClientSupportScreen} />
     </TherapyDrawer.Navigator>
+    </ServiceChooserGate>
   );
 };
 
 // ── Medical Drawer ──
 const MedicalDrawerNavigator = ({ profile }) => {
   return (
+    <ServiceChooserGate profile={profile} current="medical">
     <MedicalDrawer.Navigator
       drawerContent={(props) => <MedicalDrawerContent {...props} profile={profile} />}
       screenOptions={{
@@ -975,7 +979,7 @@ const MedicalDrawerNavigator = ({ profile }) => {
       <MedicalDrawer.Screen name="MedicalAiAssistant" component={AiChatScreen} options={{ title: 'NessaHub Assistant' }} />
       <MedicalDrawer.Screen name="MedicalCare" component={CareCentreScreen} options={{ title: 'My Care' }} />
       <MedicalDrawer.Screen name="MedicalRecords" options={{ title: 'My Records' }}>
-        {(props) => <RecordExplorerScreen {...props} title="My records" />}
+        {(props) => <RecordExplorerScreen {...props} title="My records" side="medical" />}
       </MedicalDrawer.Screen>
       <MedicalDrawer.Screen name="MedicalCarePlan" options={{ title: 'My Care Plan' }}>
         {(props) => <MyCarePlanScreen {...props} peopleNoun="doctor" />}
@@ -992,6 +996,7 @@ const MedicalDrawerNavigator = ({ profile }) => {
       <MedicalDrawer.Screen name="MedicalNotificationPrefs" component={NotificationPreferencesScreen} options={{ title: 'Notification settings' }} />
       <MedicalDrawer.Screen name="MedicalSettings"      component={MedicalSettingsScreen}      options={{ title: 'My Profile' }} />
     </MedicalDrawer.Navigator>
+    </ServiceChooserGate>
   );
 };
 
@@ -1280,7 +1285,7 @@ const AppNavigator = () => {
         <Stack.Screen name="Questionnaire" component={QuestionnaireScreen} options={{ title: 'Getting to know you' }} />
         <Stack.Screen name="SignUp" component={SignUpScreen} options={{ title: 'Create Account' }} />
         <Stack.Screen name="MatchTherapist" component={MatchTherapistScreen} options={{ title: 'Choose your therapist' }} />
-        <Stack.Screen name="Payment" component={PaymentScreen} options={{ title: 'Choose your plan' }} />
+        <Stack.Screen name="Payment" component={PaymentScreen} options={({ route }) => ({ title: route.params?.therapist ? 'First session' : 'Choose your plan' })} />
         <Stack.Screen name="ParentGuardianInfo" component={ParentGuardianInfoScreen} options={{ title: 'Parent/Guardian Information' }} />
         <Stack.Screen name="ChildInfo" component={ChildInfoScreen} options={{ title: 'Child Information' }} />
         <Stack.Screen name="ParentConsent" component={ParentConsentScreen} options={{ title: 'Parent Consent' }} />

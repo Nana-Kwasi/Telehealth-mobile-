@@ -130,6 +130,8 @@ export async function signInWithEmailOrUsername(identifier, password) {
 
   const mobileRole = mapRole(data.role);
 
+  // A new sign-in: a two-service account is asked which dashboard to open.
+  try { (await import('../utils/careServices')).resetAccountServicesCache(); } catch { /* ignore */ }
   await storeSession({
     token: data.token,
     refreshToken: data.refreshToken,
@@ -323,6 +325,8 @@ async function finishSession(data, fallbackEmail) {
   try { (await import('./sessionIdle')).touchActivity(); } catch { /* ignore */ }
   const mobileRole = mapRole(data.role);
 
+  // A new sign-in: a two-service account is asked which dashboard to open.
+  try { (await import('../utils/careServices')).resetAccountServicesCache(); } catch { /* ignore */ }
   await storeSession({
     token: data.token,
     refreshToken: data.refreshToken,

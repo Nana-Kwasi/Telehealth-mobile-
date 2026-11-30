@@ -4,7 +4,8 @@ import {
   ActivityIndicator, RefreshControl,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import ZCGround from '../../components/ZCGround';
+// Plain ground, the same as My Journal (no artwork behind the cards).
+const PlainGround = ({ children }) => <View style={{ flex: 1 }}>{children}</View>;
 import GlassFill, { glassStyle } from '../../components/GlassFill';
 import { ZC, zcStyles } from '../../constants/zencare';
 import { api } from '../../services/apiClient';
@@ -19,7 +20,7 @@ import { api } from '../../services/apiClient';
  * narration fails the entries still render, and when nothing matches the screen
  * says so rather than showing a reassuring paragraph about an empty record.
  */
-export default function RecordExplorerScreen({ route, title = 'My records' }) {
+export default function RecordExplorerScreen({ route, title = 'My records', side = null }) {
   const subjectId = route?.params?.subjectId || null;
 
   const [query, setQuery] = useState('');
@@ -32,7 +33,9 @@ export default function RecordExplorerScreen({ route, title = 'My records' }) {
 
   const loadTimeline = useCallback(async () => {
     try {
-      const qs = subjectId ? `?subjectId=${encodeURIComponent(subjectId)}` : '';
+      // side: which half of a two-service account (medical or therapy) to show.
+      const params = [subjectId ? `subjectId=${encodeURIComponent(subjectId)}` : null, side ? `side=${side}` : null].filter(Boolean);
+      const qs = params.length ? `?${params.join('&')}` : '';
       const res = await api(`/api/v1/ai/records/timeline${qs}`);
       setTimeline(res?.ok ? res : null);
     } catch {
@@ -41,7 +44,7 @@ export default function RecordExplorerScreen({ route, title = 'My records' }) {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [subjectId]);
+  }, [subjectId, side]);
 
   useEffect(() => { loadTimeline(); }, [loadTimeline]);
 
@@ -51,7 +54,7 @@ export default function RecordExplorerScreen({ route, title = 'My records' }) {
     try {
       const res = await api('/api/v1/ai/records/search', {
         method: 'POST',
-        body: { subjectId, query },
+        body: { subjectId, query, side },
       });
       if (!res?.ok) { setError(res?.message || 'That search could not be run.'); return; }
       setResult(res);
@@ -64,14 +67,14 @@ export default function RecordExplorerScreen({ route, title = 'My records' }) {
 
   if (loading) {
     return (
-      <ZCGround>
+      <PlainGround>
         <View style={styles.centered}><ActivityIndicator color={ZC.accent} size="large" /></View>
-      </ZCGround>
+      </PlainGround>
     );
   }
 
   return (
-    <ZCGround>
+    <PlainGround>
       <ScrollView showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
@@ -151,7 +154,7 @@ export default function RecordExplorerScreen({ route, title = 'My records' }) {
           )
         ) : null}
       </ScrollView>
-    </ZCGround>
+    </PlainGround>
   );
 }
 

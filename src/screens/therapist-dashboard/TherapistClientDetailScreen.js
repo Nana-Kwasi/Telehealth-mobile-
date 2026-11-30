@@ -1,3 +1,4 @@
+import QuestionnaireAnswersMobile from '../../components/QuestionnaireAnswersMobile';
 import { IconBubbleMobile, EmptyLineMobile } from '../../components/EmptyStateMobile';
 import { usePlatformFeatures, featureOn, SCREEN_FEATURE } from '../../utils/platformFeatures';
 import React, { useState, useEffect } from 'react';
@@ -130,45 +131,7 @@ function NoteListCard({ note, kind, onOpen }) {
 }
 
 function QuestionnairePanel({ client }) {
-  const sections = getQuestionnaireGroupedSections(client);
-  const totalFields = sections.reduce((sum, s) => sum + s.rows.length, 0);
-  if (!sections.length) {
-    return (
-      <View style={styles.card}>
-        <Text style={styles.cardSectionTitle}>Full questionnaire responses</Text>
-        <EmptyLineMobile icon="PrescriptionDocument" tone="violet" style={styles.emptyHint}>No questionnaire responses on file.</EmptyLineMobile>
-      </View>
-    );
-  }
-  return (
-    <View style={styles.card}>
-      <View style={styles.qHeader}>
-        <Text style={styles.cardSectionTitle}>Full questionnaire responses</Text>
-        <Text style={styles.qCount}>{sections.length} sections · {totalFields} answers</Text>
-      </View>
-      {sections.map((section) => (
-        <View key={section.id} style={styles.qSection}>
-          <Text style={styles.qSectionTitle}>{section.title}</Text>
-          {section.phq9Summary && (
-            <View style={styles.phq9Summary}>
-              <Text style={styles.phq9Score}>
-                Total: <Text style={{ fontWeight: '800' }}>{section.phq9Summary.total}</Text> / {section.phq9Summary.maxScore}
-              </Text>
-              {section.phq9Summary.severity && (
-                <Text style={styles.phq9Severity}>{section.phq9Summary.severity.label}</Text>
-              )}
-            </View>
-          )}
-          {section.rows.map((row) => (
-            <View key={row.fieldKey} style={styles.qField}>
-              <Text style={styles.qFieldLabel}>{row.label}</Text>
-              <Text style={styles.qFieldValue}>{row.value}</Text>
-            </View>
-          ))}
-        </View>
-      ))}
-    </View>
-  );
+  return <QuestionnaireAnswersMobile answers={client} title="Full questionnaire responses" intro="Everything this client answered when they joined therapy." />;
 }
 
 const TAB_FEATURE = { measures: 'scoredMeasures', mse: 'psychRecord', diagnosis: 'psychRecord', private: 'psychRecord' };

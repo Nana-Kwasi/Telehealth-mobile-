@@ -5,7 +5,8 @@ import {
   ActivityIndicator, RefreshControl,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import ZCGround from '../../components/ZCGround';
+// Plain ground, the same as My Journal (no artwork behind the cards).
+const PlainGround = ({ children }) => <View style={{ flex: 1 }}>{children}</View>;
 import { MedicalColors } from '../../constants/colors';
 import { api } from '../../services/apiClient';
 
@@ -44,14 +45,14 @@ export default function MyWellnessScreen({ peopleNoun = 'therapist' }) {
 
   if (loading) {
     return (
-      <ZCGround>
+      <PlainGround>
         <View style={styles.centered}><ActivityIndicator color={MedicalColors.primary} size="large" /></View>
-      </ZCGround>
+      </PlainGround>
     );
   }
 
   return (
-    <ZCGround>
+    <PlainGround>
       <ScrollView showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.content}
         refreshControl={
@@ -172,7 +173,7 @@ export default function MyWellnessScreen({ peopleNoun = 'therapist' }) {
           );
         })}
       </ScrollView>
-    </ZCGround>
+    </PlainGround>
   );
 }
 

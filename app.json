@@ -17,7 +17,9 @@
       "bundleIdentifier": "com.nessahub.client",
       "infoPlist": {
         "NSFaceIDUsageDescription": "NessaHub uses Face ID so you can sign in without typing your password, and to lock your journal if you choose. Your face data never leaves your device.",
-        "NSLocalNetworkUsageDescription": "NessaHub connects to the NessaHub server on your local network to load your care information."
+        "NSLocalNetworkUsageDescription": "NessaHub connects to the NessaHub server on your local network to load your care information.",
+        "NSSpeechRecognitionUsageDescription": "NessaHub listens on your phone for \"Hi Nessa\" while your dashboard is open, so you can talk to the assistant hands-free. Nothing is sent anywhere until you say it.",
+        "NSMicrophoneUsageDescription": "NessaHub uses the microphone for video calls, voice messages and talking to the NessaHub Assistant."
       }
     },
     "android": {

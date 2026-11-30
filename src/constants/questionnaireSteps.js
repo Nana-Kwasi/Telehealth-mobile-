@@ -252,105 +252,57 @@ export const steps = [
     ]
   },
   {
-    key: 'phq9_1',
-    title: 'PHQ-9: Interest & Pleasure',
+    key: 'phq9',
+    title: 'PHQ-9: Over the last 2 weeks',
     fields: [
       {
         type: 'phq9_single',
         name: 'phq9_1',
         label: 'Little interest or pleasure in doing things',
         question: 'Little interest or pleasure in doing things'
-      }
-    ]
-  },
-  {
-    key: 'phq9_2',
-    title: 'PHQ-9: Feeling Down',
-    fields: [
+      },
       {
         type: 'phq9_single',
         name: 'phq9_2',
         label: 'Feeling down, depressed, or hopeless',
         question: 'Feeling down, depressed, or hopeless'
-      }
-    ]
-  },
-  {
-    key: 'phq9_3',
-    title: 'PHQ-9: Sleep Problems',
-    fields: [
+      },
       {
         type: 'phq9_single',
         name: 'phq9_3',
         label: 'Trouble falling or staying asleep, or sleeping too much',
         question: 'Trouble falling or staying asleep, or sleeping too much'
-      }
-    ]
-  },
-  {
-    key: 'phq9_4',
-    title: 'PHQ-9: Energy Level',
-    fields: [
+      },
       {
         type: 'phq9_single',
         name: 'phq9_4',
         label: 'Feeling tired or having little energy',
         question: 'Feeling tired or having little energy'
-      }
-    ]
-  },
-  {
-    key: 'phq9_5',
-    title: 'PHQ-9: Appetite',
-    fields: [
+      },
       {
         type: 'phq9_single',
         name: 'phq9_5',
         label: 'Poor appetite or overeating',
         question: 'Poor appetite or overeating'
-      }
-    ]
-  },
-  {
-    key: 'phq9_6',
-    title: 'PHQ-9: Self-Worth',
-    fields: [
+      },
       {
         type: 'phq9_single',
         name: 'phq9_6',
         label: 'Feeling bad about yourself',
         question: 'Feeling bad about yourself'
-      }
-    ]
-  },
-  {
-    key: 'phq9_7',
-    title: 'PHQ-9: Concentration',
-    fields: [
+      },
       {
         type: 'phq9_single',
         name: 'phq9_7',
         label: 'Trouble concentrating on things',
         question: 'Trouble concentrating on things'
-      }
-    ]
-  },
-  {
-    key: 'phq9_8',
-    title: 'PHQ-9: Movement',
-    fields: [
+      },
       {
         type: 'phq9_single',
         name: 'phq9_8',
         label: 'Moving or speaking slowly/being fidgety or restless',
         question: 'Moving or speaking slowly/being fidgety or restless'
-      }
-    ]
-  },
-  {
-    key: 'phq9_9',
-    title: 'PHQ-9: Thoughts',
-    fields: [
+      },
       {
         type: 'phq9_single',
         name: 'phq9_9',

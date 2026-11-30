@@ -58,9 +58,11 @@
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Allow $(PRODUCT_NAME) to access your location</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Allow $(PRODUCT_NAME) to access your microphone</string>
+	<string>NessaHub uses the microphone for video calls, voice messages and talking to the NessaHub Assistant.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Allow $(PRODUCT_NAME) to access your photos</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>NessaHub listens on your phone for Hi Nessa while your dashboard is open, so you can talk to the assistant hands-free. Nothing is sent anywhere until you say it.</string>
 	<key>RCTNewArchEnabled</key>
 	<true/>
 	<key>UILaunchStoryboardName</key>

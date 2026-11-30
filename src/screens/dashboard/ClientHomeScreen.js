@@ -566,29 +566,6 @@ const ClientHomeScreen = ({ navigation }) => {
         </View>
       </View>
 
-      {/* Full width: squeezed into half a row it wrapped one letter per line. */}
-      <WeatherCardMobile profile={locationProfile || clientData} />
-
-      {/* Quick Actions */}
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Quick Actions</Text>
-        <View style={styles.actionsGrid}>
-          {quickActions.map((action, index) => (
-            <TouchableOpacity
-              key={index}
-              style={[styles.actionCard, glassStyle]}
-              onPress={() => navigation.navigate(action.screen)}
-            >
-              <GlassFill />
-              <View style={[styles.actionIconContainer, { backgroundColor: `${action.color}20` }]}>
-                <Ionicons name={action.icon} size={28} color={action.color} />
-              </View>
-              <Text style={styles.actionLabel}>{action.label}</Text>
-            </TouchableOpacity>
-          ))}
-        </View>
-      </View>
-
       {/* You, your therapist and the two things to reach for: one row.
           Therapist and location as small tiles, mood check-in and crisis help
           as round buttons with their own icon, so neither needs a sentence. */}
@@ -622,6 +599,10 @@ const ClientHomeScreen = ({ navigation }) => {
           <Text style={styles.careTileLink}>Update</Text>
         </TouchableOpacity>
 
+      </View>
+
+      {/* Log mood and Get help, on their own row under the tiles. */}
+      <View style={styles.careButtonsRow}>
         <View style={styles.careRoundWrap}>
           <TouchableOpacity style={styles.careRoundRing} onPress={() => setShowMoodModal(true)}
             accessibilityLabel="Log how you feel" activeOpacity={0.85}>
@@ -640,6 +621,214 @@ const ClientHomeScreen = ({ navigation }) => {
           </TouchableOpacity>
           <Text style={[styles.careRoundCaption, { color: '#b91c1c' }]}>Get help</Text>
         </View>
+      </View>
+
+      {/* Full width: squeezed into half a row it wrapped one letter per line. */}
+      <WeatherCardMobile profile={locationProfile || clientData} />
+
+      {/* Quick Actions */}
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>Quick Actions</Text>
+        <View style={styles.actionsGrid}>
+          {quickActions.map((action, index) => (
+            <TouchableOpacity
+              key={index}
+              style={[styles.actionCard, glassStyle]}
+              onPress={() => navigation.navigate(action.screen)}
+            >
+              <GlassFill />
+              <View style={[styles.actionIconContainer, { backgroundColor: `${action.color}20` }]}>
+                <Ionicons name={action.icon} size={28} color={action.color} />
+              </View>
+              <Text style={styles.actionLabel}>{action.label}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+      </View>
+
+      {/* Live calendar - days with sessions marked */}
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>My sessions calendar</Text>
+        <View style={styles.calendarCard}>
+          <View style={styles.monthNav}>
+            <TouchableOpacity onPress={() => setCalendarMonth(new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() - 1))}>
+              <Ionicons name="chevron-back" size={24} color={Colors.text} />
+            </TouchableOpacity>
+            <Text style={styles.monthTitle}>{calendarMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</Text>
+            <TouchableOpacity onPress={() => setCalendarMonth(new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + 1))}>
+              <Ionicons name="chevron-forward" size={24} color={Colors.text} />
+            </TouchableOpacity>
+          </View>
+          <View style={styles.weekdayRow}>
+            {weekDays.map(day => (
+              <Text key={day} style={styles.weekdayLabel}>{day}</Text>
+            ))}
+          </View>
+          <View style={styles.calendarGrid}>
+            {getCalendarDays().map((day, i) => {
+              const dateStr = day.toISOString().split('T')[0];
+              const scheduled = isScheduledDay(day);
+              const dayContent = (
+                <>
+                  <Text style={[
+                    styles.calendarDayNum,
+                    !isCurrentMonthDay(day) && styles.calendarDayNumOther,
+                    scheduled && styles.calendarDayNumScheduled,
+                  ]}>
+                    {day.getDate()}
+                  </Text>
+                  {scheduled && <Ionicons name="checkmark" size={12} color="#fff" style={styles.calendarTick} />}
+                </>
+              );
+              const dayStyle = [
+                styles.calendarDay,
+                !isCurrentMonthDay(day) && styles.calendarDayOther,
+                isToday(day) && styles.calendarDayToday,
+                scheduled && styles.calendarDayScheduled,
+              ];
+              // A day with a session shows it; a free day from today on opens booking on that
+              // date — as on the therapist home.
+              return (
+                <TouchableOpacity
+                  key={i}
+                  style={dayStyle}
+                  onPress={() => (scheduled ? setSelectedDateForModal(dateStr) : bookOnDay(day))}
+                  activeOpacity={0.7}
+                >
+                  {dayContent}
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+          <Text style={styles.calendarLegend}>✓ = day with a session (tap for details) · tap a free day to book</Text>
+        </View>
+      </View>
+
+      <Modal
+        visible={!!selectedDateForModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setSelectedDateForModal(null)}
+      >
+        <TouchableOpacity
+          style={styles.dateModalOverlay}
+          activeOpacity={1}
+          onPress={() => setSelectedDateForModal(null)}
+        >
+          <TouchableOpacity style={styles.dateModalContent} activeOpacity={1} onPress={() => {}}>
+            <Text style={styles.dateModalTitle}>
+              {selectedDateForModal
+                ? new Date(selectedDateForModal + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
+                : ''}
+            </Text>
+            {selectedDateForModal && getSessionsForDate(selectedDateForModal).length > 0 ? (
+              getSessionsForDate(selectedDateForModal).map((session, idx) => (
+                <View key={session.id || idx} style={styles.dateModalSession}>
+                  <Text style={styles.dateModalTime}>{formatTimeOnly(session.scheduledTime)}</Text>
+                  <Text style={styles.dateModalMeta}>
+                    {session.duration ? `${session.duration} min` : ''} • {session.status || 'scheduled'}
+                  </Text>
+                  {session.therapistName && (
+                    <Text style={styles.dateModalTherapist}>Therapist: {session.therapistName}</Text>
+                  )}
+                  {session.notes ? (
+                    <Text style={styles.dateModalNotes} numberOfLines={3}>{session.notes}</Text>
+                  ) : null}
+                </View>
+              ))
+            ) : (
+              <Text style={styles.dateModalEmpty}>No session details for this date.</Text>
+            )}
+            {selectedDateForModal && selectedDateForModal >= new Date().toISOString().split('T')[0] ? (
+              <TouchableOpacity
+                style={styles.dateModalBook}
+                onPress={() => {
+                  const d = new Date(selectedDateForModal + 'T12:00:00');
+                  setSelectedDateForModal(null);
+                  bookOnDay(d, true);
+                }}
+              >
+                <Ionicons name="add-circle-outline" size={18} color="#fff" />
+                <Text style={styles.dateModalBookText}>Book a session on this day</Text>
+              </TouchableOpacity>
+            ) : null}
+            <TouchableOpacity
+              style={styles.dateModalClose}
+              onPress={() => setSelectedDateForModal(null)}
+            >
+              <Text style={styles.dateModalCloseText}>Close</Text>
+            </TouchableOpacity>
+          </TouchableOpacity>
+        </TouchableOpacity>
+      </Modal>
+
+      {/* Progress bar (same % as therapist dashboard) */}
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>Your progress</Text>
+        {/* Same four metrics, same maths, as the web dashboard — see
+            utils/clientDashboardMetrics.js. A metric with nothing recorded shows
+            "—" and says why, rather than a 0% bar that reads as a real score. */}
+        {/* Each metric is its own glass card, matching the therapist
+            dashboard's panels. The colour is per-metric so the four are
+            distinguishable at a glance rather than four identical violet bars —
+            all four are dark enough to carry their own label on the tint. */}
+        <View style={styles.metricGrid}>
+          {progressMetrics.map((m) => {
+            const hasValue = typeof m.value === 'number';
+            const tint = METRIC_TINTS[m.key] || METRIC_TINTS.default;
+            return (
+              <View key={m.key} style={[styles.metricCard, glassStyle]}>
+                <GlassFill />
+                <View style={styles.metricHeader}>
+                  <View style={[styles.metricDot, { backgroundColor: tint }]} />
+                  <Text style={styles.metricLabel}>{m.label}</Text>
+                  <Text style={[styles.metricValue, { color: hasValue ? tint : '#44474f' }]}>
+                    {hasValue ? `${m.value}%` : '—'}
+                  </Text>
+                </View>
+                <View style={styles.progressBarTrack}>
+                  <View
+                    style={[
+                      styles.progressBarFill,
+                      { width: `${hasValue ? m.value : 0}%`, backgroundColor: tint },
+                    ]}
+                  />
+                </View>
+                <Text style={styles.metricDetail}>{m.detail}</Text>
+              </View>
+            );
+          })}
+        </View>
+      </View>
+
+      {/* Treatment goals — the client home screen showed none at all, even though
+          the therapist sets them and the client's own dashboard tile counts them. */}
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>Your goals</Text>
+        {clientGoals.length === 0 ? (
+          <Text style={styles.emptyHint}>Your therapist has not set any goals yet.</Text>
+        ) : (
+          clientGoals.map((g) => {
+            const done = String(g.status || '').toLowerCase() === 'completed' || Number(g.progress) >= 100;
+            return (
+              <View key={g.id} style={styles.goalRow}>
+                <Ionicons
+                  name={done ? 'checkmark-circle' : 'ellipse-outline'}
+                  size={20}
+                  color={done ? '#10b981' : '#cbd5e1'}
+                />
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.goalRowTitle, done && styles.goalRowTitleDone]}>
+                    {g.title || g.goalTitle}
+                  </Text>
+                  {g.description ? <Text style={styles.goalRowDesc}>{g.description}</Text> : null}
+                  {g.targetDate ? <Text style={styles.goalRowMeta}>Target {g.targetDate}</Text> : null}
+                </View>
+                <Text style={styles.goalRowPct}>{Number(g.progress) || 0}%</Text>
+              </View>
+            );
+          })
+        )}
       </View>
 
       {/* Next Session */}
@@ -801,191 +990,6 @@ const ClientHomeScreen = ({ navigation }) => {
         </KeyboardAvoidingView>
       </Modal>
 
-      {/* Progress bar (same % as therapist dashboard) */}
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Your progress</Text>
-        {/* Same four metrics, same maths, as the web dashboard — see
-            utils/clientDashboardMetrics.js. A metric with nothing recorded shows
-            "—" and says why, rather than a 0% bar that reads as a real score. */}
-        {/* Each metric is its own glass card, matching the therapist
-            dashboard's panels. The colour is per-metric so the four are
-            distinguishable at a glance rather than four identical violet bars —
-            all four are dark enough to carry their own label on the tint. */}
-        <View style={styles.metricGrid}>
-          {progressMetrics.map((m) => {
-            const hasValue = typeof m.value === 'number';
-            const tint = METRIC_TINTS[m.key] || METRIC_TINTS.default;
-            return (
-              <View key={m.key} style={[styles.metricCard, glassStyle]}>
-                <GlassFill />
-                <View style={styles.metricHeader}>
-                  <View style={[styles.metricDot, { backgroundColor: tint }]} />
-                  <Text style={styles.metricLabel}>{m.label}</Text>
-                  <Text style={[styles.metricValue, { color: hasValue ? tint : '#44474f' }]}>
-                    {hasValue ? `${m.value}%` : '—'}
-                  </Text>
-                </View>
-                <View style={styles.progressBarTrack}>
-                  <View
-                    style={[
-                      styles.progressBarFill,
-                      { width: `${hasValue ? m.value : 0}%`, backgroundColor: tint },
-                    ]}
-                  />
-                </View>
-                <Text style={styles.metricDetail}>{m.detail}</Text>
-              </View>
-            );
-          })}
-        </View>
-      </View>
-
-      {/* Treatment goals — the client home screen showed none at all, even though
-          the therapist sets them and the client's own dashboard tile counts them. */}
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Your goals</Text>
-        {clientGoals.length === 0 ? (
-          <Text style={styles.emptyHint}>Your therapist has not set any goals yet.</Text>
-        ) : (
-          clientGoals.map((g) => {
-            const done = String(g.status || '').toLowerCase() === 'completed' || Number(g.progress) >= 100;
-            return (
-              <View key={g.id} style={styles.goalRow}>
-                <Ionicons
-                  name={done ? 'checkmark-circle' : 'ellipse-outline'}
-                  size={20}
-                  color={done ? '#10b981' : '#cbd5e1'}
-                />
-                <View style={{ flex: 1 }}>
-                  <Text style={[styles.goalRowTitle, done && styles.goalRowTitleDone]}>
-                    {g.title || g.goalTitle}
-                  </Text>
-                  {g.description ? <Text style={styles.goalRowDesc}>{g.description}</Text> : null}
-                  {g.targetDate ? <Text style={styles.goalRowMeta}>Target {g.targetDate}</Text> : null}
-                </View>
-                <Text style={styles.goalRowPct}>{Number(g.progress) || 0}%</Text>
-              </View>
-            );
-          })
-        )}
-      </View>
-
-      {/* Live calendar - days with sessions marked */}
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>My sessions calendar</Text>
-        <View style={styles.calendarCard}>
-          <View style={styles.monthNav}>
-            <TouchableOpacity onPress={() => setCalendarMonth(new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() - 1))}>
-              <Ionicons name="chevron-back" size={24} color={Colors.text} />
-            </TouchableOpacity>
-            <Text style={styles.monthTitle}>{calendarMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</Text>
-            <TouchableOpacity onPress={() => setCalendarMonth(new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + 1))}>
-              <Ionicons name="chevron-forward" size={24} color={Colors.text} />
-            </TouchableOpacity>
-          </View>
-          <View style={styles.weekdayRow}>
-            {weekDays.map(day => (
-              <Text key={day} style={styles.weekdayLabel}>{day}</Text>
-            ))}
-          </View>
-          <View style={styles.calendarGrid}>
-            {getCalendarDays().map((day, i) => {
-              const dateStr = day.toISOString().split('T')[0];
-              const scheduled = isScheduledDay(day);
-              const dayContent = (
-                <>
-                  <Text style={[
-                    styles.calendarDayNum,
-                    !isCurrentMonthDay(day) && styles.calendarDayNumOther,
-                    scheduled && styles.calendarDayNumScheduled,
-                  ]}>
-                    {day.getDate()}
-                  </Text>
-                  {scheduled && <Ionicons name="checkmark" size={12} color="#fff" style={styles.calendarTick} />}
-                </>
-              );
-              const dayStyle = [
-                styles.calendarDay,
-                !isCurrentMonthDay(day) && styles.calendarDayOther,
-                isToday(day) && styles.calendarDayToday,
-                scheduled && styles.calendarDayScheduled,
-              ];
-              // A day with a session shows it; a free day from today on opens booking on that
-              // date — as on the therapist home.
-              return (
-                <TouchableOpacity
-                  key={i}
-                  style={dayStyle}
-                  onPress={() => (scheduled ? setSelectedDateForModal(dateStr) : bookOnDay(day))}
-                  activeOpacity={0.7}
-                >
-                  {dayContent}
-                </TouchableOpacity>
-              );
-            })}
-          </View>
-          <Text style={styles.calendarLegend}>✓ = day with a session (tap for details) · tap a free day to book</Text>
-        </View>
-      </View>
-
-      <Modal
-        visible={!!selectedDateForModal}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setSelectedDateForModal(null)}
-      >
-        <TouchableOpacity
-          style={styles.dateModalOverlay}
-          activeOpacity={1}
-          onPress={() => setSelectedDateForModal(null)}
-        >
-          <TouchableOpacity style={styles.dateModalContent} activeOpacity={1} onPress={() => {}}>
-            <Text style={styles.dateModalTitle}>
-              {selectedDateForModal
-                ? new Date(selectedDateForModal + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
-                : ''}
-            </Text>
-            {selectedDateForModal && getSessionsForDate(selectedDateForModal).length > 0 ? (
-              getSessionsForDate(selectedDateForModal).map((session, idx) => (
-                <View key={session.id || idx} style={styles.dateModalSession}>
-                  <Text style={styles.dateModalTime}>{formatTimeOnly(session.scheduledTime)}</Text>
-                  <Text style={styles.dateModalMeta}>
-                    {session.duration ? `${session.duration} min` : ''} • {session.status || 'scheduled'}
-                  </Text>
-                  {session.therapistName && (
-                    <Text style={styles.dateModalTherapist}>Therapist: {session.therapistName}</Text>
-                  )}
-                  {session.notes ? (
-                    <Text style={styles.dateModalNotes} numberOfLines={3}>{session.notes}</Text>
-                  ) : null}
-                </View>
-              ))
-            ) : (
-              <Text style={styles.dateModalEmpty}>No session details for this date.</Text>
-            )}
-            {selectedDateForModal && selectedDateForModal >= new Date().toISOString().split('T')[0] ? (
-              <TouchableOpacity
-                style={styles.dateModalBook}
-                onPress={() => {
-                  const d = new Date(selectedDateForModal + 'T12:00:00');
-                  setSelectedDateForModal(null);
-                  bookOnDay(d, true);
-                }}
-              >
-                <Ionicons name="add-circle-outline" size={18} color="#fff" />
-                <Text style={styles.dateModalBookText}>Book a session on this day</Text>
-              </TouchableOpacity>
-            ) : null}
-            <TouchableOpacity
-              style={styles.dateModalClose}
-              onPress={() => setSelectedDateForModal(null)}
-            >
-              <Text style={styles.dateModalCloseText}>Close</Text>
-            </TouchableOpacity>
-          </TouchableOpacity>
-        </TouchableOpacity>
-      </Modal>
-
       {/* Charts */}
       {sessionsByMonth.length > 0 && (() => {
         const groupedLabels = sessionsByMonth.flatMap(m => [m.month, '']);
@@ -1068,10 +1072,8 @@ const ClientHomeScreen = ({ navigation }) => {
         </View>
       )}
 
-      {/* Shared FAQ (backend /api/v1/faq) — same answers as the website. */}
-      <FaqSection compact audience="client" />
     </ScrollView>
-      <AiAssistantFab careService="therapy" />
+      <AiAssistantFab careService="therapy" wakeWord />
     </ZCGround>
   );
 };
@@ -1167,7 +1169,8 @@ const styles = StyleSheet.create({
   // pill, under the 4.5:1 floor for text this size. This is 5.23:1.
   headerMoodCtaText: { fontSize: 12.5, fontWeight: '700', color: '#1f5f3d' },
   // ── Therapist · location · mood · crisis, one row ──
-  careRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginBottom: 18 },
+  careRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, marginBottom: 12 },
+  careButtonsRow: { flexDirection: 'row', justifyContent: 'space-evenly', marginBottom: 18 },
   careTile: {
     flex: 1, minWidth: 0, borderRadius: 16, paddingVertical: 10, paddingHorizontal: 8,
     alignItems: 'center', overflow: 'hidden',

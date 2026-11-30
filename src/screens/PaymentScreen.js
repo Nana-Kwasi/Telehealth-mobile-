@@ -14,6 +14,7 @@ import {
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { api, getStoredUserId, getStoredEmail } from '../services/apiClient';
 import { payForBooking } from '../services/paystack';
+import { upcomingDays, SESSION_TIMES, busyTimes, bookFirstTherapySession } from '../services/therapyBooking';
 import { Colors } from '../constants/colors';
 import { COUPLE_STORAGE_KEYS } from '../constants/coupleTherapyConfig';
 import {
@@ -35,6 +36,20 @@ const PaymentScreen = ({ navigation, route }) => {
   const [cvc, setCvc] = useState('');
   const [checking, setChecking] = useState(isCouple);
   const [blocked, setBlocked] = useState(false);
+
+  // Individual therapy: the first session is chosen and paid for here.
+  const days = React.useMemo(() => upcomingDays(14), []);
+  const [day, setDay] = useState(null);
+  const [time, setTime] = useState(null);
+  const [busy, setBusy] = useState([]);
+  const [booking, setBooking] = useState(false);
+  const [bookMsg, setBookMsg] = useState(null);
+  useEffect(() => {
+    if (!day || !selectedTherapist?.id) { setBusy([]); return undefined; }
+    let live = true;
+    busyTimes(selectedTherapist.id, day).then((b) => { if (live) setBusy(b); });
+    return () => { live = false; };
+  }, [day, selectedTherapist]);
 
   // The server's answer to "what does this cost this person right now". Null
   // until it lands; the card shows the full fee meanwhile, which is the safe
@@ -81,6 +96,19 @@ const PaymentScreen = ({ navigation, route }) => {
       setChecking(false);
     })();
   }, [isCouple, coupleIdParam, navigation]);
+
+  const handleBookFirstSession = async () => {
+    if (!day || !time) { setBookMsg({ type: 'error', text: 'Choose a day and a time for your first session.' }); return; }
+    setBooking(true);
+    setBookMsg(null);
+    const r = await bookFirstTherapySession({ therapist: selectedTherapist, amount: amountDue ?? therapistFee ?? 0, quote, day, time });
+    setBooking(false);
+    if (!r.ok) { setBookMsg({ type: 'error', text: r.message }); return; }
+    await AsyncStorage.removeItem('th.onboard').catch(() => {});
+    Alert.alert(r.partial ? 'Almost done' : 'You are booked', r.message, [
+      { text: 'Go to my dashboard', onPress: () => navigation.reset({ index: 0, routes: [{ name: 'Main' }] }) },
+    ]);
+  };
 
   const handleSubmit = async () => {
     if (!cardNumber || !expiry || !cvc) {
@@ -180,11 +208,11 @@ const PaymentScreen = ({ navigation, route }) => {
       automaticallyAdjustKeyboardInsets
       keyboardShouldPersistTaps="handled" style={styles.container} contentContainerStyle={styles.contentContainer}>
       <Text style={styles.title}>
-        {selectedTherapist ? 'Confirm and pay' : isCouple ? 'Couple plan' : 'Choose your plan'}
+        {selectedTherapist ? 'Book your first session' : isCouple ? 'Couple plan' : 'Choose your plan'}
       </Text>
       <Text style={styles.subtitle}>
         {selectedTherapist
-          ? `You are booking ${selectedTherapist.name}. This is their session rate.`
+          ? `Choose a time for your first session with ${selectedTherapist.name}, then pay their session rate.`
           : isCouple
             ? 'One subscription covers both partners. Billed monthly — cancel anytime.'
             : 'Weekly subscription billed monthly. Cancel anytime.'}
@@ -236,6 +264,50 @@ const PaymentScreen = ({ navigation, route }) => {
         </View>
       )}
 
+      {selectedTherapist && !isCouple ? (
+        <View style={styles.paymentForm}>
+          <Text style={styles.formTitle}>Your first session</Text>
+          <Text style={styles.label}>Day</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingBottom: 6 }}>
+            {days.map((d) => {
+              const dt = new Date(`${d}T12:00:00`);
+              const on = d === day;
+              return (
+                <TouchableOpacity key={d} onPress={() => { setDay(d); setTime(null); }} style={[styles.dayChip, on && styles.chipOn]} accessibilityRole="button" accessibilityState={{ selected: on }}>
+                  <Text style={[styles.dayChipTop, on && styles.chipOnText]}>{dt.toLocaleDateString('en-GB', { weekday: 'short' })}</Text>
+                  <Text style={[styles.dayChipNum, on && styles.chipOnText]}>{dt.getDate()}</Text>
+                  <Text style={[styles.dayChipTop, on && styles.chipOnText]}>{dt.toLocaleDateString('en-GB', { month: 'short' })}</Text>
+                </TouchableOpacity>
+              );
+            })}
+          </ScrollView>
+          {day ? (
+            <>
+              <Text style={[styles.label, { marginTop: 14 }]}>Time</Text>
+              <View style={styles.timeGrid}>
+                {SESSION_TIMES.map((t) => {
+                  const taken = busy.includes(t);
+                  const on = t === time;
+                  return (
+                    <TouchableOpacity key={t} disabled={taken} onPress={() => setTime(t)} style={[styles.timeChip, on && styles.chipOn, taken && styles.timeTaken]} accessibilityRole="button" accessibilityState={{ selected: on, disabled: taken }}>
+                      <Text style={[styles.timeChipText, on && styles.chipOnText, taken && { color: '#94a3b8' }]}>{t}</Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </>
+          ) : null}
+          {bookMsg ? <Text style={[styles.bookMsg, bookMsg.type === 'error' && { color: '#b91c1c' }]}>{bookMsg.text}</Text> : null}
+          <Text style={styles.secureNote}>Paid securely with Paystack (card or mobile money). Your receipt appears under Billing.</Text>
+          <TouchableOpacity style={[styles.submitButton, (booking || !day || !time) && { opacity: 0.6 }]} onPress={handleBookFirstSession} disabled={booking}>
+            {booking ? <ActivityIndicator color="#fff" /> : (
+              <Text style={styles.submitButtonText}>
+                {amountDue ? `Pay GHS ${Number(amountDue).toFixed(2)} and book` : 'Book my first session'}
+              </Text>
+            )}
+          </TouchableOpacity>
+        </View>
+      ) : (
       <View style={styles.paymentForm}>
         <Text style={styles.formTitle}>Payment Details</Text>
         <View style={styles.inputContainer}>
@@ -264,6 +336,7 @@ const PaymentScreen = ({ navigation, route }) => {
           </Text>
         </TouchableOpacity>
       </View>
+      )}
     </ScrollView>
   );
 };
@@ -283,7 +356,7 @@ const styles = StyleSheet.create({
     borderColor: Colors.border,
   },
   planCardSelected: { borderColor: Colors.primary, backgroundColor: '#f0f9f4' },
-  therapistCard: { marginBottom: 32 },
+  therapistCard: { marginBottom: 20 },
   planTitle: { fontSize: 20, fontWeight: 'bold', color: Colors.text, marginBottom: 8 },
   planPrice: { fontSize: 32, fontWeight: 'bold', color: Colors.primary },
   planPriceRow: { marginVertical: 4 },
@@ -317,6 +390,17 @@ const styles = StyleSheet.create({
   },
   submitButton: { backgroundColor: Colors.primary, borderRadius: 12, padding: 16, alignItems: 'center', marginTop: 10 },
   submitButtonText: { color: Colors.surface, fontSize: 16, fontWeight: '600' },
+  dayChip: { width: 62, paddingVertical: 10, borderRadius: 14, borderWidth: 1, borderColor: Colors.border, alignItems: 'center', backgroundColor: '#fff' },
+  dayChipTop: { fontSize: 11.5, color: Colors.textSecondary, fontWeight: '600' },
+  dayChipNum: { fontSize: 20, fontWeight: '800', color: Colors.text, marginVertical: 2 },
+  chipOn: { backgroundColor: Colors.primary, borderColor: Colors.primary },
+  chipOnText: { color: '#fff' },
+  timeGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  timeChip: { width: '30%', paddingVertical: 11, borderRadius: 12, borderWidth: 1, borderColor: Colors.border, alignItems: 'center', backgroundColor: '#fff' },
+  timeChipText: { fontSize: 15, fontWeight: '700', color: Colors.text },
+  timeTaken: { backgroundColor: '#f1f5f9', borderColor: '#e2e8f0' },
+  bookMsg: { marginTop: 12, fontSize: 14, color: '#166534' },
+  secureNote: { marginTop: 14, fontSize: 12.5, color: Colors.textSecondary },
 });
 
 export default PaymentScreen;

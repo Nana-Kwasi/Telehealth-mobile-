@@ -42,10 +42,33 @@ public class VoiceIoModule: Module {
   private var secondPeak: Float = -160
   private var secondStart: TimeInterval = 0
   private var configObserver: NSObjectProtocol?
+  private var wake: WakeListener?
 
   public func definition() -> ModuleDefinition {
     Name("VoiceIo")
-    Events("onLevel", "onPlaybackEnd", "onSpeechWhileMuted")
+    Events("onLevel", "onPlaybackEnd", "onSpeechWhileMuted", "onWake")
+
+    // ── "Hi Nessa": on-device wake phrase (see WakeListener) ──
+    Function("wakeSupported") { () -> Bool in
+      return WakeListener.supported
+    }
+
+    AsyncFunction("requestWakePermission") { (promise: Promise) in
+      WakeListener.requestPermission { ok in promise.resolve(ok) }
+    }
+
+    AsyncFunction("startWake") { () throws in
+      // Never alongside the assistant's own engine.
+      if self.running { return }
+      let w = self.wake ?? WakeListener()
+      w.onWake = { [weak self] text in self?.sendEvent("onWake", ["text": text]) }
+      self.wake = w
+      try w.start()
+    }.runOnQueue(.main)
+
+    AsyncFunction("stopWake") { () in
+      self.wake?.stop()
+    }.runOnQueue(.main)
 
     AsyncFunction("start") { () throws in
       try self.startEngine()
@@ -126,6 +149,7 @@ public class VoiceIoModule: Module {
     }
 
     OnDestroy {
+      self.wake?.stop()
       self.stopEngine()
     }
   }
@@ -134,6 +158,7 @@ public class VoiceIoModule: Module {
 
   private func startEngine() throws {
     if running { return }
+    wake?.stop()
     let session = AVAudioSession.sharedInstance()
     try session.setCategory(
       .playAndRecord, mode: .voiceChat, options: [.defaultToSpeaker, .allowBluetooth])

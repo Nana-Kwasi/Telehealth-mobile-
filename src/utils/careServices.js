@@ -52,6 +52,23 @@ export async function activeService(profile, role) {
 
 export const rootRouteForService = (service) => (service === 'medical' ? 'MedicalMain' : 'Main');
 
+/**
+ * Open the other dashboard. The user id comes from the stored session, not a
+ * profile prop: the drawers can hold a stale or empty profile, and with no id
+ * the choice was never saved, so the app reopened the old dashboard.
+ * The reset goes to the TOP navigator, where Main and MedicalMain live.
+ */
+export async function switchToService(navigation, service) {
+  const uid = await getStoredUserId();
+  await chooseService(uid, service);
+  chooserShownFor = uid; // a deliberate switch answers the sign-in question too
+  servicesCache = servicesCache && servicesCache.uid === uid ? { ...servicesCache, intent: service } : servicesCache;
+  try { navigation?.closeDrawer?.(); } catch { /* not a drawer */ }
+  let root = navigation;
+  while (root?.getParent?.()) root = root.getParent();
+  root?.reset({ index: 0, routes: [{ name: rootRouteForService(service) }] });
+}
+
 // ── The account's services, even when the navigator's profile is stale ─────
 // After a fresh sign-in the navigator can still hold the profile from app start
 // (none), so the drawer would think this account has one service. Ask the
@@ -60,6 +77,21 @@ export const rootRouteForService = (service) => (service === 'medical' ? 'Medica
 let servicesCache = null; // { uid, services, intent, name }
 
 export function resetAccountServicesCache() { servicesCache = null; chooserShownFor = null; }
+
+/** The account's services from the server, once per sign-in (shared with useAccountServices). */
+export async function fetchAccountServices(role) {
+  const uid = await getStoredUserId();
+  if (!uid) return { uid: null, services: [] };
+  if (servicesCache && servicesCache.uid === uid) return servicesCache;
+  try {
+    const r = await api(`/api/v1/auth/mobile/resolve-role/${uid}`);
+    const p = r?.profile || {};
+    servicesCache = { uid, services: accountServices(p, String(r?.role || role || '').toLowerCase()), name: p.fullName || p.name };
+    return servicesCache;
+  } catch {
+    return { uid, services: [] };
+  }
+}
 
 export function useAccountServices(profile, role) {
   const fromProfile = Array.isArray(profile?.services) && profile.services.length ? profile.services : null;

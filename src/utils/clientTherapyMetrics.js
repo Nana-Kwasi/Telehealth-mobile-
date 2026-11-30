@@ -212,9 +212,10 @@ const QUESTIONNAIRE_SKIP = new Set([
   'id','authUid','therapistId','assignedTherapistId','assignedTherapistName','status',
   'createdAt','updatedAt','completedAt','phq9','coupleId','displayName','clientName',
   'name','email','clientEmail','phone','password','uid',
+  'individualConsent','consentComplete','addingService','flow',
 ]);
 
-export function getQuestionnaireGroupedSections(client) {
+export function getQuestionnaireGroupedSections(client, { questionnaireOnly = false } = {}) {
   if (!client) return [];
   const seen = new Set();
   const sections = [];
@@ -262,8 +263,11 @@ export function getQuestionnaireGroupedSections(client) {
     additional.push({ label, value: val, fieldKey: key });
     seen.add(key);
   });
-  Object.entries(client).forEach(([key, val]) => {
+  // Client-facing views list questionnaire answers only, never other profile fields.
+  if (!questionnaireOnly) Object.entries(client).forEach(([key, val]) => {
     if (QUESTIONNAIRE_SKIP.has(key) || seen.has(key) || QUESTIONNAIRE_FIELD_LABELS[key]) return;
+    // Consent records and signatures are kept for the legal record, not shown as answers.
+    if (/^consent/i.test(key) || (val && typeof val === 'object' && !Array.isArray(val))) return;
     if (key.startsWith('phq9_')) return;
     const formatted = formatFieldValue(val);
     if (!formatted) return;

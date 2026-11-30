@@ -541,7 +541,7 @@ const QuestionnaireScreen = ({ route, navigation }) => {
             {field.question}
             {isFieldComplete(field) && <Text style={styles.checkmark}> ✓</Text>}
           </Text>
-          <Text style={styles.hint}>Over the last 2 weeks, how often have you been bothered by this problem?</Text>
+          {field.name === 'phq9_1' ? <Text style={styles.hint}>Over the last 2 weeks, how often have you been bothered by each of these?</Text> : null}
           <View style={styles.phq9Container}>
             {phq9Options.map((option) => (
               <TouchableOpacity

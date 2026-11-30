@@ -15,6 +15,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as DocumentPicker from 'expo-document-picker';
 import VoiceDock, { useVoiceReveal } from '../../components/voice/VoiceDock';
 import { voiceAvailable } from '../../components/voice/speechApi';
+import { wakeWordEnabled, setWakeWordEnabled, wakeWordSupported } from '../../components/voice/useWakeWord';
 import { useNavigation } from '@react-navigation/native';
 import AddServiceModalMobile from '../../components/AddServiceModalMobile';
 import { getStoredUserId } from '../../services/apiClient';
@@ -62,7 +63,7 @@ const CLINICIAN_SUGGESTIONS = [
   'Help me structure a consultation note',
 ];
 
-export default function AiChatScreen({ clinician = false, careService = null, route, onLeave }) {
+export default function AiChatScreen({ clinician = false, careService = null, route, onLeave, startInVoice = false, initialQuestion = null }) {
   // Which side this chat is on: passed in by the floating button, or the drawer screen's name.
   const side = careService || (route?.name === 'TherapyAiAssistant' ? 'therapy' : route?.name === 'MedicalAiAssistant' ? 'medical' : null);
   const navigation = useNavigation();
@@ -101,6 +102,11 @@ export default function AiChatScreen({ clinician = false, careService = null, ro
   const reveal = useVoiceReveal(voiceMode);
   const sendRef = useRef(null);
   useEffect(() => { voiceAvailable().then(setVoiceOk); }, []);
+
+  // The + menu: switch between talking and typing, upload, and the "Hi Nessa" switch.
+  const [plusOpen, setPlusOpen] = useState(false);
+  const [wakeOn, setWakeOn] = useState(true);
+  useEffect(() => { wakeWordEnabled().then(setWakeOn); }, []);
 
   useEffect(() => {
     (async () => {
@@ -439,6 +445,29 @@ export default function AiChatScreen({ clinician = false, careService = null, ro
   };
 
   sendRef.current = send;
+
+  // Opened fresh: talk first. Once the assistant is ready (and agreed to), voice
+  // mode starts on its own; "Type a message" in the + menu switches to typing.
+  const voiceStarted = useRef(false);
+  const ready = !loading && status?.available && !status?.consentRequired;
+  useEffect(() => {
+    if (!startInVoice || voiceStarted.current || !ready || !voiceOk) return;
+    voiceStarted.current = true;
+    Speech.stop();
+    setVoiceMode(true);
+  }, [startInVoice, ready, voiceOk]);
+
+  // "Hi Nessa, …": the question said after the wake phrase is asked straight away.
+  const askedWake = useRef(null);
+  useEffect(() => {
+    const q = initialQuestion?.text;
+    if (!ready || !q || askedWake.current === initialQuestion.at) return undefined;
+    // In voice mode the dock must be mounted first so the reply is spoken.
+    if (startInVoice && voiceOk && !voiceMode) return undefined;
+    askedWake.current = initialQuestion.at;
+    const t = setTimeout(() => sendRef.current?.(q), voiceMode ? 700 : 0);
+    return () => clearTimeout(t);
+  }, [initialQuestion, ready, voiceMode, voiceOk, startInVoice]);
   const onVoiceUtterance = useCallback((text) => sendRef.current?.(text), []);
   const onVoiceEscalation = useCallback((text) => {
     setMessages((m) => [...m, { role: 'assistant', content: text, escalated: true }]);
@@ -823,65 +852,71 @@ export default function AiChatScreen({ clinician = false, careService = null, ro
 
       </ScrollView>
 
+      {plusOpen ? (
+        <View style={styles.plusMenu} accessibilityViewIsModal>
+          {voiceMode ? (
+            <PlusItem icon="create-outline" label="Type a message" onPress={() => { setPlusOpen(false); setVoiceMode(false); }} />
+          ) : voiceOk ? (
+            <PlusItem icon="headset-outline" label="Voice conversation" onPress={() => { setPlusOpen(false); Speech.stop(); setVoiceMode(true); }} />
+          ) : null}
+          <PlusItem icon="document-attach-outline" label="Upload a document" onPress={() => { setPlusOpen(false); attachDocument(); }} />
+          {!clinician && wakeWordSupported() ? (
+            <PlusItem icon={wakeOn ? 'ear' : 'ear-outline'} label={wakeOn ? 'Wake with "Hi Nessa": on' : 'Wake with "Hi Nessa": off'}
+              onPress={async () => { const v = !wakeOn; setWakeOn(v); await setWakeWordEnabled(v); }} />
+          ) : null}
+        </View>
+      ) : null}
+
       {voiceMode ? (
         <VoiceDock ref={voiceRef} onUtterance={onVoiceUtterance} onEscalation={onVoiceEscalation}
-          onClose={onVoiceClose} onVoiceText={onVoiceText} />
+          onClose={onVoiceClose} onVoiceText={onVoiceText} endLabel="Type instead"
+          leading={(
+            <TouchableOpacity style={[styles.plusBtn, plusOpen && styles.plusBtnOn]} onPress={() => setPlusOpen((v) => !v)}
+              accessibilityLabel="More options" accessibilityState={{ expanded: plusOpen }}>
+              <Ionicons name={plusOpen ? 'close' : 'add'} size={24} color={plusOpen ? '#fff' : ZC.accentDeep} />
+            </TouchableOpacity>
+          )} />
       ) : (
-      <View style={styles.composer}>
-        <TextInput
-          style={styles.input}
-          value={input}
-          onChangeText={setInput}
-          placeholder={clinician ? 'Ask anything…' : 'Ask a health question…'}
-          placeholderTextColor={ZC.ink4}
-          multiline
-          onSubmitEditing={() => send()}
-        />
-        <TouchableOpacity
-          style={styles.micBtn}
-          onPress={attachDocument}
-          disabled={busy}
-          accessibilityLabel="Upload a document"
-        >
-          <Ionicons name="document-attach-outline" size={20}
-            color={busy ? ZC.ink4 : ZC.ink2} />
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[styles.micBtn, speakReplies && styles.speakOn]}
-          onPress={toggleSpeak}
-          accessibilityLabel={speakReplies ? 'Stop reading replies aloud' : 'Read replies aloud'}
-          accessibilityState={{ selected: speakReplies }}
-        >
-          <Ionicons name={speakReplies ? 'volume-high-outline' : 'volume-mute-outline'} size={20}
-            color={speakReplies ? ZC.accent : ZC.ink2} />
-        </TouchableOpacity>
-        {voiceOk ? (
-          <TouchableOpacity
-            style={[styles.micBtn, styles.talkBtn]}
-            onPress={() => { Speech.stop(); setVoiceMode(true); }}
-            disabled={recording}
-            accessibilityLabel="Start a voice conversation"
-          >
-            <Ionicons name="headset-outline" size={20} color="#ffffff" />
+      <View style={styles.composerWrap}>
+        <View style={styles.composer}>
+          <TouchableOpacity style={[styles.plusBtn, plusOpen && styles.plusBtnOn]} onPress={() => setPlusOpen((v) => !v)}
+            accessibilityLabel="More options" accessibilityState={{ expanded: plusOpen }}>
+            <Ionicons name={plusOpen ? 'close' : 'add'} size={24} color={plusOpen ? '#fff' : ZC.accentDeep} />
           </TouchableOpacity>
-        ) : null}
-        <TouchableOpacity
-          style={[styles.micBtn, recording && styles.micBtnOn]}
-          onPress={toggleRecording}
-          disabled={busy && !recording}
-          accessibilityLabel={recording ? 'Stop recording' : 'Record a voice message'}
-        >
-          <Ionicons name={recording ? 'stop' : 'mic-outline'} size={20}
-            color={recording ? '#ffffff' : ZC.ink2} />
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[styles.sendBtn, (!input.trim() || busy) && styles.sendBtnOff]}
-          onPress={() => send()}
-          disabled={!input.trim() || busy}
-          accessibilityLabel="Send message"
-        >
-          <Ionicons name="arrow-up" size={20} color="#ffffff" />
-        </TouchableOpacity>
+          <TextInput
+            style={styles.input}
+            value={input}
+            onChangeText={setInput}
+            placeholder={clinician ? 'Ask anything…' : 'Ask a health question…'}
+            placeholderTextColor={ZC.ink4}
+            multiline
+            onSubmitEditing={() => send()}
+          />
+          <TouchableOpacity
+            style={[styles.sendBtn, (!input.trim() || busy) && styles.sendBtnOff]}
+            onPress={() => send()}
+            disabled={!input.trim() || busy}
+            accessibilityLabel="Send message"
+          >
+            <Ionicons name="arrow-up" size={20} color="#ffffff" />
+          </TouchableOpacity>
+        </View>
+        <View style={styles.tools}>
+          <TouchableOpacity style={[styles.tool, recording && styles.toolRec]} onPress={toggleRecording}
+            disabled={busy && !recording} accessibilityLabel={recording ? 'Stop recording' : 'Record a voice message'}>
+            <Ionicons name={recording ? 'stop' : 'mic-outline'} size={18} color={recording ? '#fff' : ZC.ink2} />
+            <Text style={[styles.toolText, recording && { color: '#fff' }]}>{recording ? 'Stop' : 'Record'}</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.tool} onPress={attachDocument} disabled={busy} accessibilityLabel="Upload a document">
+            <Ionicons name="document-attach-outline" size={18} color={busy ? ZC.ink4 : ZC.ink2} />
+            <Text style={styles.toolText}>File</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={[styles.tool, speakReplies && styles.toolOn]} onPress={toggleSpeak}
+            accessibilityLabel={speakReplies ? 'Stop reading replies aloud' : 'Read replies aloud'} accessibilityState={{ selected: speakReplies }}>
+            <Ionicons name={speakReplies ? 'volume-high-outline' : 'volume-mute-outline'} size={18} color={speakReplies ? ZC.accent : ZC.ink2} />
+            <Text style={[styles.toolText, speakReplies && { color: ZC.accentDeep }]}>{speakReplies ? 'Sound on' : 'Sound off'}</Text>
+          </TouchableOpacity>
+        </View>
       </View>
       )}
 
@@ -1069,12 +1104,34 @@ const styles = StyleSheet.create({
   urgentTitle: { fontSize: 14.5, fontWeight: '800', color: '#9a3412' },
   urgentText: { fontSize: 14.5, lineHeight: 22, color: '#7c2d12' },
 
+  composerWrap: {
+    borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(13,13,13,0.14)',
+    backgroundColor: '#ffffff', paddingBottom: 4,
+  },
   composer: {
     flexDirection: 'row', alignItems: 'flex-end', gap: 8,
-    paddingHorizontal: 12, paddingVertical: 10,
-    borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(13,13,13,0.14)',
-    backgroundColor: '#ffffff',
+    paddingHorizontal: 12, paddingTop: 10, paddingBottom: 6,
   },
+  tools: { flexDirection: 'row', gap: 8, paddingHorizontal: 12, paddingBottom: 6 },
+  tool: {
+    flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 7,
+    borderRadius: 16, borderWidth: 1, borderColor: 'rgba(13,13,13,0.12)', backgroundColor: '#fff',
+  },
+  toolOn: { backgroundColor: ZC.accentWash, borderColor: ZC.accent },
+  toolRec: { backgroundColor: ZC.danger, borderColor: ZC.danger },
+  toolText: { fontSize: 13, fontWeight: '600', color: ZC.ink2 },
+  plusBtn: {
+    width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center',
+    backgroundColor: ZC.accentWash, marginHorizontal: 4,
+  },
+  plusBtnOn: { backgroundColor: ZC.accent },
+  plusMenu: {
+    marginHorizontal: 12, marginBottom: 8, backgroundColor: '#fff', borderRadius: 16,
+    borderWidth: 1, borderColor: 'rgba(13,13,13,0.1)', paddingVertical: 6,
+    shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 6,
+  },
+  plusItem: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 13 },
+  plusItemText: { fontSize: 15.5, fontWeight: '600', color: ZC.ink },
   input: {
     flex: 1, maxHeight: 120, minHeight: 44,
     borderWidth: 1, borderColor: 'rgba(13,13,13,0.16)', borderRadius: 22,
@@ -1098,6 +1155,15 @@ const styles = StyleSheet.create({
     paddingBottom: Platform.OS === 'ios' ? 6 : 8, backgroundColor: '#ffffff',
   },
 });
+
+function PlusItem({ icon, label, onPress }) {
+  return (
+    <TouchableOpacity style={styles.plusItem} onPress={onPress} accessibilityRole="button">
+      <Ionicons name={icon} size={21} color={ZC.accentDeep} />
+      <Text style={styles.plusItemText}>{label}</Text>
+    </TouchableOpacity>
+  );
+}
 
 /** Shown once, before a patient's or client's first use of the assistant. */
 function AiConsentPanel({ text, emergencyNumber, onAgreed }) {
