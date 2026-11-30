@@ -32,7 +32,9 @@
       "permissions": [
         "CAMERA",
         "RECORD_AUDIO",
-        "MODIFY_AUDIO_SETTINGS"
+        "MODIFY_AUDIO_SETTINGS",
+        "android.permission.USE_BIOMETRIC",
+        "android.permission.USE_FINGERPRINT"
       ]
     },
     "web": {
@@ -49,6 +51,12 @@
       ],
       "expo-notifications"
     ],
-    "scheme": "nessahub"
+    "scheme": "nessahub",
+    "extra": {
+      "eas": {
+        "projectId": "e4801832-ad47-4071-979b-9883b35f366e"
+      }
+    },
+    "owner": "francis-work-station"
   }
 }
