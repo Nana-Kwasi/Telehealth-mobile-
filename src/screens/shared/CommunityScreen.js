@@ -6,25 +6,18 @@ import { api } from '../../services/apiClient';
 import { Linking } from 'react-native';
 import { NESSA_HUB_POLICY_LINKS } from '../../constants/nessaHubPolicies';
 import { s } from '../../components/PsychRecordMobile';
+import { GROUP_ICON, CATEGORY } from './communityIcons';
 
 /*
  * Community on mobile (patients and clients): same endpoints as web.
  * CommunityModerationScreen is for doctors and therapists who moderate groups.
  */
 
-const GROUP_ICON = {
-  diabetes: ['Diabetes', 'sky'], 'blood-pressure-heart': ['BloodPressure', 'rose'], 'sickle-cell': ['BloodCells', 'rose'],
-  'asthma-breathing': ['Lungs', 'teal'], 'pregnancy-new-parents': ['Pregnant', 'pink'], 'weight-fitness': ['Running', 'orange'],
-  'skin-beauty': ['SkinLayers', 'amber'], 'healthy-ageing': ['Elderly', 'emerald'], sleep: ['HappySleepy', 'indigo'],
-  'low-mood': ['MentalHealth', 'violet'], 'anxiety-stress': ['FaceNervous', 'blue'], 'grief-loss': ['People', 'slate'],
-};
-
 const REACTIONS = [['encourage', '💪', 'Encourage'], ['relate', '🤝', 'Me too'], ['thanks', '🙏', 'Thanks']];
 const REPORT_REASONS = [
   ['worrying', 'I am worried about this person'], ['unkind', 'Unkind or bullying'], ['unsafe_advice', 'Unsafe health advice'],
   ['selling', 'Selling or advertising'], ['personal_details', 'Shares personal details'], ['other', 'Something else'],
 ];
-const CATEGORY = { medical: 'Health conditions', lifestyle: 'Fitness, beauty and longevity', mind: 'Mind and feelings' };
 const ago = (d) => {
   const sec = (Date.now() - new Date(d).getTime()) / 1000;
   if (sec < 60) return 'just now';
@@ -33,7 +26,7 @@ const ago = (d) => {
   return new Date(d).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
 };
 
-export default function CommunityScreen({ accent = '#4f46e5' }) {
+export default function CommunityScreen({ accent = '#4f46e5', side = null }) {
   const route = useRoute();
   const [me, setMe] = useState(null);
   const [groups, setGroups] = useState(null);
@@ -42,26 +35,31 @@ export default function CommunityScreen({ accent = '#4f46e5' }) {
   const [error, setError] = useState('');
   const load = useCallback(() => {
     api('/api/v1/community/me').then(setMe).catch((e) => setError(e?.message || 'Could not load.'));
-    api('/api/v1/community/groups').then((g) => setGroups(Array.isArray(g) ? g : [])).catch(() => setGroups([]));
-  }, []);
+    api(`/api/v1/community/groups${side ? `?side=${side}` : ''}`).then((g) => setGroups(Array.isArray(g) ? g : [])).catch(() => setGroups([]));
+  }, [side]);
   useFocusEffect(useCallback(() => { load(); }, [load]));
   useEffect(() => { if (route.params?.draft) setDraft(route.params.draft); }, [route.params?.draft]);
 
   if (!me || !groups) return <View style={{ padding: 16 }}><Text style={s.muted}>{error || 'Loading…'}</Text></View>;
   return (
     <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
-      {!me.nickname ? <NicknameMobile accent={accent} onDone={load} />
-        : open ? <GroupMobile group={open} me={me} accent={accent} draft={draft} clearDraft={() => setDraft('')} onBack={() => { setOpen(null); load(); }} />
+      {open ? <GroupMobile group={open} me={me} accent={accent} draft={draft} clearDraft={() => setDraft('')} onBack={() => { setOpen(null); load(); }} />
         : (
           <>
             <View style={s.card}>
               <Text style={s.title}>Community</Text>
-              <Text style={s.muted}>People on the same journey, encouraging each other. You appear as <Text style={s.strong}>{me.nickname}</Text>.</Text>
+              <Text style={s.muted}>
+                People on the same journey, encouraging each other.
+                {me.nickname ? <> You appear as <Text style={s.strong}>{me.nickname}</Text>.</> : ' Choose a group to join; you pick a nickname when you join.'}
+              </Text>
               {draft ? <Text style={[s.ok, { marginTop: 6 }]}>Choose a group to post your journal entry in.</Text> : null}
             </View>
             <View style={[s.gaps, { backgroundColor: '#f0f9ff', borderColor: '#bae6fd' }]}>
               <Text style={[s.detail, { marginTop: 0, color: '#075985' }]}>For support and shared experience, not medical advice. In an emergency, call 112.</Text>
             </View>
+            {groups.length === 0 ? (
+              <View style={s.card}><EmptyStateMobile icon="GroupDiscussionMeetingx3" tone="indigo" title="No groups yet">NessaHub will add groups soon.</EmptyStateMobile></View>
+            ) : null}
             {groups.some((g) => g.joined) ? (
               <View style={s.card}>
                 <Text style={s.title}>My groups</Text>
@@ -96,28 +94,10 @@ function GroupRow({ g, accent, onOpen }) {
   );
 }
 
-function NicknameMobile({ accent, onDone }) {
-  const [n, setN] = useState('');
-  const [error, setError] = useState('');
-  return (
-    <View style={s.card}>
-      <View style={{ alignItems: 'center', marginBottom: 8 }}><IconBubbleMobile icon="GroupDiscussionMeetingx3" tone="indigo" size={44} /></View>
-      <Text style={[s.title, { textAlign: 'center' }]}>Join the NessaHub community</Text>
-      <Text style={s.detail}>Meet people with the same condition or goal, share how you are doing and cheer each other on.</Text>
-      <Text style={[s.muted, { marginTop: 6 }]}>Choose a nickname. To keep your health private, do not use your real name.</Text>
-      <TextInput style={s.input} value={n} onChangeText={setN} maxLength={30} placeholder="e.g. MorningWalker" autoCapitalize="none" />
-      {error ? <Text style={s.err}>{error}</Text> : null}
-      <TouchableOpacity style={[s.btn, { backgroundColor: accent }, n.trim().length < 3 && { opacity: 0.5 }]} disabled={n.trim().length < 3}
-        onPress={async () => { setError(''); try { await api('/api/v1/community/me', { method: 'PUT', body: { nickname: n } }); onDone(); } catch (e) { setError(e?.message || 'Could not save.'); } }}>
-        <Text style={s.btnText}>Continue</Text>
-      </TouchableOpacity>
-    </View>
-  );
-}
-
 function GroupMobile({ group, me, accent, draft, clearDraft, onBack }) {
   const [joined, setJoined] = useState(!!group.joined);
   const [accept, setAccept] = useState(false);
+  const [nick, setNick] = useState('');
   const [posts, setPosts] = useState(null);
   const [text, setText] = useState(draft || '');
   const [busy, setBusy] = useState(false);
@@ -160,14 +140,28 @@ function GroupMobile({ group, me, accent, draft, clearDraft, onBack }) {
           <Text style={[s.muted, { marginTop: 8 }]} onPress={() => Linking.openURL(NESSA_HUB_POLICY_LINKS.communityGroups).catch(() => {})}>
             How posts are checked and what others see: <Text style={{ color: accent, fontWeight: '700' }}>Community Groups Policy</Text>
           </Text>
+          {!me.nickname ? (
+            <View style={{ backgroundColor: '#f8fafc', borderColor: '#e2e8f0', borderWidth: 1, borderRadius: 12, padding: 12, marginTop: 10 }}>
+              <Text style={s.strong}>Choose your nickname</Text>
+              <TextInput style={s.input} value={nick} onChangeText={setNick} maxLength={30} placeholder="e.g. MorningWalker" autoCapitalize="none" />
+              <Text style={[s.muted, { marginTop: 4, fontSize: 12 }]}>This is how others see you in every group. To keep your health private, do not use your real name.</Text>
+            </View>
+          ) : null}
           <TouchableOpacity onPress={() => setAccept(!accept)} style={[s.chips, { marginTop: 10 }]} accessibilityRole="checkbox" accessibilityState={{ checked: accept }}>
             <Text style={{ fontSize: 18 }}>{accept ? '☑' : '☐'}</Text>
             <Text style={[s.detail, { marginTop: 0, flex: 1 }]}>I have read the rules and I will follow them.</Text>
           </TouchableOpacity>
           {error ? <Text style={s.err}>{error}</Text> : null}
-          <TouchableOpacity style={[s.btn, { backgroundColor: accent }, !accept && { opacity: 0.5 }]} disabled={!accept}
-            onPress={async () => { setError(''); try { await api(`/api/v1/community/groups/${group.id}/join`, { method: 'POST', body: { acceptRules: true } }); setJoined(true); } catch (e) { setError(e?.message || 'Could not join.'); } }}>
-            <Text style={s.btnText}>Join as {me.nickname}</Text>
+          <TouchableOpacity style={[s.btn, { backgroundColor: accent }, (!accept || (!me.nickname && nick.trim().length < 3)) && { opacity: 0.5 }]} disabled={!accept || (!me.nickname && nick.trim().length < 3)}
+            onPress={async () => {
+              setError('');
+              try {
+                await api(`/api/v1/community/groups/${group.id}/join`, { method: 'POST', body: { acceptRules: true, nickname: me.nickname ? null : nick } });
+                if (!me.nickname) me.nickname = nick.trim();
+                setJoined(true);
+              } catch (e) { setError(e?.message || 'Could not join.'); }
+            }}>
+            <Text style={s.btnText}>{me.nickname ? `Join as ${me.nickname}` : 'Join group'}</Text>
           </TouchableOpacity>
         </View>
       ) : (
@@ -290,62 +284,4 @@ function PostMobile({ post, accent, canWrite, moderator, onChanged }) {
   );
 }
 
-export function CommunityModerationScreen({ accent = '#4f46e5' }) {
-  const [q, setQ] = useState(null);
-  const [msg, setMsg] = useState('');
-  const [error, setError] = useState('');
-  const load = useCallback(() => { api('/api/v1/community/moderation/queue').then(setQ).catch((e) => setError(e?.message || 'Could not load.')); }, []);
-  useFocusEffect(useCallback(() => { load(); }, [load]));
-  const act = async (fn, done) => { setError(''); setMsg(''); try { await fn(); setMsg(done); load(); } catch (e) { setError(e?.message || 'Could not do that.'); } };
-  const moderate = (type, id, action) => act(() => api(`/api/v1/community/moderation/${type}/${id}`, { method: 'POST', body: { action } }), action === 'approve' ? 'Published.' : 'Done.');
-  const pause = (group, user, action) => act(() => api(`/api/v1/community/moderation/groups/${group}/members/${user}`, { method: 'POST', body: { action, days: 7 } }),
-    action === 'ban' ? 'Member removed from the group.' : 'Member paused for 7 days.');
-  const REASON = { safety: 'Safety concern', health_advice: 'Medicine advice', contact_details: 'Link or phone number' };
-  return (
-    <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
-      <View style={s.card}>
-        <Text style={s.title}>Community moderation</Text>
-        <Text style={s.muted}>Safety concerns come first. If a member may be in danger, also reach out through their care team.</Text>
-      </View>
-      {msg ? <Text style={s.ok}>{msg}</Text> : null}
-      {error ? <Text style={s.err}>{error}</Text> : null}
-      {!q ? <Text style={s.muted}>Loading…</Text> : q.groups.length === 0 ? (
-        <View style={s.card}><Text style={s.muted}>You do not moderate any groups yet. An administrator can add you.</Text></View>
-      ) : (
-        <>
-          <View style={s.card}>
-            <Text style={s.title}>Waiting for review ({q.held.length})</Text>
-            {q.held.length === 0 ? <EmptyStateMobile compact icon="HealthDataSecurity" tone="emerald" title="Nothing waiting" /> : q.held.map((h) => (
-              <View key={`${h.type}-${h.id}`} style={[s.row, { flexDirection: 'column' }, h.hold_reason === 'safety' && { backgroundColor: '#fef2f2', borderRadius: 8, padding: 8 }]}>
-                <Text style={s.muted}>{h.group_name} · {h.type} by {h.nickname} · {ago(h.created_at)} · {h.status === 'hidden' ? 'hidden after reports' : REASON[h.hold_reason] || 'held'}</Text>
-                <Text style={s.detail}>{h.body}</Text>
-                <View style={s.chips}>
-                  <TouchableOpacity onPress={() => moderate(h.type, h.id, 'approve')}><Text style={[s.link, { color: accent }]}>Publish</Text></TouchableOpacity>
-                  <TouchableOpacity onPress={() => moderate(h.type, h.id, 'remove')}><Text style={[s.link, { color: '#b91c1c' }]}>Remove</Text></TouchableOpacity>
-                  <TouchableOpacity onPress={() => pause(h.group_id, h.author_id, 'mute')}><Text style={[s.link, { color: accent }]}>Pause 7 days</Text></TouchableOpacity>
-                </View>
-              </View>
-            ))}
-          </View>
-          <View style={s.card}>
-            <Text style={s.title}>Reports ({q.reports.length})</Text>
-            {q.reports.length === 0 ? <EmptyStateMobile compact icon="CommunityMeeting" tone="teal" title="No open reports" /> : q.reports.map((r) => (
-              <View key={r.id} style={[s.row, { flexDirection: 'column' }, r.reason === 'worrying' && { backgroundColor: '#fef2f2', borderRadius: 8, padding: 8 }]}>
-                <Text style={s.muted}>{r.group_name} · {r.target_type} · {r.reason.replace('_', ' ')} · {ago(r.created_at)}{r.target_status !== 'visible' ? ` · now ${r.target_status}` : ''}</Text>
-                <Text style={s.detail}>{r.body}</Text>
-                {r.details ? <Text style={s.muted}>“{r.details}”</Text> : null}
-                <View style={s.chips}>
-                  <TouchableOpacity onPress={() => act(() => api(`/api/v1/community/moderation/reports/${r.id}/dismiss`, { method: 'POST', body: {} }), 'Report dismissed.')}><Text style={[s.link, { color: accent }]}>Nothing wrong</Text></TouchableOpacity>
-                  {r.target_status !== 'visible' ? <TouchableOpacity onPress={() => moderate(r.target_type, r.target_id, 'approve')}><Text style={[s.link, { color: accent }]}>Restore</Text></TouchableOpacity> : null}
-                  <TouchableOpacity onPress={() => moderate(r.target_type, r.target_id, 'remove')}><Text style={[s.link, { color: '#b91c1c' }]}>Remove</Text></TouchableOpacity>
-                  <TouchableOpacity onPress={() => pause(r.group_id, r.author_id, 'mute')}><Text style={[s.link, { color: accent }]}>Pause writer</Text></TouchableOpacity>
-                  <TouchableOpacity onPress={() => pause(r.group_id, r.author_id, 'ban')}><Text style={[s.link, { color: '#b91c1c' }]}>Remove writer</Text></TouchableOpacity>
-                </View>
-              </View>
-            ))}
-          </View>
-        </>
-      )}
-    </ScrollView>
-  );
-}
+export { default as CommunityModerationScreen } from './CommunityModerationScreen';

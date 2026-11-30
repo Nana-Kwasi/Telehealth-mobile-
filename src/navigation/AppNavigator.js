@@ -935,7 +935,7 @@ const TherapyDrawerNavigator = ({ profile }) => {
         {(props) => <JournalScreen {...props} />}
       </TherapyDrawer.Screen>
       <TherapyDrawer.Screen name="TherapyCommunity" options={{ title: 'Community' }}>
-        {(props) => <CommunityScreen {...props} />}
+        {(props) => <CommunityScreen {...props} side="therapy" />}
       </TherapyDrawer.Screen>
       <TherapyDrawer.Screen name="TherapyNotificationPrefs" component={NotificationPreferencesScreen} options={{ title: 'Notification settings' }} />
       <TherapyDrawer.Screen name="Settings" component={ClientSettingsScreen} />
@@ -987,7 +987,7 @@ const MedicalDrawerNavigator = ({ profile }) => {
         {(props) => <JournalScreen {...props} accent="#1e6bb8" />}
       </MedicalDrawer.Screen>
       <MedicalDrawer.Screen name="MedicalCommunity" options={{ title: 'Community' }}>
-        {(props) => <CommunityScreen {...props} accent="#1e6bb8" />}
+        {(props) => <CommunityScreen {...props} accent="#1e6bb8" side="medical" />}
       </MedicalDrawer.Screen>
       <MedicalDrawer.Screen name="MedicalNotificationPrefs" component={NotificationPreferencesScreen} options={{ title: 'Notification settings' }} />
       <MedicalDrawer.Screen name="MedicalSettings"      component={MedicalSettingsScreen}      options={{ title: 'My Profile' }} />
