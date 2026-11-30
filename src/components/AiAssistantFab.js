@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import {
-  View, Text, TouchableOpacity, Modal, StyleSheet, Platform,
+  View, Text, TouchableOpacity, Modal, StyleSheet, Platform, Pressable,
 } from 'react-native';
+import { BlurView } from 'expo-blur';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { ZC } from '../constants/zencare';
 import { api } from '../services/apiClient';
@@ -25,11 +27,18 @@ export default function AiAssistantFab({ clinician = false, bottom = 24, careSer
   // What was said after "Hi Nessa", handed to the assistant as its first question.
   const [wakeQuestion, setWakeQuestion] = useState(null);
   const focused = useIsFocused();
+  // "Hi Nessa" does not open the chat sheet: the voice orb rises at the bottom
+  // of the screen over the dashboard, like Siri, and the conversation is spoken.
+  const [orb, setOrb] = useState(null);
   const { listening } = useWakeWord({
-    active: wakeWord && available && focused && !open,
-    onWake: (text) => { setWakeQuestion({ text, at: Date.now() }); setOpen(true); },
+    active: wakeWord && available && focused && !open && !orb,
+    onWake: (text) => setOrb({ text, at: Date.now() }),
   });
   const close = () => { setOpen(false); setWakeQuestion(null); };
+  const closeOrb = () => setOrb(null);
+  // From the orb to the full chat (asked for, or needed: consent, typing).
+  // carry === true: talking was not possible, so the question said to the orb is asked in the chat.
+  const orbToFull = (carry) => { const q = carry === true ? orb : null; setOrb(null); setWakeQuestion(q); setOpen(true); };
 
   useEffect(() => {
     let cancelled = false;
@@ -58,6 +67,20 @@ export default function AiAssistantFab({ clinician = false, bottom = 24, careSer
         <Ionicons name="sparkles" size={18} color="#ffffff" />
         <Text style={styles.fabText}>{clinician ? 'AI Assistant' : listening ? 'Say "Hi Nessa"' : 'Ask Nessa'}</Text>
       </TouchableOpacity>
+
+      <Modal visible={!!orb} transparent animationType="fade" onRequestClose={closeOrb} statusBarTranslucent>
+        <Pressable style={styles.orbBackdrop} onPress={closeOrb} accessibilityLabel="Close Nessa">
+          <LinearGradient colors={['rgba(15,23,42,0)', 'rgba(15,23,42,0.35)']} style={StyleSheet.absoluteFill} />
+        </Pressable>
+        <View style={styles.orbSheet}>
+          <BlurView intensity={70} tint="light" style={StyleSheet.absoluteFill} />
+          <View style={styles.orbHandle} />
+          {orb ? (
+            <AiChatScreen compact careService={careService} startInVoice initialQuestion={orb}
+              onLeave={closeOrb} onOpenFull={orbToFull} />
+          ) : null}
+        </View>
+      </Modal>
 
       <Modal
         visible={open}
@@ -114,4 +137,12 @@ const styles = StyleSheet.create({
   },
   sheetTitle: { fontSize: 17, fontWeight: '800', color: ZC.ink },
   sheetBody: { flex: 1 },
+  orbBackdrop: { flex: 1 },
+  orbSheet: {
+    position: 'absolute', left: 0, right: 0, bottom: 0,
+    borderTopLeftRadius: 30, borderTopRightRadius: 30, overflow: 'hidden',
+    backgroundColor: Platform.OS === 'android' ? 'rgba(255,255,255,0.96)' : 'rgba(255,255,255,0.55)',
+    paddingBottom: Platform.OS === 'ios' ? 30 : 16, paddingTop: 8, maxHeight: '62%',
+  },
+  orbHandle: { alignSelf: 'center', width: 38, height: 5, borderRadius: 3, backgroundColor: 'rgba(15,23,42,0.18)', marginBottom: 4 },
 });

@@ -63,7 +63,7 @@ const CLINICIAN_SUGGESTIONS = [
   'Help me structure a consultation note',
 ];
 
-export default function AiChatScreen({ clinician = false, careService = null, route, onLeave, startInVoice = false, initialQuestion = null }) {
+export default function AiChatScreen({ clinician = false, careService = null, route, onLeave, startInVoice = false, initialQuestion = null, compact = false, onOpenFull }) {
   // Which side this chat is on: passed in by the floating button, or the drawer screen's name.
   const side = careService || (route?.name === 'TherapyAiAssistant' ? 'therapy' : route?.name === 'MedicalAiAssistant' ? 'medical' : null);
   const navigation = useNavigation();
@@ -101,7 +101,8 @@ export default function AiChatScreen({ clinician = false, careService = null, ro
   const streamAbort = useRef(null);
   const reveal = useVoiceReveal(voiceMode);
   const sendRef = useRef(null);
-  useEffect(() => { voiceAvailable().then(setVoiceOk); }, []);
+  const [voiceChecked, setVoiceChecked] = useState(false);
+  useEffect(() => { voiceAvailable().then((v) => { setVoiceOk(v); setVoiceChecked(true); }); }, []);
 
   // The + menu: switch between talking and typing, upload, and the "Hi Nessa" switch.
   const [plusOpen, setPlusOpen] = useState(false);
@@ -468,6 +469,13 @@ export default function AiChatScreen({ clinician = false, careService = null, ro
     const t = setTimeout(() => sendRef.current?.(q), voiceMode ? 700 : 0);
     return () => clearTimeout(t);
   }, [initialQuestion, ready, voiceMode, voiceOk, startInVoice]);
+
+  // The "Hi Nessa" orb can only talk. When talking is not possible (consent not
+  // yet given, or voice switched off on the server) it hands over to the full chat.
+  useEffect(() => {
+    if (!compact || loading) return;
+    if (status?.consentRequired || (voiceChecked && !voiceOk) || status?.available === false) onOpenFull?.(true);
+  }, [compact, loading, status, voiceChecked, voiceOk, onOpenFull]);
   const onVoiceUtterance = useCallback((text) => sendRef.current?.(text), []);
   const onVoiceEscalation = useCallback((text) => {
     setMessages((m) => [...m, { role: 'assistant', content: text, escalated: true }]);
@@ -668,6 +676,36 @@ export default function AiChatScreen({ clinician = false, careService = null, ro
         emergencyNumber={status.emergencyNumber}
         onAgreed={() => setStatus((s) => ({ ...s, consentRequired: false }))}
       />
+    );
+  }
+
+  // "Hi Nessa": just the orb at the bottom of the screen, like Siri. Nessa's
+  // latest reply shows as a short caption above it, at the pace she speaks it.
+  if (compact) {
+    const lastIdx = messages.length - 1;
+    let replyIdx = -1;
+    for (let k = lastIdx; k >= 0; k -= 1) { if (messages[k].role === 'assistant') { replyIdx = k; break; } }
+    const reply = replyIdx >= 0 ? messages[replyIdx].content || '' : '';
+    const shown = voiceMode && replyIdx === lastIdx ? reveal.visible(reply) : reply;
+    return (
+      <View style={styles.compactWrap}>
+        {shown ? (
+          <ScrollView style={styles.compactReply} contentContainerStyle={{ paddingBottom: 4 }}>
+            <Text style={styles.compactReplyText}>{shown}</Text>
+          </ScrollView>
+        ) : null}
+        {voiceMode ? (
+          <VoiceDock ref={voiceRef} onUtterance={onVoiceUtterance} onEscalation={onVoiceEscalation}
+            onClose={onLeave} onVoiceText={onVoiceText} endLabel="Done"
+            leading={(
+              <TouchableOpacity style={styles.plusBtn} onPress={() => onOpenFull?.()} accessibilityLabel="Open the full chat">
+                <Ionicons name="chatbubble-ellipses-outline" size={21} color={ZC.accentDeep} />
+              </TouchableOpacity>
+            )} />
+        ) : (
+          <View style={{ paddingVertical: 40, alignItems: 'center' }}><ActivityIndicator color={ZC.accent} /></View>
+        )}
+      </View>
     );
   }
 
@@ -1104,6 +1142,9 @@ const styles = StyleSheet.create({
   urgentTitle: { fontSize: 14.5, fontWeight: '800', color: '#9a3412' },
   urgentText: { fontSize: 14.5, lineHeight: 22, color: '#7c2d12' },
 
+  compactWrap: { paddingTop: 6 },
+  compactReply: { maxHeight: 150, marginHorizontal: 22, marginBottom: 4 },
+  compactReplyText: { fontSize: 16.5, lineHeight: 24, color: ZC.ink, textAlign: 'center' },
   composerWrap: {
     borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(13,13,13,0.14)',
     backgroundColor: '#ffffff', paddingBottom: 4,
