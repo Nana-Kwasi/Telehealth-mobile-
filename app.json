@@ -10,7 +10,7 @@
     "splash": {
       "image": "./assets/ness-splash.jpeg",
       "resizeMode": "cover",
-      "backgroundColor": "#4a7c59"
+      "backgroundColor": "#ffffff"
     },
     "ios": {
       "supportsTablet": true,
@@ -25,7 +25,7 @@
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/icon.png",
-        "backgroundColor": "#4a7c59"
+        "backgroundColor": "#ffffff"
       },
       "edgeToEdgeEnabled": true,
       "package": "com.nessahub.client",
