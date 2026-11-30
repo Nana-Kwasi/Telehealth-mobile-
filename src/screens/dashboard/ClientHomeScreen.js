@@ -623,8 +623,6 @@ const ClientHomeScreen = ({ navigation }) => {
         </View>
       </View>
 
-      {/* Full width: squeezed into half a row it wrapped one letter per line. */}
-      <WeatherCardMobile profile={locationProfile || clientData} />
 
       {/* Quick Actions */}
       <View style={styles.section}>
@@ -1072,6 +1070,8 @@ const ClientHomeScreen = ({ navigation }) => {
         </View>
       )}
 
+      {/* Weather: the last card on the page. Full width (squeezed into half a row it wrapped one letter per line). */}
+      <WeatherCardMobile profile={locationProfile || clientData} />
     </ScrollView>
       <AiAssistantFab careService="therapy" wakeWord />
     </ZCGround>

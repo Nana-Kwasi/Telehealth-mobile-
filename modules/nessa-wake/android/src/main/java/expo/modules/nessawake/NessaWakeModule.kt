@@ -26,9 +26,6 @@ class NessaWakeModule : Module() {
   private var running = false
   private val main = Handler(Looper.getMainLooper())
 
-  private val phrases = listOf("hi nessa", "hey nessa", "hi nesa", "hey nesa", "hi vanessa", "hey vanessa",
-    "hi nisa", "hey nisa", "hello nessa", "hi neesa", "hi nessah")
-
   override fun definition() = ModuleDefinition {
     Name("NessaWake")
     Events("onWake")
@@ -63,16 +60,14 @@ class NessaWakeModule : Module() {
     recognizer = null
   }
 
+  private val wakeRegex = Regex(
+    "\\b(hi|hey|hello|hay|high|hiya)\\b[\\s,.!]*(nessa|nesa|nessah|neesa|nisa|vanessa|messa)\\b",
+    RegexOption.IGNORE_CASE)
+
+  /** Text after "hi/hey Nessa" (and its common mishearings), or null when it was not said. */
   private fun afterPhrase(text: String): String? {
-    val lower = text.lowercase()
-    var bestIdx = -1
-    var bestLen = 0
-    for (p in phrases) {
-      val i = lower.lastIndexOf(p)
-      if (i > bestIdx) { bestIdx = i; bestLen = p.length }
-    }
-    if (bestIdx < 0) return null
-    return text.substring(bestIdx + bestLen).trim(' ', ',', '.', '!', '?')
+    val m = wakeRegex.findAll(text).lastOrNull() ?: return null
+    return text.substring(m.range.last + 1).trim(' ', ',', '.', '!', '?')
   }
 
   private fun restartSoon(delayMs: Long = 300) {

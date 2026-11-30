@@ -23,6 +23,11 @@ final class WakeListener {
   private var settleTimer: Timer?
   private var running = false
   private var pendingAfter: String?
+  // Each recognition round has a number. Cancelling a round makes its handler
+  // fire with an error; without this check that error restarted listening, which
+  // cancelled the new round, and so on — rounds lasted a fraction of a second
+  // and the phrase was never heard.
+  private var generation = 0
   var onWake: ((String) -> Void)?
   var onError: ((String) -> Void)?
 
@@ -46,6 +51,7 @@ final class WakeListener {
       throw NSError(domain: "WakeListener", code: 1, userInfo: [NSLocalizedDescriptionKey: "On-device speech is not available"])
     }
     recognizer = r
+    WakeListener.log("start (on-device: \(r.supportsOnDeviceRecognition))")
     let session = AVAudioSession.sharedInstance()
     try session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker, .allowBluetooth, .mixWithOthers])
     try session.setActive(true)
@@ -75,6 +81,8 @@ final class WakeListener {
 
   private func beginTask() {
     guard running, let recognizer = recognizer else { return }
+    generation += 1
+    let gen = generation
     task?.cancel()
     let req = SFSpeechAudioBufferRecognitionRequest()
     req.shouldReportPartialResults = true
@@ -82,13 +90,19 @@ final class WakeListener {
     req.contextualStrings = ["Nessa", "Hi Nessa", "Hey Nessa"]
     if #available(iOS 16.0, *) { req.addsPunctuation = false }
     request = req
+    WakeListener.log("round \(gen) started")
     task = recognizer.recognitionTask(with: req) { [weak self] result, error in
-      guard let self = self, self.running else { return }
-      if let result = result {
-        self.heard(result.bestTranscription.formattedString, final: result.isFinal)
-        if result.isFinal { self.restartSoon() }
-      } else if error != nil {
-        self.restartSoon()
+      DispatchQueue.main.async {
+        guard let self = self, self.running, gen == self.generation else { return }
+        if let result = result {
+          let text = result.bestTranscription.formattedString
+          WakeListener.log("heard[\(gen)]\(result.isFinal ? " final" : ""): \(text)")
+          self.heard(text, final: result.isFinal)
+          if result.isFinal { self.restartSoon() }
+        } else if let error = error {
+          WakeListener.log("round \(gen) error: \(error.localizedDescription)")
+          self.restartSoon(delay: 1.0)
+        }
       }
     }
     restartTimer?.invalidate()
@@ -97,8 +111,8 @@ final class WakeListener {
     }
   }
 
-  private func restartSoon() {
-    DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { [weak self] in
+  private func restartSoon(delay: Double = 0.2) {
+    DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
       guard let self = self, self.running, self.pendingAfter == nil else { return }
       self.request?.endAudio()
       self.beginTask()
@@ -106,15 +120,29 @@ final class WakeListener {
   }
 
   /// Text after the wake phrase, or nil when the phrase was not said.
+  /// "hi / hey / hello / hay / high" then a Nessa-like word, with any punctuation between.
+  private static let wakeRegex = try! NSRegularExpression(
+    pattern: "\\b(hi|hey|hello|hay|high|hiya)\\b[\\s,.!]*(nessa|nesa|nessah|neesa|nisa|nessa's|vanessa|messa|ness a|nest a)\\b",
+    options: [.caseInsensitive])
+
   static func afterPhrase(_ text: String) -> String? {
-    let lower = text.lowercased()
-    var best: Range<String.Index>?
-    for p in phrases {
-      if let r = lower.range(of: p, options: .backwards), best == nil || r.lowerBound > best!.lowerBound { best = r }
-    }
-    guard let r = best else { return nil }
-    let tail = String(text[r.upperBound...]).trimmingCharacters(in: CharacterSet(charactersIn: " ,.!?"))
-    return tail
+    let ns = text as NSString
+    let matches = wakeRegex.matches(in: text, range: NSRange(location: 0, length: ns.length))
+    guard let m = matches.last else { return nil }
+    let tail = ns.substring(from: m.range.location + m.range.length)
+    return tail.trimmingCharacters(in: CharacterSet(charactersIn: " ,.!?"))
+  }
+
+  /// Last lines of what the listener did, in the app's Documents (wake.log), for diagnosis.
+  static func log(_ line: String) {
+    NSLog("[NessaWake] \(line)")
+    guard let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else { return }
+    let url = dir.appendingPathComponent("wake.log")
+    let stamp = ISO8601DateFormatter().string(from: Date())
+    var lines = ((try? String(contentsOf: url, encoding: .utf8)) ?? "").split(separator: "\n").map(String.init)
+    lines.append("\(stamp) \(line)")
+    if lines.count > 300 { lines.removeFirst(lines.count - 300) }
+    try? lines.joined(separator: "\n").write(to: url, atomically: true, encoding: .utf8)
   }
 
   private func heard(_ text: String, final: Bool) {
@@ -126,6 +154,7 @@ final class WakeListener {
     settleTimer = Timer.scheduledTimer(withTimeInterval: delay, repeats: false) { [weak self] _ in
       guard let self = self, self.running else { return }
       let q = self.pendingAfter ?? ""
+      WakeListener.log("WAKE: \(q)")
       self.stop()
       self.onWake?(q)
     }
