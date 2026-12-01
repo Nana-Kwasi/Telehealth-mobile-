@@ -57,6 +57,9 @@ final class WakeListener {
     try session.setActive(true)
 
     let input = engine.inputNode
+    // Apple's voice processing (automatic gain, noise suppression): without it a normal
+    // speaking voice reached the recogniser too quietly and "Nessa" was missed unless shouted.
+    do { try input.setVoiceProcessingEnabled(true) } catch { WakeListener.log("voice processing off: \(error.localizedDescription)") }
     let format = input.outputFormat(forBus: 0)
     input.removeTap(onBus: 0)
     input.installTap(onBus: 0, bufferSize: 1024, format: format) { [weak self] buffer, _ in
@@ -76,6 +79,9 @@ final class WakeListener {
     request?.endAudio(); request = nil
     if engine.isRunning { engine.stop() }
     engine.inputNode.removeTap(onBus: 0)
+    // Hand the microphone back without voice processing, so the assistant's own engine
+    // (which manages its own) starts from a clean input.
+    try? engine.inputNode.setVoiceProcessingEnabled(false)
     pendingAfter = nil
   }
 
@@ -122,7 +128,7 @@ final class WakeListener {
   /// Text after the wake phrase, or nil when the phrase was not said.
   /// "hi / hey / hello / hay / high" then a Nessa-like word, with any punctuation between.
   private static let wakeRegex = try! NSRegularExpression(
-    pattern: "\\b(hi|hey|hello|hay|high|hiya)\\b[\\s,.!]*(nessa|nesa|nessah|neesa|nisa|nessa's|vanessa|messa|ness a|nest a)\\b",
+    pattern: "\\b(hi|hey|hello|hay|high|hiya|hai)\\b[\\s,.!]*(nessa|nesa|nessah|neesa|nisa|nasa|ness|nessie|nesta|nestor|nessa's|vanessa|anessa|messa|ness a|nest a)\\b",
     options: [.caseInsensitive])
 
   static func afterPhrase(_ text: String) -> String? {

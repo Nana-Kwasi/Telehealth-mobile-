@@ -16,6 +16,10 @@ import * as DocumentPicker from 'expo-document-picker';
 import VoiceDock, { useVoiceReveal } from '../../components/voice/VoiceDock';
 import { voiceAvailable } from '../../components/voice/speechApi';
 import { speakOnDevice } from '../../components/voice/deviceVoice';
+import VoiceIo from '../../../modules/voice-io';
+
+// Diagnostics into the on-device voice log (Documents/wake.log on iOS).
+const vlog = (m) => { try { VoiceIo?.log?.(`chat: ${m}`); } catch { /* diagnostics only */ } };
 import { wakeWordEnabled, setWakeWordEnabled, wakeWordSupported } from '../../components/voice/useWakeWord';
 import { useNavigation } from '@react-navigation/native';
 import AddServiceModalMobile from '../../components/AddServiceModalMobile';
@@ -337,6 +341,7 @@ export default function AiChatScreen({ clinician = false, careService = null, ro
 
   const send = async (text) => {
     const message = (text ?? input).trim();
+    if (voiceModeRef.current) vlog(`send "${message.slice(0, 60)}" busy=${busy}`);
     if (!message || busy) return;
 
     // Yes or no to the booking the assistant just read back (spoken or typed).
@@ -531,7 +536,7 @@ export default function AiChatScreen({ clinician = false, careService = null, ro
     if (!compact || loading) return;
     if (status?.consentRequired || (voiceChecked && !voiceOk) || status?.available === false) onOpenFull?.(true);
   }, [compact, loading, status, voiceChecked, voiceOk, onOpenFull]);
-  const onVoiceUtterance = useCallback((text) => sendRef.current?.(text), []);
+  const onVoiceUtterance = useCallback((text) => { vlog(`utterance "${String(text).slice(0, 60)}"`); sendRef.current?.(text); }, []);
   const onVoiceEscalation = useCallback((text) => {
     setMessages((m) => [...m, { role: 'assistant', content: text, escalated: true }]);
   }, []);

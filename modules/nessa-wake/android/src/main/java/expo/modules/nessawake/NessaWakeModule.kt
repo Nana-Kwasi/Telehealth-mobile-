@@ -61,7 +61,7 @@ class NessaWakeModule : Module() {
   }
 
   private val wakeRegex = Regex(
-    "\\b(hi|hey|hello|hay|high|hiya)\\b[\\s,.!]*(nessa|nesa|nessah|neesa|nisa|vanessa|messa)\\b",
+    "\\b(hi|hey|hello|hay|high|hiya|hai)\\b[\\s,.!]*(nessa|nesa|nessah|neesa|nisa|nasa|ness|nessie|nesta|vanessa|anessa|messa)\\b",
     RegexOption.IGNORE_CASE)
 
   /** Text after "hi/hey Nessa" (and its common mishearings), or null when it was not said. */

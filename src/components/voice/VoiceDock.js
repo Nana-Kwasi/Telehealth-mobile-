@@ -43,8 +43,10 @@ const MUTED_BARGE = (() => {
 })();
 
 const METER_MS = 100;
-const SPEECH_MIN_DB = -35;
-const SPEECH_OVER_FLOOR_DB = 15;
+// A normal speaking voice at arm's length, not a raised one: -35/15 needed people to
+// raise their voice before a turn even started.
+const SPEECH_MIN_DB = -46;
+const SPEECH_OVER_FLOOR_DB = 11;
 const SPEECH_START_MS = 300;
 const END_SILENCE_MS = 700;
 const MAX_TURN_MS = 30000;

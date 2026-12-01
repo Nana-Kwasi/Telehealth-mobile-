@@ -521,7 +521,7 @@ const ClientHomeScreen = ({ navigation }) => {
             still on the old plain-text header, so a therapy client saw a
             different app from the one a doctor or medical patient saw. */}
         <HeroArt
-          source={require('../../../assets/patient-hero.jpg')}
+          source={require('../../../assets/clinician-hero.jpg')}
           scrim={'#ffffff'}
           width={210}
           opacity={1}
@@ -599,10 +599,6 @@ const ClientHomeScreen = ({ navigation }) => {
           <Text style={styles.careTileLink}>Update</Text>
         </TouchableOpacity>
 
-      </View>
-
-      {/* Log mood and Get help, on their own row under the tiles. */}
-      <View style={styles.careButtonsRow}>
         <View style={styles.careRoundWrap}>
           <TouchableOpacity style={styles.careRoundRing} onPress={() => setShowMoodModal(true)}
             accessibilityLabel="Log how you feel" activeOpacity={0.85}>
@@ -1169,8 +1165,7 @@ const styles = StyleSheet.create({
   // pill, under the 4.5:1 floor for text this size. This is 5.23:1.
   headerMoodCtaText: { fontSize: 12.5, fontWeight: '700', color: '#1f5f3d' },
   // ── Therapist · location · mood · crisis, one row ──
-  careRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, marginBottom: 12 },
-  careButtonsRow: { flexDirection: 'row', justifyContent: 'space-evenly', marginBottom: 18 },
+  careRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginBottom: 18 },
   careTile: {
     flex: 1, minWidth: 0, borderRadius: 16, paddingVertical: 10, paddingHorizontal: 8,
     alignItems: 'center', overflow: 'hidden',

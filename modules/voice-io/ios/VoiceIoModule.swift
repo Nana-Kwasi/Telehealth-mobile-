@@ -145,7 +145,9 @@ public class VoiceIoModule: Module {
 
     // Diagnostics from the app, into the same device log as the audio levels.
     Function("log") { (message: String) in
-      NSLog("[NessaVoice] \(message)")
+      // Into the same on-device file as the wake listener (Documents/wake.log), so one
+      // log shows a whole "Hi Nessa" conversation.
+      WakeListener.log("voice: \(message)")
     }
 
     OnDestroy {
