@@ -69,6 +69,7 @@ const HOLD_SILENCE_MS = 2500;
 const MAX_HOLDS = 2;
 const HESITATION_GIVE_UP_MS = 9000;
 const CHARS_PER_SECOND = 15;
+const ACK_DELAY_MS = 1100;   // say "let me check" only when the answer is this slow
 const FIRST_CHUNK_MIN = 1;
 const CHUNK_MIN = 80;
 const SPOKEN_LIMIT = 650;
@@ -113,6 +114,7 @@ const VoiceDock = forwardRef(function VoiceDock({ onUtterance, onEscalation, onC
 
   const vad = useRef(freshVad());
   const barge = useRef({ floor: null, speechMs: 0 });
+  const ackTimer = useRef(null);
 
   const replyBuf = useRef('');
   const spokenChars = useRef(0);
@@ -321,9 +323,18 @@ const VoiceDock = forwardRef(function VoiceDock({ onUtterance, onEscalation, onC
     setHeard(text);
     const ack = chooseAck(text, lastAck.current);
     if (ack) {
-      lastAck.current = ack;
-      waitSaid.current = 1;   // the acknowledgement already says it is working on it
-      speakPhrase(ack);
+      // Only if the answer is actually slow: instant answers (greetings, common questions)
+      // arrive within a few hundred milliseconds, and "let me look into that" before
+      // "I'm doing well" was pointless.
+      clearTimeout(ackTimer.current);
+      const turnAtAck = turnSeq.current;
+      ackTimer.current = setTimeout(() => {
+        if (!alive.current || turnSeq.current !== turnAtAck) return;
+        if (spokenChars.current > 0 || replyBuf.current || clips.current.length || replyDone.current) return;
+        lastAck.current = ack;
+        waitSaid.current = 1;   // the acknowledgement already says it is working on it
+        speakPhrase(ack);
+      }, ACK_DELAY_MS);
     }
     // "Hi" or "thanks" is answered at once; a waiting phrase over it would be absurd.
     if (isSmallTalk(text)) waitSaid.current = 2;
@@ -704,6 +715,7 @@ const VoiceDock = forwardRef(function VoiceDock({ onUtterance, onEscalation, onC
       go('thinking');
     },
     onDelta(chunk) {
+      clearTimeout(ackTimer.current);
       if (ignoreReply.current || phaseRef.current === 'listening') return;
       replyBuf.current += chunk;
       drain(false);

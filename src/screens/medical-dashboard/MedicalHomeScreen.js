@@ -557,6 +557,29 @@ const MedicalHomeScreen = ({ navigation }) => {
         </View>
       )}
 
+      {/* Quick Actions */}
+      <Text style={styles.sectionTitle}>Quick Actions</Text>
+      <View style={styles.quickActionsCard}>
+        <View style={styles.quickGrid}>
+          {quickActions.map((action) => {
+            const isPrimary = action.label === 'Book Appointment';
+            return (
+              <TouchableOpacity
+                key={action.label}
+                style={[styles.quickBtn, isPrimary && styles.quickBtnPrimary]}
+                onPress={action.onPress}
+                activeOpacity={0.9}
+              >
+                <View style={[styles.quickIcon, { backgroundColor: action.bg }]}>
+                  <Ionicons name={action.icon} size={20} color={action.color} />
+                </View>
+                <Text style={[styles.quickLabel, { color: action.color }]}>{action.label}</Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+      </View>
+
       {/* One card, not two. Both answer "where am I and what is it like" —
           as separate surfaces with their own padding the row read as clutter.
           The weather re-reads whenever the coordinates change, so updating
@@ -571,9 +594,6 @@ const MedicalHomeScreen = ({ navigation }) => {
         </View>
       </View>
 
-      {/* Full width under the location card: squeezed into half the row it
-          wrapped the temperature and condition one letter per line. */}
-      <WeatherCardMobile profile={locationProfile} />
 
       {/* Until their phone is verified (only while SMS is set up). */}
       <PhoneVerifyBannerMobile />
@@ -848,29 +868,6 @@ const MedicalHomeScreen = ({ navigation }) => {
         </Text>
       </View>
 
-      {/* Quick Actions */}
-      <Text style={styles.sectionTitle}>Quick Actions</Text>
-      <View style={styles.quickActionsCard}>
-        <View style={styles.quickGrid}>
-          {quickActions.map((action) => {
-            const isPrimary = action.label === 'Book Appointment';
-            return (
-              <TouchableOpacity
-                key={action.label}
-                style={[styles.quickBtn, isPrimary && styles.quickBtnPrimary]}
-                onPress={action.onPress}
-                activeOpacity={0.9}
-              >
-                <View style={[styles.quickIcon, { backgroundColor: action.bg }]}>
-                  <Ionicons name={action.icon} size={20} color={action.color} />
-                </View>
-                <Text style={[styles.quickLabel, { color: action.color }]}>{action.label}</Text>
-              </TouchableOpacity>
-            );
-          })}
-        </View>
-      </View>
-
       {/* Charts Section */}
     
 
@@ -1010,6 +1007,10 @@ const MedicalHomeScreen = ({ navigation }) => {
       )}
       {/* Shared FAQ (backend /api/v1/faq) — same answers as the website. */}
       <FaqSection compact audience="patient" />
+      {/* Weather: the last card on the page. */}
+      {/* Full width: squeezed into half the row it
+          wrapped the temperature and condition one letter per line. */}
+      <WeatherCardMobile profile={locationProfile} />
       <View style={{ height: 32 }} />
     </ScrollView>
 
