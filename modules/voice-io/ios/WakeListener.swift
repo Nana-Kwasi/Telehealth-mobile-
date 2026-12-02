@@ -28,6 +28,7 @@ final class WakeListener {
   // cancelled the new round, and so on — rounds lasted a fraction of a second
   // and the phrase was never heard.
   private var generation = 0
+  private var tapInstalled = false
   var onWake: ((String) -> Void)?
   var onError: ((String) -> Void)?
 
@@ -57,14 +58,12 @@ final class WakeListener {
     try session.setActive(true)
 
     let input = engine.inputNode
-    // Apple's voice processing (automatic gain, noise suppression): without it a normal
-    // speaking voice reached the recogniser too quietly and "Nessa" was missed unless shouted.
-    do { try input.setVoiceProcessingEnabled(true) } catch { WakeListener.log("voice processing off: \(error.localizedDescription)") }
     let format = input.outputFormat(forBus: 0)
     input.removeTap(onBus: 0)
     input.installTap(onBus: 0, bufferSize: 1024, format: format) { [weak self] buffer, _ in
       self?.request?.append(buffer)
     }
+    tapInstalled = true
     engine.prepare()
     try engine.start()
     running = true
@@ -72,16 +71,19 @@ final class WakeListener {
   }
 
   func stop() {
+    if !running && !tapInstalled { return }
     running = false
     restartTimer?.invalidate(); restartTimer = nil
     settleTimer?.invalidate(); settleTimer = nil
     task?.cancel(); task = nil
     request?.endAudio(); request = nil
-    if engine.isRunning { engine.stop() }
-    engine.inputNode.removeTap(onBus: 0)
-    // Hand the microphone back without voice processing, so the assistant's own engine
-    // (which manages its own) starts from a clean input.
-    try? engine.inputNode.setVoiceProcessingEnabled(false)
+    // Only touch the engine if it was really started: poking a stopped engine's input
+    // while the assistant's engine owns the microphone could disturb it.
+    if tapInstalled {
+      if engine.isRunning { engine.stop() }
+      engine.inputNode.removeTap(onBus: 0)
+      tapInstalled = false
+    }
     pendingAfter = nil
   }
 
@@ -103,7 +105,12 @@ final class WakeListener {
         if let result = result {
           let text = result.bestTranscription.formattedString
           WakeListener.log("heard[\(gen)]\(result.isFinal ? " final" : ""): \(text)")
-          self.heard(text, final: result.isFinal)
+          // The recogniser's other guesses too: "Nessa" is often the second guess
+          // when the first is just "Hi".
+          let guesses = [text] + result.transcriptions.dropFirst().prefix(4).map { $0.formattedString }
+          let hit = guesses.first { WakeListener.afterPhrase($0) != nil } ?? text
+          if hit != text { WakeListener.log("matched alternative: \(hit)") }
+          self.heard(hit, final: result.isFinal)
           if result.isFinal { self.restartSoon() }
         } else if let error = error {
           WakeListener.log("round \(gen) error: \(error.localizedDescription)")
@@ -128,7 +135,7 @@ final class WakeListener {
   /// Text after the wake phrase, or nil when the phrase was not said.
   /// "hi / hey / hello / hay / high" then a Nessa-like word, with any punctuation between.
   private static let wakeRegex = try! NSRegularExpression(
-    pattern: "\\b(hi|hey|hello|hay|high|hiya|hai)\\b[\\s,.!]*(nessa|nesa|nessah|neesa|nisa|nasa|ness|nessie|nesta|nestor|nessa's|vanessa|anessa|messa|ness a|nest a)\\b",
+    pattern: "\\b(hi|hey|hello|hay|high|hiya|hai)\\b[\\s,.!]*(nessa|nesa|nessah|neesa|nisa|nasa|ness|nessie|nesta|nestor|nessa's|vanessa|anessa|messa|ness a|nest a|[nvlm][aeiouy]{1,2}s{1,2}[aeiouy]{0,2}h?)\\b",
     options: [.caseInsensitive])
 
   static func afterPhrase(_ text: String) -> String? {

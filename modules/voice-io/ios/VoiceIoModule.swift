@@ -60,13 +60,16 @@ public class VoiceIoModule: Module {
     AsyncFunction("startWake") { () throws in
       // Never alongside the assistant's own engine.
       if self.running { return }
-      let w = self.wake ?? WakeListener()
+      let w = WakeListener()   // fresh each time; the previous one is released
       w.onWake = { [weak self] text in self?.sendEvent("onWake", ["text": text]) }
+      self.wake?.stop()
       self.wake = w
       try w.start()
     }.runOnQueue(.main)
 
     AsyncFunction("stopWake") { () in
+      // Once the assistant's engine owns the microphone, leave it alone.
+      if self.running { return }
       self.wake?.stop()
     }.runOnQueue(.main)
 
@@ -160,7 +163,10 @@ public class VoiceIoModule: Module {
 
   private func startEngine() throws {
     if running { return }
+    // Release the wake listener's engine entirely before this one takes the microphone:
+    // two engines holding the input at once left this one deaf after the first answer.
     wake?.stop()
+    wake = nil
     let session = AVAudioSession.sharedInstance()
     try session.setCategory(
       .playAndRecord, mode: .voiceChat, options: [.defaultToSpeaker, .allowBluetooth])
@@ -171,7 +177,7 @@ public class VoiceIoModule: Module {
     // everything the engine's output plays.
     try input.setVoiceProcessingEnabled(true)
 
-    engine.attach(player)
+    if player.engine == nil { engine.attach(player) }
     engine.connect(player, to: engine.mainMixerNode, format: playFormat)
 
     // iOS stops the engine whenever the audio configuration changes — a route change, another
