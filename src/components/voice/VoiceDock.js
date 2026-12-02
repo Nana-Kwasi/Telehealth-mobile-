@@ -43,13 +43,17 @@ const MUTED_BARGE = (() => {
 })();
 
 const METER_MS = 100;
-// A normal speaking voice at arm's length, not a raised one: -35/15 needed people to
-// raise their voice before a turn even started.
-const SPEECH_MIN_DB = -46;
-const SPEECH_OVER_FLOOR_DB = 11;
+// Speech is judged against the room, not an absolute level: the floor follows steady
+// background sound (a TV, people talking nearby), a turn starts when the person is clearly
+// above it, and ends when the sound falls well below their OWN level in this turn. An
+// absolute threshold either needed a raised voice (-35) or, set lower (-46), counted the
+// room as speech so the turn never ended.
+const SPEECH_MIN_DB = -50;
+const SPEECH_OVER_FLOOR_DB = 12;
+const END_BELOW_PEAK_DB = 14;   // quieter than this under their own peak counts as a pause
 const SPEECH_START_MS = 300;
 const END_SILENCE_MS = 700;
-const MAX_TURN_MS = 30000;
+const MAX_TURN_MS = 12000;
 // expo-av path: restart the recorder after this long with no speech, so a long silent wait
 // does not build one huge file.
 const IDLE_RESTART_MS = 15000;
@@ -80,7 +84,7 @@ const QUIET_ROOM_DB = -60;
 const roomFloor = { db: null };
 const freshVad = () => ({
   floor: roomFloor.db ?? QUIET_ROOM_DB,
-  speechMs: 0, heard: false, heardAt: 0, lastSpeechAt: 0, startedAt: Date.now(),
+  speechMs: 0, heard: false, heardAt: 0, lastSpeechAt: 0, startedAt: Date.now(), peak: -160,
 });
 
 const dlog = (msg) => {
@@ -399,18 +403,27 @@ const VoiceDock = forwardRef(function VoiceDock({ onUtterance, onEscalation, onC
     }
     if (phaseRef.current === 'speaking' || (phaseRef.current === 'thinking' && playing.current)) {
       levelRef.current = dbToLevel(db);
-      if (NATIVE) detectBargeIn(db);
+      // Only a real cut-in while she is speaking. While she is only thinking (a "let me
+      // think" phrase, or waiting for audio) room noise was taken for an interruption and
+      // the answer was thrown away.
+      if (NATIVE && phaseRef.current === 'speaking') detectBargeIn(db);
       return;
     }
     if (phaseRef.current !== 'listening') return;
     const v = vad.current;
     const now = Date.now();
     levelRef.current = dbToLevel(db);
-    if (db < SPEECH_MIN_DB) {
-      v.floor = db < v.floor ? db : v.floor + (db - v.floor) * 0.02;
-      roomFloor.db = v.floor;
-    }
-    const isSpeech = db > SPEECH_MIN_DB && db > v.floor + SPEECH_OVER_FLOOR_DB && !(v.muteUntil > now);
+    // The room's floor: drops at once to anything quieter, rises slowly towards steady
+    // background sound, and does not chase the person's own voice once their turn began.
+    if (db < v.floor) v.floor = db;
+    else if (!v.heard) v.floor += (db - v.floor) * 0.03;
+    roomFloor.db = v.floor;
+    const overRoom = db > SPEECH_MIN_DB && db > v.floor + SPEECH_OVER_FLOOR_DB;
+    // Once they are talking, a pause is anything well below their own level this turn.
+    const isSpeech = !(v.muteUntil > now) && (v.heard
+      ? overRoom && db > v.peak - END_BELOW_PEAK_DB
+      : overRoom);
+    if (isSpeech && db > v.peak) v.peak = db;
     if (isSpeech) {
       v.speechMs += METER_MS;
       v.lastSpeechAt = now;
@@ -418,6 +431,7 @@ const VoiceDock = forwardRef(function VoiceDock({ onUtterance, onEscalation, onC
       if (v.speechMs >= SPEECH_START_MS && !v.heard) {
         v.heard = true;
         v.heardAt = now;
+        dlog(`turn start ${Math.round(db)}dB floor ${Math.round(v.floor)}dB`);
         if (NATIVE) VoiceIo.beginCapture(PRE_ROLL_MS);
       }
     } else if (!v.heard) {
@@ -432,6 +446,7 @@ const VoiceDock = forwardRef(function VoiceDock({ onUtterance, onEscalation, onC
     }
     const quietFor = now - v.lastSpeechAt;
     if (quietFor >= (v.endSilence || END_SILENCE_MS) || now - v.heardAt >= MAX_TURN_MS) {
+      dlog(`turn end after ${now - v.heardAt}ms (quiet ${quietFor}ms, peak ${Math.round(v.peak)}dB, floor ${Math.round(v.floor)}dB)`);
       if (NATIVE) decideTurn();
       else finishTurn();
       return;
