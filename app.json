@@ -4,7 +4,7 @@
     "slug": "telehealth-client-mobile",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/ness-splash.jpeg",
+    "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
     "splash": {

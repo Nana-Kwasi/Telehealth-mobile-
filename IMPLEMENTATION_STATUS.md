@@ -1,3 +1,5 @@
+> **Out of date.** Kept for history: these screens have since been built and Firestore is no longer used. See `README.md`.
+
 # Client Dashboard Implementation Status
 
 ## ✅ Completed

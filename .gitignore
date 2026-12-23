@@ -27,3 +27,7 @@ web-build/
 
 # Logs
 *.log
+
+# Android module build cache
+modules/*/android/.gradle/
+modules/*/android/build/

@@ -1,3 +1,5 @@
+> **Out of date.** Kept for history. See `README.md` for setup.
+
 # Setup Instructions
 
 ## Fixes Applied
