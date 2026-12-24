@@ -95,6 +95,7 @@ export async function bookFirstTherapySession({ therapist, amount, quote, day, t
         title: 'First therapy session',
         notes: 'First session, booked when joining therapy.',
         status: 'pending',
+        paymentReference: paid.reference || null,
         metadataJson: JSON.stringify({ paymentReference: paid.reference || null, amountPaid: paid.amount ?? null, currency: paid.currency || null }),
       },
     });

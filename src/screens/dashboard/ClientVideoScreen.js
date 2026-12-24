@@ -218,7 +218,7 @@ const ClientVideoScreen = ({ navigation }) => {
       
     } catch (error) {
       console.error('Error creating appointment:', error);
-      setMessage({ type: 'error', text: 'Error creating appointment. Please try again.' });
+      setMessage({ type: 'error', text: error?.message || 'Error creating appointment. Please try again.' });
     } finally {
       setIsSubmitting(false);
     }

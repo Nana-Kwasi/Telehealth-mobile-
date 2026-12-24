@@ -292,7 +292,7 @@ const MedicalAppointmentsScreen = ({ navigation, route }) => {
       setSForm({ doctorId: '', doctorName: '', doctorSpec: '', time: '09:00', type: 'video', reason: '' });
     } catch (err) {
       console.error(err);
-      setSError('Failed to book. Please try again.');
+      setSError(err?.message || 'Failed to book. Please try again.');
     } finally { setSSaving(false); }
   };
 
