@@ -1,3 +1,4 @@
+import { FollowUpBar, useFollowUp } from '../../components/FollowUpTimeMobile';
 import { IconBubbleMobile } from '../../components/EmptyStateMobile';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
@@ -221,6 +222,8 @@ export default function DoctorMessagesScreen({ route }) {
     } catch (_) { return 'sent'; }
   };
 
+  const followUp = useFollowUp(activePatient?.id);
+
   const sendMessage = async (overrides = {}) => {
     if (!activePatient || !currentUserId) return;
     const text = (overrides.text ?? msgText).trim();
@@ -243,7 +246,11 @@ export default function DoctorMessagesScreen({ route }) {
           ...overrides,
         },
       });
-    } catch (err) { console.error('Send error:', err); }
+    } catch (err) {
+      if (!overrides.type) setMsgText(text);
+      Alert.alert('Not sent', err?.message || 'Could not send message.');
+      followUp.reload();
+    }
     finally { setSending(false); }
   };
 
@@ -397,6 +404,8 @@ export default function DoctorMessagesScreen({ route }) {
           </View>
         </View>
 
+        {!followUp.closed && <FollowUpBar {...followUp} clinician />}
+
         {/* Messages */}
         <ScrollView showsVerticalScrollIndicator={false}
           ref={listRef}
@@ -450,7 +459,8 @@ export default function DoctorMessagesScreen({ route }) {
         )}
 
         {/* Input row */}
-        {!isRecording && (
+        {followUp.closed && <FollowUpBar {...followUp} clinician />}
+        {!isRecording && !followUp.closed && (
           <View style={styles.inputRow}>
             <TouchableOpacity style={styles.attachBtn} onPress={() => setShowEmoji(p => !p)}>
               <Text style={{ fontSize: 20 }}>😊</Text>

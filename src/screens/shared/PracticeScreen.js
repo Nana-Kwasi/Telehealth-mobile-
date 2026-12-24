@@ -61,6 +61,11 @@ function Policies({ accent, features = {} }) {
     try { setSt(await api('/api/v1/practice/settings/automation', { method: 'PUT', body: patch })); setMsg('Saved.'); }
     catch (e) { setMsg(e?.message || 'Could not save.'); }
   };
+  const followUp = async (patch) => {
+    setMsg('');
+    try { setSt(await api('/api/v1/practice/settings/follow-up', { method: 'PUT', body: { days: st.followUp.days ?? null, visits: st.followUp.visits ?? null, ...patch } })); setMsg('Saved.'); }
+    catch (e) { setMsg(e?.message || 'Could not save.'); }
+  };
   if (!st) return <View style={s.card}><Text style={s.muted}>{msg || 'Loading…'}</Text></View>;
   return (
     <View style={s.card}>
@@ -72,6 +77,23 @@ function Policies({ accent, features = {} }) {
         ))}
       </View>
       <Text style={[s.muted, { marginTop: 6 }]}>You can ask for more notice than NessaHub's default, not less.</Text>
+      {st.followUp?.enabled ? <>
+        <Text style={[s.detail, { marginTop: 10 }]}>After a visit, clients can message me for:</Text>
+        <View style={s.chips}>
+          {[null, ...st.followUp.dayOptions].map((d) => (
+            <Chip key={String(d)} label={d == null ? `Default (${st.followUp.defaultDays} days)` : `${d} days`} accent={accent}
+              on={(st.followUp.days ?? null) === d} onPress={() => followUp({ days: d })} />
+          ))}
+        </View>
+        <Text style={[s.detail, { marginTop: 10 }]}>Free follow-up visits included:</Text>
+        <View style={s.chips}>
+          {[null, ...Array.from({ length: st.followUp.maxVisits + 1 }, (_, i) => i)].map((v) => (
+            <Chip key={String(v)} label={v == null ? `Default (${st.followUp.defaultVisits})` : String(v)} accent={accent}
+              on={(st.followUp.visits ?? null) === v} onPress={() => followUp({ visits: v })} />
+          ))}
+        </View>
+        <Text style={[s.muted, { marginTop: 4 }]}>Clients see this before they pay and are reminded before it ends. After the last day the chat closes until they book again, or you give them more time for free. Changes apply to new bookings.</Text>
+      </> : null}
       <View style={s.chips}>
         <Chip label={st.smsReminders ? 'Day-before texts: on' : 'Day-before texts: off'} accent={accent} on={!!st.smsReminders} onPress={() => save({ smsReminders: !st.smsReminders })} />
       </View>

@@ -1,3 +1,4 @@
+import { FollowUpOffer } from '../components/FollowUpTimeMobile';
 import React, { useEffect, useState } from 'react';
 import PriceTag from '../components/PriceTag';
 import { quotePrice } from '../services/pricing';
@@ -230,6 +231,7 @@ const PaymentScreen = ({ navigation, route }) => {
           <View style={styles.planPriceRow}>
             <PriceTag quote={quote} baseAmount={therapistFee} size="lg" />
           </View>
+          <FollowUpOffer clinicianId={selectedTherapist.id} />
           {quote?.discounted ? (
             <Text style={styles.savings}>
               {quote.promotionName} — you save GHS {Number(quote.discountAmount).toFixed(2)}

@@ -1,3 +1,4 @@
+import { FollowUpOffer } from '../../components/FollowUpTimeMobile';
 import { IconBubbleMobile, EmptyLineMobile } from '../../components/EmptyStateMobile';
 import { useState, useEffect, useCallback } from 'react';
 import {
@@ -244,8 +245,15 @@ const MedicalAppointmentsScreen = ({ navigation, route }) => {
       // Medical consultations were booked without ever touching a gateway. The
       // fee comes from the selected doctor; a doctor with no fee set skips the
       // charge rather than blocking the booking.
-      const chosen = myDoctors.find((d) => d.id === sForm.doctorId);
-      const fee = Number(chosen?.consultationFee ?? 0);
+      // Read from the doctor's own profile: the list here is built from past
+      // appointments, which carry no fee, so every booking here was free.
+      const chosen = await api(`/api/v1/doctors/${sForm.doctorId}`).catch(() => null);
+      if (!chosen) {
+        setSError("We could not load this doctor's fee. Please try again.");
+        setSSaving(false);
+        return;
+      }
+      const fee = Number(chosen.consultationFee ?? 0);
       // Slot still free? Checked before taking payment.
       try {
         await api('/api/v1/medical/appointments/check', { method: 'POST', body: { doctorId: sForm.doctorId, scheduledAt } });
@@ -830,6 +838,8 @@ const MedicalAppointmentsScreen = ({ navigation, route }) => {
                   ))}
                 </View>
               )}
+
+              {sForm.doctorId ? <FollowUpOffer clinicianId={sForm.doctorId} /> : null}
 
               {/* Conflict warning */}
               {conflict && (

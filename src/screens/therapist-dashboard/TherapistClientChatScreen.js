@@ -1,3 +1,4 @@
+import { FollowUpBar, useFollowUp } from '../../components/FollowUpTimeMobile';
 import React, { useState, useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -80,6 +81,9 @@ export default function TherapistClientChatScreen({ navigation, route }) {
     return () => cleanup();
   }, [clientId]);
 
+  const followUp = useFollowUp(clientId);
+  const followUpBar = <FollowUpBar {...followUp} clinician />;
+
   const handleSend = async (payload) => {
     if (!clientId) return;
     const therapistId = await AsyncStorage.getItem('th.userId');
@@ -135,6 +139,8 @@ export default function TherapistClientChatScreen({ navigation, route }) {
       accentColor={TherapistColors.primary}
       lightBg={TherapistColors.primaryLight || '#eef2ff'}
       header={header}
+      notice={followUpBar}
+      closedNotice={followUp.closed ? followUpBar : null}
       emptyHint={`Say hello to ${clientName}!`}
       listRef={listRef}
       keyboardVerticalOffset={0}

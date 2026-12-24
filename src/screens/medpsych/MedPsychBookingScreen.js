@@ -1,3 +1,4 @@
+import { FollowUpOffer } from '../../components/FollowUpTimeMobile';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   View, Text, ScrollView, TouchableOpacity, TextInput, StyleSheet, Alert, DeviceEventEmitter,
@@ -263,6 +264,7 @@ export default function MedPsychBookingScreen({ navigation }) {
           <Text style={styles.totalLabel}>Total</Text>
           <Text style={styles.totalValue}>GHS {rate.toFixed(2)}</Text>
         </View>
+        <FollowUpOffer clinicianId={getFlow()?.therapist?.id} />
 
         <TouchableOpacity
           style={[zcStyles.btnPrimary, { marginTop: 18 }, (busy || !time) && { opacity: 0.5 }]}

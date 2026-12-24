@@ -1,3 +1,4 @@
+import { FollowUpBar, useFollowUp } from '../../components/FollowUpTimeMobile';
 import { IconBubbleMobile } from '../../components/EmptyStateMobile';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
@@ -300,6 +301,8 @@ const MedicalMessagesScreen = () => {
     } catch (_) { return 'sent'; }
   };
 
+  const followUp = useFollowUp(activeDoctorId);
+
   const sendMessage = async (overrides = {}) => {
     if (!activeDoctorId || !currentUserId) return;
     const text = (overrides.text ?? newMessage).trim();
@@ -313,7 +316,11 @@ const MedicalMessagesScreen = () => {
         method: 'POST',
         body: { text: text || '', from: currentUserId, fromName: userName, to: activeDoctorId, toName: `Dr. ${activeDoctorName}`, type: 'text', status, ...overrides },
       });
-    } catch (error) { console.error('Send error:', error); }
+    } catch (error) {
+      if (!overrides.type) setNewMessage(text);
+      Alert.alert('Not sent', error?.message || 'Could not send message.');
+      followUp.reload();
+    }
     finally { setSending(false); }
   };
 
@@ -479,6 +486,8 @@ const MedicalMessagesScreen = () => {
         </View>
       </View>
 
+      {!followUp.closed && <FollowUpBar {...followUp} onBookAgain={(nav) => nav.navigate('DoctorProfile', { doctorId: activeDoctorId })} />}
+
       {/* Messages */}
       <ScrollView showsVerticalScrollIndicator={false}
         ref={listRef}
@@ -532,7 +541,8 @@ const MedicalMessagesScreen = () => {
       )}
 
       {/* Input */}
-      {!isRecording && (
+      {followUp.closed && <FollowUpBar {...followUp} onBookAgain={(nav) => nav.navigate('DoctorProfile', { doctorId: activeDoctorId })} />}
+      {!isRecording && !followUp.closed && (
         <View style={styles.inputRow}>
           <TouchableOpacity style={styles.attachBtn} onPress={() => setShowEmoji(p => !p)}>
             <Text style={{ fontSize: 20 }}>😊</Text>

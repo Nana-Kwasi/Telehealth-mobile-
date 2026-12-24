@@ -1,3 +1,6 @@
+import { FollowUpOffer } from '../../components/FollowUpTimeMobile';
+import { payForBooking } from '../../services/paystack';
+import { therapistFee } from '../../utils/therapistFee';
 import { EmptyLineMobile } from '../../components/EmptyStateMobile';
 import React, { useState, useEffect } from 'react';
 import {
@@ -156,6 +159,41 @@ const ClientVideoScreen = ({ navigation }) => {
         return;
       }
 
+      // Nobody pays for a time that is then refused.
+      try {
+        await api('/api/v1/scheduled-calls/check', { method: 'POST', body: { therapistId: therapistData.id, scheduledTime: dateTime.toISOString(), durationMinutes: parseInt(scheduleForm.duration) } });
+      } catch (e) {
+        setMessage({ type: 'error', text: e?.message || 'That time is not available. Please choose another.' });
+        setIsSubmitting(false);
+        return;
+      }
+
+      // ── Pay before the session exists ────────────────────────────────────
+      // The booking used to be created outright, so therapy sessions were
+      // never charged for. A zero/absent rate skips the step rather than
+      // blocking the booking.
+      const fee = therapistFee(therapistData) ?? 0;
+      const paid = await payForBooking({
+        email: clientData.email,
+        amount: fee,
+        purpose: 'therapy_session',
+        metadata: { therapistId: therapistData.id, clientId: clientData.id },
+      });
+
+      if (!paid.ok) {
+        setMessage({ type: 'error', text: paid.reason || 'Payment was not completed.' });
+        setIsSubmitting(false);
+        return;
+      }
+
+      // File it on Billing (the server re-verifies with Paystack; one record per reference).
+      if (paid.reference) {
+        api('/api/v1/payments/record', {
+          method: 'POST',
+          body: { reference: paid.reference, description: `Therapy session with ${therapistData.name || 'your therapist'}` },
+        }).catch(() => {});
+      }
+
       await api('/api/v1/scheduled-calls', {
         method: 'POST',
         body: {
@@ -165,6 +203,9 @@ const ClientVideoScreen = ({ navigation }) => {
           durationMinutes: parseInt(scheduleForm.duration),
           notes: scheduleForm.notes || '',
           status: 'pending',
+          paymentReference: paid.reference,
+          amountPaid: paid.amount,
+          currency: paid.currency,
         },
       });
       
@@ -515,6 +556,7 @@ const ClientVideoScreen = ({ navigation }) => {
                   />
                 </View>
 
+                <FollowUpOffer clinicianId={therapistData?.id} />
                 <TouchableOpacity
                   style={[styles.submitButton, isSubmitting && styles.submitButtonDisabled]}
                   onPress={handleScheduleSubmit}

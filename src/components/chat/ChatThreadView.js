@@ -225,6 +225,8 @@ export default function ChatThreadView({
   emptyHint = 'Say hello!',
   listRef: externalListRef,
   keyboardVerticalOffset = 90,
+  notice = null,        // shown under the header
+  closedNotice = null,  // replaces the composer when the chat is closed
 }) {
   const [msgText, setMsgText] = useState('');
   const [uploading, setUploading] = useState(false);
@@ -234,7 +236,8 @@ export default function ChatThreadView({
   const [recordingDuration, setRecordingDuration] = useState(0);
   const recordingRef = useRef(null);
   const recordTimerRef = useRef(null);
-  const listRef = externalListRef || useRef(null);
+  const ownListRef = useRef(null);
+  const listRef = externalListRef || ownListRef;
 
   const sendText = async () => {
     const text = msgText.trim();
@@ -242,9 +245,9 @@ export default function ChatThreadView({
     setMsgText('');
     try {
       await onSend({ text, type: 'text', content: text });
-    } catch {
+    } catch (e) {
       setMsgText(text);
-      Alert.alert('Error', 'Could not send message.');
+      Alert.alert('Not sent', e?.message || 'Could not send message.');
     }
   };
 
@@ -428,6 +431,7 @@ export default function ChatThreadView({
       keyboardVerticalOffset={keyboardVerticalOffset}
     >
       {header}
+      {closedNotice ? null : notice}
       <ScrollView showsVerticalScrollIndicator={false}
         ref={listRef}
         style={styles.messageList}
@@ -493,7 +497,8 @@ export default function ChatThreadView({
         </View>
       )}
 
-      {!isRecording && (
+      {closedNotice}
+      {!isRecording && !closedNotice && (
         <View style={styles.inputRow}>
           <TouchableOpacity style={styles.attachBtn} onPress={() => setShowEmoji((p) => !p)}>
             <Text style={{ fontSize: 20 }}>😊</Text>

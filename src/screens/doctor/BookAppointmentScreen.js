@@ -1,3 +1,4 @@
+import { FollowUpOffer } from '../../components/FollowUpTimeMobile';
 import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
@@ -513,6 +514,7 @@ const BookAppointmentScreen = ({ route, navigation }) => {
             </Text>
           </View>
         ) : null}
+        <FollowUpOffer clinicianId={doctorId} />
       </View>
 
       <TouchableOpacity

@@ -1,3 +1,4 @@
+import { FollowUpOffer } from '../../components/FollowUpTimeMobile';
 import { EmptyLineMobile } from '../../components/EmptyStateMobile';
 import React, { useState, useEffect } from 'react';
 import {
@@ -364,6 +365,15 @@ const ClientScheduleScreen = ({ navigation, route }) => {
           type: 'error', 
           text: 'Therapist is busy on the selected date. Please choose a different time.' 
         });
+        setIsSubmitting(false);
+        return;
+      }
+
+      // Nobody pays for a time that is then refused.
+      try {
+        await api('/api/v1/scheduled-calls/check', { method: 'POST', body: { therapistId: therapistData.id, scheduledTime: dateTime.toISOString(), durationMinutes: parseInt(scheduleForm.duration) } });
+      } catch (e) {
+        setMessage({ type: 'error', text: e?.message || 'That time is not available. Please choose another.' });
         setIsSubmitting(false);
         return;
       }
@@ -795,6 +805,7 @@ const ClientScheduleScreen = ({ navigation, route }) => {
                   />
                 </View>
 
+                <FollowUpOffer clinicianId={therapistData?.id} />
                 <TouchableOpacity
                   style={[styles.submitButton, isSubmitting && styles.submitButtonDisabled]}
                   onPress={handleScheduleSubmit}

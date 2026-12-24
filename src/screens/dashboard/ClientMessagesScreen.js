@@ -1,3 +1,4 @@
+import { FollowUpBar, useFollowUp } from '../../components/FollowUpTimeMobile';
 import { IconBubbleMobile } from '../../components/EmptyStateMobile';
 import React, { useState, useEffect, useRef } from 'react';
 import {
@@ -131,9 +132,13 @@ const ClientMessagesScreen = ({ navigation }) => {
     }
   };
 
+  const followUp = useFollowUp(assignedTherapist?.id);
+  const followUpBar = <FollowUpBar {...followUp} onBookAgain={(nav) => nav.navigate('Schedule')} />;
+
   const handleSend = async (payload) => {
     if (!assignedTherapist || !clientId) return;
     const threads = await api(`/api/v1/care/chats/threads?userId=${clientId}`).catch(() => []);
+    let refused = null;
     let thread = Array.isArray(threads) ? threads.find(t => threadHasParticipant(t, assignedTherapist.id)) : null;
     // First message: no thread exists yet → create one. If creation 400s because a
     // thread already exists (the unique index is on channel+participants), re-read
@@ -143,7 +148,7 @@ const ClientMessagesScreen = ({ navigation }) => {
       thread = await api('/api/v1/care/chats/threads', {
         method: 'POST',
         body: { channel: 'therapy', participantA: clientId, participantB: assignedTherapist.id },
-      }).catch(() => null);
+      }).catch((e) => { refused = e; return null; });
       if (!thread?.id) {
         const retry = await api(`/api/v1/care/chats/threads?userId=${clientId}`).catch(() => []);
         thread = Array.isArray(retry)
@@ -151,7 +156,7 @@ const ClientMessagesScreen = ({ navigation }) => {
           : null;
       }
     }
-    if (!thread?.id) throw new Error('Could not open the conversation.');
+    if (!thread?.id) throw refused || new Error('Could not open the conversation.');
     // Use the shared sender the therapist screens already use. This screen had its
     // own inline copy that posted only {senderId, messageType, body}, so a file's
     // URL landed in `body` and attachment_json stayed NULL — the receiver got no
@@ -227,6 +232,8 @@ const ClientMessagesScreen = ({ navigation }) => {
       accentColor={Colors.primary}
       lightBg={Colors.primaryLight || '#eef2ff'}
       header={header}
+      notice={followUpBar}
+      closedNotice={followUp.closed ? followUpBar : null}
       emptyHint={`Start a conversation with ${assignedTherapist.name}`}
       listRef={listRef}
       keyboardVerticalOffset={90}
