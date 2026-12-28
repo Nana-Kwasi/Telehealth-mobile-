@@ -14,12 +14,24 @@ import { PharmacyColors as C } from '../../constants/colors';
  * organisation's feed.
  */
 
+const EVENT_LABELS = {
+  OPEN_RX_TAKEN: 'Open prescription taken',
+  OPEN_RX_HOLD_EXTENDED: 'More time given to prepare',
+  OPEN_RX_RELEASED: 'Prescription given back to all pharmacies',
+  OPEN_RX_HOLD_LAPSED: 'Time to prepare ran out',
+  PRESCRIPTION_CANCELLED: 'Prescription cancelled',
+  PRESCRIPTION_CODE_VERIFIED: 'Patient code checked',
+  PRESCRIPTION_DISPENSED: 'Medicine given out',
+  PRESCRIPTION_PARTIALLY_DISPENSED: 'Part of the medicine given out',
+  PRESCRIPTION_DELIVERED: 'Prescription delivered',
+  PRESCRIPTION_DELIVERED_WALKIN: 'Prescription delivered to a walk-in patient',
+  ALTERNATIVE_SUGGESTED: 'Alternative medicine suggested',
+  DRUG_STATUS_UPDATED: 'Medicine status changed',
+};
+const plainWords = (v) => String(v || '').replace(/_/g, ' ').toLowerCase().replace(/^\w/, c => c.toUpperCase());
+
 function eventLabel(action) {
-  if (!action) return 'Activity';
-  return String(action)
-    .replace(/_/g, ' ')
-    .toLowerCase()
-    .replace(/^\w/, c => c.toUpperCase());
+  return EVENT_LABELS[action] || plainWords(action) || 'Activity';
 }
 
 export default function PharmacyActivityScreen({ profile, isBranch = false }) {
@@ -55,10 +67,10 @@ export default function PharmacyActivityScreen({ profile, isBranch = false }) {
         </Text>
       </View>
       {(item.fromStatus || item.toStatus) ? (
-        <Text style={styles.meta}>{item.fromStatus || '—'} → {item.toStatus || '—'}</Text>
+        <Text style={styles.meta}>{[item.fromStatus, item.toStatus].filter(Boolean).map(plainWords).join(' → ')}</Text>
       ) : null}
       {item.actorName ? <Text style={styles.meta}>By {item.actorName}</Text> : null}
-      {item.rxId ? <Text style={styles.rx}>Rx {item.rxId}</Text> : null}
+      {item.rxId ? <Text style={styles.rx}>Prescription {String(item.rxId).slice(0, 8)}</Text> : null}
       {item.note ? <Text style={styles.note}>{item.note}</Text> : null}
     </View>
   );
