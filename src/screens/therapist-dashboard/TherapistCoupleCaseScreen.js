@@ -5,6 +5,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { TherapistColors as C } from '../../constants/colors';
+import { readableSections } from '../../constants/coupleIntakeSections';
 import { getCoupleCaseForTherapist, listMyCouples } from '../../services/coupleTherapyService';
 
 // This screen previously read `relationshipComparison`, `partnerAIntake.relationship`
@@ -29,13 +30,6 @@ function parseSectionData(raw) {
   }
 }
 
-function prettyKey(k) {
-  return String(k)
-    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
-    .replace(/[_-]+/g, ' ')
-    .replace(/^\w/, (c) => c.toUpperCase());
-}
-
 function renderValue(v) {
   if (v == null || v === '') return '—';
   if (Array.isArray(v)) return v.length ? v.join(', ') : '—';
@@ -57,6 +51,12 @@ function partnerName(couple, key) {
     : couple.partnerBName || couple.partnerB?.name || 'Partner B';
 }
 
+const STATUS_LABELS = {
+  pending: 'Waiting for partner', waiting_intake: 'Waiting for partner',
+  matching: 'Choosing a therapist', therapist_proposed: 'Therapist proposed',
+  matched: 'Matched', active: 'Active',
+};
+
 function StatusPill({ status }) {
   const s = String(status || '').toLowerCase();
   const bg = s.includes('matched') || s === 'active' ? '#dcfce7'
@@ -65,7 +65,7 @@ function StatusPill({ status }) {
     : s.includes('proposed') || s.includes('pending') ? '#92400e' : '#475569';
   return (
     <View style={[styles.pill, { backgroundColor: bg }]}>
-      <Text style={[styles.pillText, { color: fg }]}>{status || 'unknown'}</Text>
+      <Text style={[styles.pillText, { color: fg }]}>{STATUS_LABELS[s] || status || 'Unknown'}</Text>
     </View>
   );
 }
@@ -121,9 +121,9 @@ export default function TherapistCoupleCaseScreen({ route, navigation }) {
     const out = { A: [], B: [] };
     list.forEach((row) => {
       const key = String(row.partnerKey || '').toUpperCase() === 'B' ? 'B' : 'A';
-      out[key].push(row);
+      out[key].push({ id: row.id, sectionId: row.sectionId, when: row.submittedAt || row.createdAt, data: parseSectionData(row.sectionData) });
     });
-    return out;
+    return { A: readableSections(out.A), B: readableSections(out.B) };
   }, [data]);
 
   if (loading) {
@@ -239,19 +239,19 @@ export default function TherapistCoupleCaseScreen({ route, navigation }) {
             <EmptyLineMobile icon="Health" tone="indigo" style={styles.emptyHint}>No intake sections submitted yet.</EmptyLineMobile>
           ) : (
             intakesByPartner[key].map((row) => {
-              const entries = Object.entries(parseSectionData(row.sectionData));
+              const entries = row.answers;
               return (
                 <View key={row.id} style={styles.section}>
                   <View style={styles.sectionHead}>
-                    <Text style={styles.sectionTitle}>{prettyKey(row.sectionId)}</Text>
-                    <Text style={styles.when}>{fmtDate(row.submittedAt || row.createdAt)}</Text>
+                    <Text style={styles.sectionTitle}>{row.title}</Text>
+                    <Text style={styles.when}>{fmtDate(row.when)}</Text>
                   </View>
                   {entries.length === 0 ? (
                     <EmptyLineMobile icon="PrescriptionDocument" tone="violet" style={styles.emptyHint}>No answers recorded.</EmptyLineMobile>
                   ) : (
                     entries.map(([k, v]) => (
                       <View key={k} style={styles.kvRow}>
-                        <Text style={styles.kvKey}>{prettyKey(k)}</Text>
+                        <Text style={styles.kvKey}>{k}</Text>
                         <Text style={styles.kvVal}>{renderValue(v)}</Text>
                       </View>
                     ))

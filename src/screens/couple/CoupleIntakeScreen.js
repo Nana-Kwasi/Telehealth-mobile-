@@ -13,7 +13,7 @@ import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Colors } from '../../constants/colors';
 import { COUPLE_STORAGE_KEYS } from '../../constants/coupleTherapyConfig';
-import { sectionsForPartner } from '../../constants/coupleIntakeSections';
+import { ownAnswers, sectionsForPartner } from '../../constants/coupleIntakeSections';
 import CoupleSectionForm from '../../components/couple/CoupleSectionForm';
 import {
   loadSectionData,
@@ -205,14 +205,13 @@ export default function CoupleIntakeScreen({ navigation, route }) {
 
   const persistSection = async () => {
     const section = sections[sectionIndex];
-    const payload =
-      section.id === 'consent'
-        ? {
+    const payload = ownAnswers(section, section.id === 'consent'
+      ? {
             ...form,
             signedAt: new Date().toISOString(),
             consentDate: new Date().toISOString().split('T')[0],
           }
-        : form;
+      : form);
 
     // In draft mode there is nothing to save to yet — no couple, no account.
     // Answers are held here and sent once, on the last section, so an abandoned

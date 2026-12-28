@@ -246,3 +246,38 @@ export function sectionsForPartner(partnerRole) {
   const key = partnerRole === 'partnerB' ? 'partnerB' : 'partnerA';
   return COUPLE_INTAKE_SECTIONS.filter((s) => s.roles.includes(key));
 }
+
+const sectionKeys = (section) => section.fields.flatMap((f) => (f.textKey ? [f.name, f.textKey] : [f.name]))
+  .concat(section.id === 'consent' ? ['signedAt', 'consentDate'] : []);
+
+/** Only this section's own answers: the form on screen can also hold earlier sections'. */
+export function ownAnswers(section, form = {}) {
+  const keys = new Set(sectionKeys(section));
+  return Object.fromEntries(Object.entries(form).filter(([k]) => keys.has(k)));
+}
+
+const hasAnswer = (v) => v != null && v !== '' && !(Array.isArray(v) && v.length === 0);
+
+/**
+ * One partner's saved sections for their therapist: in the order they were asked,
+ * under the questions as they were asked, unanswered ones left out.
+ * rows: [{ id, sectionId, data, when }] -> [{ id, title, when, answers: [[question, value]] }]
+ */
+export function readableSections(rows = []) {
+  const known = COUPLE_INTAKE_SECTIONS.map((section) => {
+    const row = rows.find((r) => r.sectionId === section.id);
+    if (!row) return null;
+    const data = row.data || {};
+    const answers = section.fields.flatMap((f) => {
+      const value = data[f.name];
+      const more = f.textKey ? data[f.textKey] : undefined;
+      if (!hasAnswer(value) && !hasAnswer(more)) return [];
+      return [[f.label, hasAnswer(value) && hasAnswer(more) ? `${value}: ${more}` : (hasAnswer(value) ? value : more)]];
+    });
+    return { id: row.id, title: section.title, when: row.when, answers };
+  }).filter(Boolean);
+  const ids = new Set(COUPLE_INTAKE_SECTIONS.map((s) => s.id));
+  const others = rows.filter((r) => !ids.has(r.sectionId))
+    .map((r) => ({ id: r.id, title: r.sectionId, when: r.when, answers: Object.entries(r.data || {}).filter(([, v]) => hasAnswer(v)) }));
+  return known.concat(others);
+}
