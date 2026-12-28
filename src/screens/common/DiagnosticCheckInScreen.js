@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import {
   View, Text, StyleSheet, TextInput, TouchableOpacity, ActivityIndicator, Alert, Modal,
-  ScrollView, KeyboardAvoidingView, Platform,
+  ScrollView, KeyboardAvoidingView, Platform, Keyboard,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { CameraView, useCameraPermissions } from 'expo-camera';
@@ -48,7 +48,8 @@ export default function DiagnosticCheckInScreen({ type = 'lab', profile }) {
   // Never uppercase the input: the QR token is case-sensitive.
   const check = async (raw) => {
     const code = String(raw || '').trim();
-    if (!code) return;
+    if (!code || busy) return;
+    Keyboard.dismiss(); // the keyboard would hide the next steps
     setBusy(true);
     setResult(null);
     try {

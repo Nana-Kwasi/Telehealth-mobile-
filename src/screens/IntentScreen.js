@@ -206,7 +206,7 @@ const IntentScreen = ({ navigation }) => {
             accessibilityLabel="Healthcare provider? Apply to join NessaHub. Opens onboard.nessahub.com"
           >
             <MaterialCommunityIcons name="hospital-building" size={18} color="#5eead4" />
-            <Text style={styles.providerText} numberOfLines={1} maxFontSizeMultiplier={1.2}>
+            <Text style={styles.providerText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={1.2}>
               Healthcare provider? <Text style={styles.providerTextStrong}>Join NessaHub</Text>
             </Text>
             <View style={styles.providerBtn}>
