@@ -27,6 +27,7 @@ import { api } from '../../services/apiClient';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getCachedClientData, getCachedTherapistData } from '../../services/clientDataService';
 import { TherapyColors as Colors } from '../../constants/colors';
+import { localYmd } from '../../utils/localDate';
 
 
 /** Open the shared call screen as this user (signed in, current HTTPS address). */
@@ -121,7 +122,7 @@ const ClientVideoScreen = ({ navigation }) => {
     try {
       setIsLoadingAvailability(true);
       const calls = await api(`/api/v1/scheduled-calls?therapistId=${therapistId}`);
-      const dates = (Array.isArray(calls) ? calls : []).map(c => new Date(c.scheduledTime || c.scheduledAt || c.startsAt || 0).toISOString().split('T')[0]).filter(Boolean);
+      const dates = (Array.isArray(calls) ? calls : []).map(c => localYmd(c.scheduledTime || c.scheduledAt || c.startsAt)).filter(Boolean);
       setTherapistBusyDates([...new Set(dates)]);
     } catch {} finally { setIsLoadingAvailability(false); }
   };
@@ -475,7 +476,7 @@ const ClientVideoScreen = ({ navigation }) => {
                         if (selectedDate) {
                           setScheduleForm({
                             ...scheduleForm,
-                            date: selectedDate.toISOString().split('T')[0]
+                            date: localYmd(selectedDate)
                           });
                         }
                       }}
@@ -622,7 +623,7 @@ const ClientVideoScreen = ({ navigation }) => {
                     {Array.from({ length: 30 }, (_, i) => {
                       const date = new Date();
                       date.setDate(date.getDate() + i);
-                      const dateString = date.toISOString().split('T')[0];
+                      const dateString = localYmd(date);
                       const isBusy = therapistBusyDates.includes(dateString);
                       const isPast = date < new Date().setHours(0, 0, 0, 0);
                       const isToday = date.toDateString() === new Date().toDateString();

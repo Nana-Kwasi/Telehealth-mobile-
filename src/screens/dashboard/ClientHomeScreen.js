@@ -45,6 +45,7 @@ import FaqSection from '../../components/FaqSection';
 import TransferConsentCard from '../../components/TransferConsentCard';
 import { MyQuestionnairesMobile } from '../../components/MeasuresMobile';
 import { MyIntakeFormsMobile } from '../../components/IntakeMobile';
+import { localYmd } from '../../utils/localDate';
 const { width } = Dimensions.get('window');
 
 async function resolveMoodClientId(client) {
@@ -312,7 +313,7 @@ const ClientHomeScreen = ({ navigation }) => {
         const t = call.scheduledTime?.toDate?.() || call.scheduledTime;
         if (t) {
           const d = new Date(t);
-          datesSet.add(d.toISOString().split('T')[0]);
+          datesSet.add(localYmd(d));
           const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
           const status = (call.status || '').toLowerCase();
           if (monthCounts[key]) {
@@ -323,7 +324,7 @@ const ClientHomeScreen = ({ navigation }) => {
       });
       notes.forEach(note => {
         const d = note.sessionDate ? new Date(note.sessionDate) : null;
-        if (d) datesSet.add(d.toISOString().split('T')[0]);
+        if (d) datesSet.add(localYmd(d));
       });
       setScheduledDates(datesSet);
       setSessionsByMonth(
@@ -390,7 +391,7 @@ const ClientHomeScreen = ({ navigation }) => {
     }
     return days;
   };
-  const isScheduledDay = (date) => scheduledDates.has(date.toISOString().split('T')[0]);
+  const isScheduledDay = (date) => scheduledDates.has(localYmd(date));
   // Opens the Calendar screen's booking form on this day. `force` books even on a day that
   // already has a session (from the day's pop-up), instead of showing that day's sessions.
   const bookOnDay = (date, force = false) => {
@@ -412,7 +413,7 @@ const ClientHomeScreen = ({ navigation }) => {
   const getSessionsForDate = (dateStr) => {
     return allScheduledCalls.filter(call => {
       const t = call.scheduledTime?.toDate?.() || call.scheduledTime;
-      return t && new Date(t).toISOString().split('T')[0] === dateStr;
+      return t && localYmd(new Date(t)) === dateStr;
     });
   };
   const formatTimeOnly = (timestamp) => {
@@ -678,7 +679,7 @@ const ClientHomeScreen = ({ navigation }) => {
           </View>
           <View style={styles.calendarGrid}>
             {getCalendarDays().map((day, i) => {
-              const dateStr = day.toISOString().split('T')[0];
+              const dateStr = localYmd(day);
               const scheduled = isScheduledDay(day);
               const dayContent = (
                 <>
@@ -1007,7 +1008,7 @@ const ClientHomeScreen = ({ navigation }) => {
             ) : (
               <Text style={styles.dateModalEmpty}>No session details for this date.</Text>
             )}
-            {selectedDateForModal && selectedDateForModal >= new Date().toISOString().split('T')[0] ? (
+            {selectedDateForModal && selectedDateForModal >= localYmd(new Date()) ? (
               <TouchableOpacity
                 style={styles.dateModalBook}
                 onPress={() => {

@@ -24,6 +24,7 @@ import { getCachedClientData, getCachedTherapistData } from '../../services/clie
 import { TherapyColors as Colors } from '../../constants/colors';
 import { payForBooking } from '../../services/paystack';
 import { therapistFee } from '../../utils/therapistFee';
+import { localYmd, stepMonth } from '../../utils/localDate';
 
 const { width } = Dimensions.get('window');
 
@@ -148,17 +149,15 @@ const ClientScheduleScreen = ({ navigation, route }) => {
   };
 
   const getAppointmentsForDate = (date) => {
-    const dateStr = date.toISOString().split('T')[0];
+    const dateStr = localYmd(date);
     return appointments.filter(apt => {
       const aptDate = new Date(apt.scheduledTime?.toDate?.() || apt.scheduledTime);
-      return aptDate.toISOString().split('T')[0] === dateStr;
+      return localYmd(aptDate) === dateStr;
     });
   };
 
   const navigateMonth = (direction) => {
-    const newMonth = new Date(currentMonth);
-    newMonth.setMonth(newMonth.getMonth() + direction);
-    setCurrentMonth(newMonth);
+    setCurrentMonth(stepMonth(currentMonth, direction));
   };
 
   const goToToday = () => {
@@ -242,7 +241,7 @@ const ClientScheduleScreen = ({ navigation, route }) => {
       const calls = await api(`/api/v1/scheduled-calls?therapistId=${therapistId}`);
       const dates = (Array.isArray(calls) ? calls : []).map(c => {
         const t = new Date(c.scheduledTime || c.scheduledAt || c.startsAt || 0);
-        return t.toISOString().split('T')[0];
+        return localYmd(t);
       }).filter(Boolean);
       setTherapistBusyDates([...new Set(dates)]);
     } catch {
@@ -724,7 +723,7 @@ const ClientScheduleScreen = ({ navigation, route }) => {
                         if (selectedDate) {
                           setScheduleForm({
                             ...scheduleForm,
-                            date: selectedDate.toISOString().split('T')[0]
+                            date: localYmd(selectedDate)
                           });
                         }
                       }}
@@ -889,7 +888,7 @@ const ClientScheduleScreen = ({ navigation, route }) => {
                     {Array.from({ length: 30 }, (_, i) => {
                       const date = new Date();
                       date.setDate(date.getDate() + i);
-                      const dateString = date.toISOString().split('T')[0];
+                      const dateString = localYmd(date);
                       const isBusy = therapistBusyDates.includes(dateString);
                       const isPast = date < new Date().setHours(0, 0, 0, 0);
                       const isToday = date.toDateString() === new Date().toDateString();

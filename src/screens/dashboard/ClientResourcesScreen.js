@@ -91,7 +91,12 @@ const ClientResourcesScreen = () => {
         // type:'resource' while Notes matches type:'note' — so adding them in both
         // places listed every therapy book twice, once under each tab. The web
         // client shelf keeps books under notes only; this now matches.
-        setResources(library.map(r => ({ ...r, type: 'resource' })));
+        // A resource for "Specific clients" stays with them even if it was also left
+        // marked public. `mediaType` keeps what it is (image, audio, video…): `type`
+        // becomes the shelf it sits on, and the viewer could no longer display it.
+        setResources(library
+          .filter((r) => r.targetAudience !== 'specific' || r.assignedClients.map(String).includes(String(assignedClientId)))
+          .map((r) => ({ ...r, mediaType: r.type, type: 'resource' })));
       } catch { console.log('Resources query failed'); }
 
       try {
@@ -701,7 +706,7 @@ const ClientResourcesScreen = () => {
                 <Text style={styles.noteDescription}>{selectedResource.description}</Text>
               ) : null}
 
-              <ResourceMedia resource={selectedResource} />
+              <ResourceMedia resource={selectedResource && { ...selectedResource, type: selectedResource.mediaType }} />
 
               {selectedResource?.content ? (
                 <Text style={styles.noteContent}>{selectedResource.content}</Text>
