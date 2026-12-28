@@ -88,7 +88,7 @@ export default function TherapistReportIssueScreen({ profile }) {
             Your report was sent to Super Admin. You will be contacted if follow-up is needed.
           </Text>
           <TouchableOpacity
-            style={styles.submitBtn}
+            style={[styles.submitBtn, { paddingHorizontal: 28 }]}
             onPress={() => setSubmitted(false)}
           >
             <Text style={styles.submitBtnText}>Submit another report</Text>

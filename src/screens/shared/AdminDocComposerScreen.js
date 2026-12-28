@@ -55,7 +55,7 @@ export default function AdminDocComposerScreen({ role = 'DOCTOR' }) {
       const res = await api('/api/v1/ai/admin-docs/draft', { method: 'POST', body: { kind, patientId, details } });
       if (!res?.ok) { setNote(res?.message || 'The draft could not be prepared.'); return; }
       setText(res.text);
-      setNote(/\[[A-Za-z ]{3,}\]/.test(res.text)
+      setNote(/\[[A-Za-z][^[\]\n]{2,60}\]/.test(res.text)
         ? 'Fill in the [BRACKETED] parts — they were not in your details.'
         : 'Read it through and edit before sharing or filing.');
     } catch (e) {
