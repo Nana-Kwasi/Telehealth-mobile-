@@ -31,9 +31,20 @@ const ROUTES = {
     '/dashboard/couple':        'Home',
     '/dashboard/medications':   'TherapyCare',
     '/dashboard/my-care':       'TherapyCare',
-    '/dashboard/prescriptions': 'TherapyCare',
+    '/dashboard/prescriptions': 'MedicalPrescriptions',
     '/dashboard/ai-assistant':  'TherapyAiAssistant',
     '/dashboard/support':       'Support',
+    '/dashboard/schedule': 'Schedule',
+    '/dashboard/billing': 'Billing',
+    '/dashboard/insurance': 'TherapyInsurance',
+    '/dashboard/community': 'TherapyCommunity',
+    '/dashboard/journal': 'TherapyJournal',
+    '/dashboard/resources': 'Resources',
+    '/dashboard/diagnostics': 'MedicalDiagnostic',
+    '/dashboard/diagnostic-results': 'MedicalDiagnostic',
+    '/dashboard/timeline': 'MedicalTimeline',
+    '/dashboard/check-ins': 'TherapyCare',
+    '/dashboard/settings': 'Settings',
   },
   medical: {
     '/dashboard/messages':      'MedicalMessages',
@@ -45,6 +56,13 @@ const ROUTES = {
     '/dashboard/diagnostic':    'MedicalDiagnostic',
     '/dashboard/diagnostics':   'MedicalDiagnostic',
     '/dashboard/ai-assistant':  'MedicalAiAssistant',
+    '/dashboard/billing': 'MedicalBilling',
+    '/dashboard/community': 'MedicalCommunity',
+    '/dashboard/journal': 'MedicalJournal',
+    '/dashboard/diagnostic-results': 'MedicalDiagnostic',
+    '/dashboard/timeline': 'MedicalTimeline',
+    '/dashboard/check-ins': 'MedicalCare',
+    '/dashboard/settings': 'MedicalSettings',
   },
   therapist: {
     '/dashboard/messages':      'TherapistMessages',
@@ -55,6 +73,21 @@ const ROUTES = {
     '/dashboard/reports':       'TherapistNotes',
     '/dashboard/check-ins':     'TherapistCheckIns',
     '/dashboard/ai-assistant':  'TherapistAiAssistant',
+    '/dashboard/prescription-requests': 'TherapistRxRequests',
+    '/dashboard/transfers': 'TherapistTransfers',
+    '/dashboard/referrals': 'TherapistReferrals',
+    '/dashboard/earnings': 'TherapistEarnings',
+    '/dashboard/notes': 'TherapistNotes',
+    '/dashboard/community-moderation': 'TherapistCommunityModeration',
+    '/dashboard/diagnostic-results': 'TherapistDiagnosticResults',
+    '/dashboard/settings': 'TherapistSettings',
+    '/dashboard/diagnostics': 'TherapistDiagnosticResults',
+    '/dashboard/schedule': 'TherapistSchedule',
+    '/dashboard/prescriptions': 'TherapistPrescriptions',
+    '/dashboard/clients': 'TherapistClients',
+    '/dashboard/mood': 'TherapistMood',
+    '/dashboard/resources': 'TherapistResources',
+    '/dashboard/report-issue': 'TherapistReportIssue',
   },
   doctor: {
     '/dashboard/messages':      'DoctorMessages',
@@ -64,6 +97,75 @@ const ROUTES = {
     '/dashboard/diagnostic':    'DoctorDiagnosticResults',
     '/dashboard/ai-assistant':  'DoctorAiAssistant',
     '/dashboard/check-ins':     'DoctorCheckIns',
+    '/dashboard/prescription-requests': 'DoctorRxRequests',
+    '/dashboard/transfers': 'DoctorTransfers',
+    '/dashboard/referrals': 'DoctorReferrals',
+    '/dashboard/earnings': 'DoctorEarnings',
+    '/dashboard/notes': 'DoctorNotes',
+    '/dashboard/community-moderation': 'DoctorCommunityModeration',
+    '/dashboard/diagnostic-results': 'DoctorDiagnosticResults',
+    '/dashboard/settings': 'DoctorSettings',
+    '/dashboard/diagnostics': 'DoctorDiagnosticResults',
+    '/dashboard/schedule': 'DoctorAppointments',
+    '/dashboard/patients': 'DoctorPatients',
+    '/dashboard/preauth': 'DoctorPreauth',
+  },
+  pharmacy: {
+    '/dashboard/prescriptions': 'PharmacyPrescriptions',
+    '/dashboard/insurance-claims': 'PharmacyInsuranceClaims',
+    '/dashboard/preauth': 'PharmacyPreauth',
+    '/dashboard/reports': 'PharmacyReports',
+    '/dashboard/report-issue': 'PharmacyReportIssue',
+    '/dashboard/settings': 'PharmacySettings',
+  },
+  branch: {
+    '/dashboard/prescriptions': 'BranchPrescriptions',
+    '/dashboard/transfers': 'BranchTransfers',
+    '/dashboard/insurance-claims': 'BranchInsuranceClaims',
+    '/dashboard/preauth': 'BranchPreauth',
+    '/dashboard/reports': 'BranchReports',
+    '/dashboard/report-issue': 'BranchReportIssue',
+    '/dashboard/settings': 'BranchSettings',
+  },
+  lab: {
+    '/dashboard/orders': 'LabOrders',
+    '/dashboard/diagnostics': 'LabOrders',
+    '/dashboard/results': 'LabResults',
+    '/dashboard/insurance-claims': 'LabInsuranceClaims',
+    '/dashboard/preauth': 'LabPreauth',
+    '/dashboard/reports': 'LabReports',
+    '/dashboard/report-issue': 'LabReportIssue',
+    '/dashboard/settings': 'LabSettings',
+  },
+  lab_branch: {
+    '/dashboard/orders': 'LabBranchOrders',
+    '/dashboard/diagnostics': 'LabBranchOrders',
+    '/dashboard/results': 'LabBranchResults',
+    '/dashboard/insurance-claims': 'LabBranchInsuranceClaims',
+    '/dashboard/preauth': 'LabBranchPreauth',
+    '/dashboard/reports': 'LabBranchReports',
+    '/dashboard/report-issue': 'LabBranchReportIssue',
+    '/dashboard/settings': 'LabBranchSettings',
+  },
+  scan: {
+    '/dashboard/orders': 'ScanOrders',
+    '/dashboard/diagnostics': 'ScanOrders',
+    '/dashboard/results': 'ScanResults',
+    '/dashboard/insurance-claims': 'ScanInsuranceClaims',
+    '/dashboard/preauth': 'ScanPreauth',
+    '/dashboard/reports': 'ScanReports',
+    '/dashboard/report-issue': 'ScanReportIssue',
+    '/dashboard/settings': 'ScanSettings',
+  },
+  scan_branch: {
+    '/dashboard/orders': 'ScanBranchOrders',
+    '/dashboard/diagnostics': 'ScanBranchOrders',
+    '/dashboard/results': 'ScanBranchResults',
+    '/dashboard/insurance-claims': 'ScanBranchInsuranceClaims',
+    '/dashboard/preauth': 'ScanBranchPreauth',
+    '/dashboard/reports': 'ScanBranchReports',
+    '/dashboard/report-issue': 'ScanBranchReportIssue',
+    '/dashboard/settings': 'ScanBranchSettings',
   },
 };
 
@@ -73,6 +175,12 @@ const ROOT_SCREEN = {
   medical:   'MedicalHome',
   therapist: 'TherapistHome',
   doctor:    'DoctorHome',
+  pharmacy: 'PharmacyHome',
+  branch: 'BranchHome',
+  lab: 'LabHome',
+  lab_branch: 'LabBranchHome',
+  scan: 'ScanHome',
+  scan_branch: 'ScanBranchHome',
 };
 
 /**
@@ -88,6 +196,12 @@ const ROOT_STACK = {
   medical:   'MedicalMain',
   therapist: 'TherapistMain',
   doctor:    'DoctorMain',
+  pharmacy: 'PharmacyMain',
+  branch: 'BranchMain',
+  lab: 'LabMain',
+  lab_branch: 'LabBranchMain',
+  scan: 'ScanMain',
+  scan_branch: 'ScanBranchMain',
 };
 
 export function stackForIntent(userIntent) {
@@ -100,14 +214,19 @@ const NOTIFICATIONS_SCREEN = {
   medical:   'MedicalNotifications',
   therapist: 'TherapistNotifications',
   doctor:    'DoctorNotifications',
+  pharmacy: 'PharmacyNotifications',
+  branch: 'BranchNotifications',
+  lab: 'LabNotifications',
+  lab_branch: 'LabBranchNotifications',
+  scan: 'ScanNotifications',
+  scan_branch: 'ScanBranchNotifications',
 };
 
 /**
  * Resolve a notification into a screen name.
  *
  * @returns the screen name, or null when this role has no mapping at all —
- *          the pharmacy, lab, scan and home-care navigators do not register a
- *          notification screen, and navigating to a name that does not exist
+ *          the home-care navigators do not register a notification screen, and navigating to a name that does not exist
  *          throws rather than doing nothing.
  */
 export function screenForNotification(link, userIntent) {
@@ -125,4 +244,14 @@ export function screenForNotification(link, userIntent) {
     .sort((a, b) => b.length - a.length)[0];
 
   return match ? table[match] : fallback;
+}
+
+/**
+ * The page behind a notice, for the "Open" button in the notification list.
+ * Null when there is nowhere better to go than the list itself.
+ */
+export function pageBehindNotice(link, listScreen) {
+  const role = Object.keys(NOTIFICATIONS_SCREEN).find((k) => NOTIFICATIONS_SCREEN[k] === listScreen);
+  const screen = role ? screenForNotification(link, role) : null;
+  return screen && screen !== listScreen ? screen : null;
 }

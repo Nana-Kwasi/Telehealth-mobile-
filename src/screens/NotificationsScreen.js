@@ -11,6 +11,7 @@ import {
   fetchNotifications, fetchNotification, markNotificationRead,
   markAllNotificationsRead, iconForEvent, timeAgo,
 } from '../services/notificationService';
+import { pageBehindNotice } from '../services/pushRouting';
 
 /**
  * The notification list, and the detail view for one of them.
@@ -66,6 +67,7 @@ export default function NotificationsScreen({ navigation, route }) {
   const unread = items.filter((n) => !n.readAt).length;
 
   if (detail) {
+    const page = pageBehindNotice(detail.link, route?.name);
     return (
       <View style={[styles.container, ground]}>
         <View style={styles.header}>
@@ -81,6 +83,15 @@ export default function NotificationsScreen({ navigation, route }) {
           <Text style={styles.detailTitle}>{detail.title}</Text>
           <Text style={styles.detailTime}>{new Date(detail.createdAt).toLocaleString()}</Text>
           {detail.body ? <Text style={styles.detailText}>{detail.body}</Text> : null}
+          {page ? (
+            <TouchableOpacity
+              style={[styles.openBtn, { backgroundColor: accent }]}
+              onPress={() => { setDetail(null); navigation.navigate(page); }}
+              accessibilityRole="button"
+            >
+              <Text style={styles.openBtnText}>Open</Text>
+            </TouchableOpacity>
+          ) : null}
         </ScrollView>
       </View>
     );
@@ -182,5 +193,7 @@ const baseStyles = StyleSheet.create({
   detailTitle: { fontSize: 19, fontWeight: '800', color: '#0f172a', lineHeight: 26 },
   detailTime: { fontSize: 12, color: '#94a3b8', marginTop: 4, marginBottom: 16 },
   detailText: { fontSize: 15, color: '#334155', lineHeight: 23 },
+  openBtn: { alignSelf: 'flex-start', marginTop: 20, paddingHorizontal: 24, paddingVertical: 11, borderRadius: 10 },
+  openBtnText: { color: '#fff', fontSize: 15, fontWeight: '700' },
 });
 const greenStyles = toGreen(baseStyles);

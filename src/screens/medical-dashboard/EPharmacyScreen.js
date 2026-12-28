@@ -203,33 +203,13 @@ export default function EPharmacyScreen() {
     const key = `${rx.id}:${medIndex}:${approve ? 'approve' : 'reject'}`;
     setTransferActionKey(key);
     try {
-      const nextMeds = meds.map((m, i) => {
-        if (i !== medIndex) return m;
-        if (approve) {
-          return {
-            ...m,
-            drugStatus: 'transferred',
-            transferRequestStatus: 'approved_by_patient',
-            transferApprovedByPatientAt: new Date().toISOString(),
-            transferBranchId: m.transferRequestBranchId || null,
-            transferBranchName: m.transferRequestBranchName || null,
-            transferBranchAddress: m.transferRequestBranchAddress || null,
-          };
-        }
-        return {
-          ...m,
-          drugStatus: 'not_available',
-          transferRequestStatus: 'rejected_by_patient',
-          transferRejectedByPatientAt: new Date().toISOString(),
-          transferBranchId: null,
-          transferBranchName: null,
-          transferBranchAddress: null,
-          transferRequestBranchId: null,
-          transferRequestBranchName: null,
-          transferRequestBranchAddress: null,
-        };
+      // The server applies the answer: patients may not rewrite a prescription themselves.
+      const updated = await api(`/api/v1/medical/prescriptions/${rx.id}/transfer-decision`, {
+        method: 'POST', body: { medIndex, approve },
       });
-      await api(`/api/v1/medical/prescriptions/${rx.id}`, { method: 'PATCH', body: { medications: nextMeds, pharmacyStatus: deriveRxStatusFromMeds(nextMeds) } });
+      const nextMeds = updated?.medications || meds;
+      setPrescriptions((prev) => prev.map((r) => (r.id === rx.id
+        ? { ...r, medications: nextMeds, pharmacyStatus: updated?.pharmacyStatus || deriveRxStatusFromMeds(nextMeds) } : r)));
     } catch {
       Alert.alert('Error', 'Failed to process transfer decision. Please try again.');
     } finally {

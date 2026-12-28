@@ -59,7 +59,7 @@ const TAB_LABELS = { epharmacy: 'E-Pharmacy', mse: 'Mental status', diagnosis: '
 const PHARMACY_STATUS_META = {
   sent: { label: 'Sent to Pharmacy', color: '#1d4ed8', bg: '#eff6ff' },
   accepted: { label: 'Processing', color: '#d97706', bg: '#fffbeb' },
-  partially_fulfilled: { label: 'Partially Filled', color: '#d97706', bg: '#fffbeb' },
+  partially_fulfilled: { label: 'At the pharmacy', color: '#d97706', bg: '#fffbeb' },
   ready: { label: 'Ready for Pickup', color: '#16a34a', bg: '#f0fdf4' },
   delivered: { label: 'Delivered', color: '#475569', bg: '#f8fafc' },
 };
@@ -1049,7 +1049,7 @@ export default function TherapistClientDetailScreen({ navigation, route }) {
                       <Text style={{ marginTop: 4, fontSize: 12, color: m.drugStatus === 'approved_replacement' ? '#16a34a' : '#7c3aed', fontWeight: '700' }}>
                         🔁 {m.alternativeSuggested} · {m.drugStatus === 'approved_replacement'
                           ? `Approved · Dr. ${m.approvedByDoctorName || viewingRx.doctorName || 'Doctor'}`
-                          : 'Waiting for Approval from your Doctor'}
+                          : 'Waiting for your approval'}
                         {m.alternativeRationale ? ` · Why: ${m.alternativeRationale}` : ''}
                       </Text>
                     ) : null}

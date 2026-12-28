@@ -104,6 +104,22 @@ export default function PrescriptionAssistCard({ patientId, medications = [], al
   );
 }
 
+/** Checks one medicine a pharmacy suggests against what the patient already takes, before it is approved. */
+export function MedicineCheck({ patientId, name }) {
+  const [result, setResult] = useState(undefined);
+  useEffect(() => {
+    let live = true;
+    setResult(undefined);
+    api('/api/v1/ai/prescriptions/check', { method: 'POST', body: { patientId: patientId || null, medications: [name] } })
+      .then((r) => { if (live) setResult(r || null); })
+      .catch(() => { if (live) setResult(null); });
+    return () => { live = false; };
+  }, [patientId, name]);
+  if (result === undefined) return <Text style={styles.muted}>Checking this medicine…</Text>;
+  if (!result) return <Text style={[styles.flag, tone('moderate')]}>This medicine could not be checked. Check allergies and current medicines yourself.</Text>;
+  return <Flags data={result} live />;
+}
+
 function Flags({ data, live }) {
   const flags = data.flags || [];
   return (

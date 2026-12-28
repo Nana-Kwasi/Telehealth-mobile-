@@ -2,7 +2,7 @@ import { IconBubbleMobile, EmptyLineMobile } from '../../components/EmptyStateMo
 import { doseTimes, DOSE_TIME_FIELDS } from '../../utils/doseTimes';
 import React, { useState, useCallback, useEffect, useMemo } from 'react';
 import { RxAdviceMobile, RxInsurancePickerMobile, attachRxCardMobile } from '../../components/ProviderInsuranceMobile';
-import {
+import { Dimensions,
   View,
   Text,
   StyleSheet,
@@ -29,7 +29,7 @@ function generatePrescriptionRef() {
   return ref;
 }
 import { DoctorColors } from '../../constants/colors';
-import PrescriptionAssistCard from '../../components/PrescriptionAssistCard';
+import PrescriptionAssistCard, { MedicineCheck } from '../../components/PrescriptionAssistCard';
 import PrescriptionCodeCardMobile from '../../components/PrescriptionCodeCardMobile';
 import { enrichPatientNames } from '../../utils/doctorUtils';
 import { hasPendingDoctorNote, isRxDelivered } from '../../utils/pharmacyRxNotes';
@@ -643,7 +643,7 @@ export default function DoctorPrescriptionsScreen() {
   const PHARMACY_STATUS_META = {
     sent: { label: 'Sent to Pharmacy', color: '#1d4ed8', bg: '#eff6ff' },
     accepted: { label: 'Processing', color: '#d97706', bg: '#fffbeb' },
-    partially_fulfilled: { label: 'Partially Filled', color: '#d97706', bg: '#fffbeb' },
+    partially_fulfilled: { label: 'At the pharmacy', color: '#d97706', bg: '#fffbeb' },
     ready: { label: 'Ready for Pickup', color: '#16a34a', bg: '#f0fdf4' },
     delivered: { label: 'Delivered', color: '#475569', bg: '#f8fafc' },
   };
@@ -730,7 +730,7 @@ export default function DoctorPrescriptionsScreen() {
                     </Text>
                   ) : (m.drugStatus === 'alternative_suggested' && m.alternativeSuggested) ? (
                     <Text style={{ fontSize: 11, color: '#7c3aed', fontWeight: '600', marginTop: 2 }}>
-                      {m.name} → {m.alternativeSuggested} · Waiting for Approval from your Doctor
+                      {m.name} → {m.alternativeSuggested} · Waiting for your approval
                       {m.alternativeRationale ? ` · Why: ${m.alternativeRationale}` : ''}
                     </Text>
                   ) : null}
@@ -848,7 +848,7 @@ export default function DoctorPrescriptionsScreen() {
                 <Text style={styles.altModalSub}>
                   {altApprovalRx.patientName} · {altApprovalRx.diagnosis}
                 </Text>
-                <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: 380 }}>
+                <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: Dimensions.get('window').height * 0.62 }}>
                   {(altApprovalRx.medications || []).map((med, i) => {
                     if (med.drugStatus !== 'alternative_suggested') return null;
                     return (
@@ -863,8 +863,9 @@ export default function DoctorPrescriptionsScreen() {
                           </Text>
                         ) : null}
                         <Text style={{ fontSize: 12, color: '#7c3aed', fontWeight: '600', marginTop: 2 }}>
-                          Waiting for Approval from your Doctor
+                          Waiting for your approval
                         </Text>
+                        <MedicineCheck patientId={altApprovalRx.patientId} name={med.alternativeSuggested} />
                         <View style={styles.altActions}>
                           <TouchableOpacity
                             style={[styles.altBtn, styles.altBtnApprove, altSaving && { opacity: 0.5 }]}
@@ -962,7 +963,7 @@ export default function DoctorPrescriptionsScreen() {
                       <Text style={{ marginTop: 4, fontSize: 12, color: m.drugStatus === 'approved_replacement' ? '#16a34a' : '#7c3aed', fontWeight: '700' }}>
                         🔁 {m.alternativeSuggested} · {m.drugStatus === 'approved_replacement'
                           ? `Approved · Dr. ${m.approvedByDoctorName || viewingRx.doctorName || 'Doctor'}`
-                          : 'Waiting for Approval from your Doctor'}
+                          : 'Waiting for your approval'}
                         {m.alternativeRationale ? ` · Why: ${m.alternativeRationale}` : ''}
                       </Text>
                     ) : null}
@@ -1888,7 +1889,7 @@ const styles = StyleSheet.create({
   rxViewAllText: { fontSize: 14, fontWeight: '700', color: DoctorColors.primary },
   altArrow: { fontSize: 12, color: '#7c3aed', fontWeight: '700', marginVertical: 6 },
   altSuggestedName: { fontSize: 15, fontWeight: '700', color: '#7c3aed', marginBottom: 12 },
-  altActions: { flexDirection: 'row', gap: 10 },
+  altActions: { flexDirection: 'row', gap: 10, marginTop: 10 },
   altBtn: { flex: 1, paddingVertical: 10, borderRadius: 10, alignItems: 'center', borderWidth: 1.5 },
   altBtnApprove: { backgroundColor: '#f0fdf4', borderColor: '#86efac' },
   altBtnReject: { backgroundColor: '#fff1f2', borderColor: '#fecaca' },

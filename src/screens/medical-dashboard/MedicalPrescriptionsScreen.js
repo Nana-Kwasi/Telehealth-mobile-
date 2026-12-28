@@ -334,7 +334,7 @@ const DRUG_STATUS_META = {
 const PHARMACY_STATUS_META = {
   sent:                { label: 'Sent to Pharmacy',    color: '#1d4ed8', bg: '#eff6ff' },
   accepted:            { label: 'Processing',          color: '#d97706', bg: '#fffbeb' },
-  partially_fulfilled: { label: 'Partially Filled',   color: '#d97706', bg: '#fffbeb' },
+  partially_fulfilled: { label: 'At the pharmacy',   color: '#d97706', bg: '#fffbeb' },
   ready:               { label: 'Ready for Pickup',   color: '#16a34a', bg: '#f0fdf4' },
   delivered:           { label: 'Delivered',           color: '#475569', bg: '#f8fafc' },
 };
