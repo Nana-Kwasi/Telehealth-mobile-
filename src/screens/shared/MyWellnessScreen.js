@@ -100,9 +100,6 @@ export default function MyWellnessScreen({ peopleNoun = 'therapist' }) {
 
         {items.length === 0 && !error ? (
           <View style={styles.emptyCard}>
-            <View style={styles.emptyIconWrap}>
-              <Ionicons name="leaf-outline" size={28} color={MedicalColors.primary} />
-            </View>
             <><View style={{ alignItems: 'center', marginBottom: 8 }}><IconBubbleMobile icon="Telemedicine" tone="sky" size={30} /></View><Text style={styles.emptyTitle}>No wellness messages yet</Text></>
             <Text style={styles.emptyText}>
               When your {peopleNoun} shares a note, it will appear here so you can read it anytime.

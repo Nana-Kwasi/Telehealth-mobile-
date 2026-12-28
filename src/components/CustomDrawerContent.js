@@ -141,6 +141,12 @@ const CustomDrawerContent = ({ navigation, profile, state }) => {
       screen: 'Billing',
     },
     {
+      name: 'Insurance',
+      icon: 'shield-checkmark-outline',
+      label: 'Insurance',
+      screen: 'TherapyInsurance',
+    },
+    {
       name: 'MyCare',
       icon: 'medkit-outline',
       label: 'My Care',

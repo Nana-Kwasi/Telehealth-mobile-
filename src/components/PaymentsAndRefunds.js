@@ -14,7 +14,7 @@ const SERVICE = { consultation: 'Doctor consultation', therapy: 'Therapy session
 const REFUND = { UNDER_REVIEW: ['Under review', '#d97706'], APPROVED: ['Approved', '#4f46e5'], PROCESSING: ['Being sent', '#0891b2'], REFUNDED: ['Refunded', '#16a34a'], DECLINED: ['Declined', '#64748b'], FAILED: ['Delayed', '#d97706'] };
 const POLICY = 'https://policy.nessahub.com/policy.html?slug=refund-cancellation-policy';
 
-export default function PaymentsAndRefunds({ accent = '#1e6bb8' }) {
+export default function PaymentsAndRefunds({ accent = '#1e6bb8', style }) {
   const [payments, setPayments] = useState(null);
   const [reasons, setReasons] = useState({});
   const [open, setOpen] = useState(null);
@@ -26,7 +26,7 @@ export default function PaymentsAndRefunds({ accent = '#1e6bb8' }) {
 
   if (!payments || payments.length === 0) return null;
   return (
-    <View style={s.card}>
+    <View style={[s.card, style]}>
       <Text style={s.title}>Payments and refunds</Text>
       <Text style={s.small}>Cancel at least 24 hours before for a full refund; later cancellations may get part back.</Text>
       <TouchableOpacity onPress={() => Linking.openURL(POLICY)}><Text style={[s.link, { color: accent }]}>Refund & cancellation policy</Text></TouchableOpacity>

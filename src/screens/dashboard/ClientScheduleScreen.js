@@ -520,7 +520,7 @@ const ClientScheduleScreen = ({ navigation, route }) => {
                           key={appointment.id}
                           style={[styles.appointmentCard, { borderLeftColor: type.color }]}
                         >
-                          <Text style={styles.appointmentTime}>
+                          <Text style={styles.appointmentTime} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
                             {formatTime(appointment.scheduledTime)}
                           </Text>
                           <Text style={styles.appointmentTitle} numberOfLines={1}>
@@ -1172,7 +1172,9 @@ const styles = StyleSheet.create({
     backgroundColor: '#f0f9ff',
     borderLeftWidth: 3,
     borderRadius: 6,
-    padding: 6,
+    paddingVertical: 4,
+    paddingHorizontal: 2,
+    marginHorizontal: -6,
     marginBottom: 4,
   },
   appointmentTime: {

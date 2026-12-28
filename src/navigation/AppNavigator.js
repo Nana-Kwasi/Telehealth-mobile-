@@ -64,6 +64,7 @@ import MedicalSettingsScreen from '../screens/medical-dashboard/MedicalSettingsS
 import InsuranceDetailsScreen from '../screens/medical-dashboard/InsuranceDetailsScreen';
 import EmergencyContactScreen from '../screens/medical-dashboard/EmergencyContactScreen';
 import HealthRecordsScreen from '../screens/medical-dashboard/HealthRecordsScreen';
+import ClientInsuranceScreen from '../screens/dashboard/ClientInsuranceScreen';
 import EPharmacyScreen from '../screens/medical-dashboard/EPharmacyScreen';
 import DoctorDetailScreen from '../screens/medical-dashboard/DoctorDetailScreen';
 import SupportScreen from '../screens/medical-dashboard/SupportScreen';
@@ -946,6 +947,7 @@ const TherapyDrawerNavigator = ({ profile }) => {
         {(props) => <CommunityScreen {...props} accent={ZC_GREEN.accent} side="therapy" />}
       </TherapyDrawer.Screen>
       <TherapyDrawer.Screen name="TherapyNotificationPrefs" component={NotificationPreferencesScreen} options={{ title: 'Notification settings' }} />
+      <TherapyDrawer.Screen name="TherapyInsurance" component={ClientInsuranceScreen} options={{ title: 'Insurance' }} />
       <TherapyDrawer.Screen name="Settings" component={ClientSettingsScreen} />
       <TherapyDrawer.Screen name="Support" component={ClientSupportScreen} />
     </TherapyDrawer.Navigator>

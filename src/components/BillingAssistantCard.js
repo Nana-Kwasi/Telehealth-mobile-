@@ -71,7 +71,7 @@ export default function BillingAssistantCard({ accent = '#2a3ea8' }) {
             <Text style={styles.sub}>{insurance?.explanation}</Text>
             {insurance?.decision_note ? <Text style={styles.sub}>Reason: {insurance.decision_note}</Text> : null}
           </View>
-          {!form ? (
+          {!form && insurance?.source !== 'card' ? (
             <TouchableOpacity style={styles.ghost} onPress={() => setForm({
               provider: insurance?.provider || '', policyNumber: insurance?.policy_number || '',
               memberName: insurance?.member_name || '', planName: insurance?.plan_name || '',

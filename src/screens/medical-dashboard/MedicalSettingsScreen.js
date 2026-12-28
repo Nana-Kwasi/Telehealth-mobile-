@@ -430,7 +430,7 @@ export default function MedicalSettingsScreen({ navigation, variant = 'medical' 
 
   // ── Render ─────────────────────────────────────────────────────────────────
   return (
-    <View style={s.root}>
+    <View style={[s.root, therapy && { backgroundColor: '#f5f5f5' }]}>
       {/* Tab bar */}
       <ScrollView showsVerticalScrollIndicator={false} horizontal showsHorizontalScrollIndicator={false} style={s.tabBar} contentContainerStyle={s.tabBarContent}>
         {V.tabs.map(t => (
@@ -499,7 +499,7 @@ export default function MedicalSettingsScreen({ navigation, variant = 'medical' 
                   Only a home-screen banner offered this before. */}
               <View style={{ marginBottom: 14 }}><PhoneForSmsMobile /></View>
               <TouchableOpacity
-                style={[s.outlineBtn, { marginBottom: 10, alignSelf: 'flex-start' }]}
+                style={[s.outlineBtn, { marginBottom: 10, alignSelf: 'flex-start', paddingHorizontal: 14 }]}
                 onPress={() => detectAddress((loc) => {
                   setForm(f => ({
                     ...f,

@@ -247,7 +247,7 @@ const ClientBillingScreen = ({ navigation }) => {
         }
       >
         {/* Payments, with the refund policy applied before asking. */}
-        <PaymentsAndRefunds accent={Colors.primary} />
+        <PaymentsAndRefunds accent={Colors.primary} style={{ margin: 0, marginBottom: 12 }} />
         {/* Invoices, insurance verification and claims. */}
         <BillingAssistantCard accent={Colors.primary} />
 
