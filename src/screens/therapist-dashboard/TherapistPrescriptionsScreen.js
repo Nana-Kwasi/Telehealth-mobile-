@@ -1,5 +1,5 @@
 import { IconBubbleMobile, EmptyLineMobile } from '../../components/EmptyStateMobile';
-import { doseTimes, DOSE_TIME_FIELDS } from '../../utils/doseTimes';
+import { doseTimes, DOSE_TIME_FIELDS, retime } from '../../utils/doseTimes';
 // Psychiatry prescribing — a copy of doctor-dashboard/DoctorPrescriptionsScreen.js
 // for therapists. A psychiatrist (therapist account) prescribes for clients on the
 // PSYCHIATRY care track through exactly the doctor's flow: same form, pharmacy
@@ -347,7 +347,7 @@ export default function TherapistPrescriptionsScreen() {
       instructions: rx.instructions || '',
       followUpDate: rx.followUpDate || '',
       status: rx.status || 'active',
-      medications: rx.medications?.length ? rx.medications.map(m => ({ ...EMPTY_MED, ...m })) : [{ ...EMPTY_MED }],
+      medications: rx.medications?.length ? retime(rx.medications.map(m => ({ ...EMPTY_MED, ...m })), rx.instructions) : [{ ...EMPTY_MED }],
     });
     setWarnings([]);
     setShowModal(true);
@@ -395,7 +395,7 @@ export default function TherapistPrescriptionsScreen() {
   const updateMed = (i, field, val) => setForm(p => {
     const meds = [...p.medications];
     meds[i] = { ...meds[i], [field]: val };
-    if (DOSE_TIME_FIELDS.includes(field)) meds[i].schedule = doseTimes(meds[i]);
+    if (DOSE_TIME_FIELDS.includes(field)) meds[i].schedule = doseTimes(meds[i], meds.length === 1 ? p.instructions : '');
     const updated = { ...p, medications: meds };
     runSafetyChecks(updated.medications);
     return updated;
@@ -1129,6 +1129,7 @@ export default function TherapistPrescriptionsScreen() {
               <PrescriptionAssistCard
                 patientId={form.patientId}
                 medications={form.medications}
+            editingId={editing?.id}
                 allergies={patientAllergies}
                 accent={DoctorColors.primary}
                 onAddOrders={(orders, patientText) => setForm((prev) => ({
@@ -1663,7 +1664,7 @@ export default function TherapistPrescriptionsScreen() {
                   placeholder="Overall instructions for client..."
                   placeholderTextColor="#94a3b8"
                   value={form.instructions}
-                  onChangeText={v => setForm(p => ({ ...p, instructions: v }))}
+                  onChangeText={v => setForm(p => ({ ...p, instructions: v, medications: retime(p.medications, v) }))}
                   multiline numberOfLines={3} textAlignVertical="top"
                 />
               </View>

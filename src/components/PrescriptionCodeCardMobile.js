@@ -14,7 +14,7 @@ import { pickupLine, allCollected } from '../utils/pharmacyTransfers';
  * Props: prescription, canManage (prescriber: "New code", "Cancel"), onChanged.
  */
 const LIFECYCLE_LABEL = {
-  ISSUED: 'Ready to collect',
+  ISSUED: 'Not collected yet',
   PARTIALLY_DISPENSED: 'Partly dispensed',
   DISPENSED: 'Fully dispensed',
   CANCELLED: 'Cancelled',
@@ -92,7 +92,7 @@ export default function PrescriptionCodeCardMobile({ prescription, canManage = f
     <View style={s.card}>
       <View style={s.head}>
         <Text style={s.title}>Collect at a pharmacy</Text>
-        <Text style={[s.pill, closed && s.pillClosed]}>{!canManage && allCollected(rx) ? 'Collected' : LIFECYCLE_LABEL[lifecycle] || lifecycle}</Text>
+        <Text style={[s.pill, closed && s.pillClosed]}>{!canManage && allCollected(rx) ? 'Collected' : lifecycle === 'ISSUED' && rx.pharmacyStatus === 'ready' ? 'Ready to collect' : LIFECYCLE_LABEL[lifecycle] || lifecycle}</Text>
       </View>
       <Text style={s.sub}>{where}</Text>
       {error ? <Text style={s.error}>{error}</Text> : null}

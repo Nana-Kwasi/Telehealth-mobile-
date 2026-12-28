@@ -24,15 +24,23 @@ const TIMES = [
 
 const COUNT = { 'Once per Day': 1, 'Q24H (every 24h)': 1, 'BID (2x/day)': 2, 'TID (3x/day)': 3 };
 
-export function doseTimes(med) {
+/** `general` is the prescription's overall instruction; pass it only when there is one medicine. */
+export function doseTimes(med, general = '') {
   const usual = USUAL[med?.frequency] || [];
   const count = COUNT[med?.frequency];
   if (!count) return usual;
-  const text = [med.dosage, med.specialInstructions].filter(Boolean).join(' ').toLowerCase();
-  const named = TIMES.filter(([, words]) => words.test(text)).map(([label]) => label);
+  const inText = (words) => TIMES.filter(([, re]) => re.test(words)).map(([label]) => label);
+  let text = [med.dosage, med.specialInstructions].filter(Boolean).join(' ').toLowerCase();
+  if (!inText(text).length) text = String(general || '').toLowerCase();
+  const named = inText(text);
   if (!named.length) return usual;
   if (named.length !== count || /\b(not|never|avoid|except|or)\b/.test(text)) return [];
   return named;
+}
+
+/** The medicines with their times worked out again, after the overall instruction changed. */
+export function retime(medications, general) {
+  return medications.length === 1 ? [{ ...medications[0], schedule: doseTimes(medications[0], general) }] : medications;
 }
 
 /** Fields that decide the times; changing one works them out again. */
