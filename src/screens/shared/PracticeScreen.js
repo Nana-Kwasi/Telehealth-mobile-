@@ -30,8 +30,13 @@ function Chip({ on, label, onPress, accent }) {
   );
 }
 
+// Doctors have patients; therapists have clients. One set of sentences serves both.
+let speakingToDoctor = false;
+const who = (text) => (speakingToDoctor ? text.replace(/client/g, 'patient').replace(/Client/g, 'Patient') : text);
+
 export default function PracticeScreen({ role = 'THERAPIST', accent = '#2f7d43' }) {
   const features = usePlatformFeatures();
+  speakingToDoctor = role === 'DOCTOR';
   const clientsPath = role === 'DOCTOR' ? '/api/v1/doctors/me/patients' : '/api/v1/therapy-management/clients';
   return (
     <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
@@ -70,7 +75,7 @@ function Policies({ accent, features = {} }) {
   return (
     <View style={s.card}>
       <IconHeadingMobile icon={ShieldCheck} tone="teal">Session policies</IconHeadingMobile>
-      <Text style={s.detail}>Clients must cancel or move a session at least:</Text>
+      <Text style={s.detail}>{who('Clients must cancel or move a session at least:')}</Text>
       <View style={s.chips}>
         {[[null, `Default${st.platformNoticeHours ? ` (${st.platformNoticeHours}h)` : ''}`], [24, '24 hours'], [48, '48 hours'], [72, '72 hours']].map(([v, l]) => (
           <Chip key={String(v)} label={l} accent={accent} on={(st.cancelNoticeHours ?? null) === v} onPress={() => save({ cancelNoticeHours: v })} />
@@ -78,7 +83,7 @@ function Policies({ accent, features = {} }) {
       </View>
       <Text style={[s.muted, { marginTop: 6 }]}>You can ask for more notice than NessaHub's default, not less.</Text>
       {st.followUp?.enabled ? <>
-        <Text style={[s.detail, { marginTop: 10 }]}>After a visit, clients can message me for:</Text>
+        <Text style={[s.detail, { marginTop: 10 }]}>{who('After a visit, clients can message me for:')}</Text>
         <View style={s.chips}>
           {[null, ...st.followUp.dayOptions].map((d) => (
             <Chip key={String(d)} label={d == null ? `Default (${st.followUp.defaultDays} days)` : `${d} days`} accent={accent}
@@ -92,7 +97,7 @@ function Policies({ accent, features = {} }) {
               on={(st.followUp.visits ?? null) === v} onPress={() => followUp({ visits: v })} />
           ))}
         </View>
-        <Text style={[s.muted, { marginTop: 4 }]}>Clients see this before they pay and are reminded before it ends. After the last day the chat closes until they book again, or you give them more time for free. Changes apply to new bookings.</Text>
+        <Text style={[s.muted, { marginTop: 4 }]}>{who('Clients see this before they pay and are reminded before it ends. After the last day the chat closes until they book again, or you give them more time for free. Changes apply to new bookings.')}</Text>
       </> : null}
       <View style={s.chips}>
         <Chip label={st.smsReminders ? 'Day-before texts: on' : 'Day-before texts: off'} accent={accent} on={!!st.smsReminders} onPress={() => save({ smsReminders: !st.smsReminders })} />
@@ -160,7 +165,7 @@ function Goals({ accent }) {
         {g.weeklySessionTarget ? <Bar value={pct(g.sessionsThisWeek, g.weeklySessionTarget)} accent={accent} /> : null}
       </View>
       <View style={s.domain}>
-        <Text style={s.muted}>Active clients</Text>
+        <Text style={s.muted}>{who('Active clients')}</Text>
         <Text style={[s.title, { fontSize: 20, marginBottom: 0 }]}>{g.activeClients}</Text>
       </View>
       <View style={s.domain}>
@@ -222,7 +227,7 @@ function CalendarSync({ accent }) {
           </View>
           <Text style={[s.muted, { marginTop: 6 }]}>Google Calendar: on a computer, Other calendars › + › From URL. Outlook: Add calendar › Subscribe from web.</Text>
           <View style={s.chips}>
-            <Chip accent={accent} on={!!st.calendarShowInitials} label={st.calendarShowInitials ? "Showing clients' initials" : 'Events say only “NessaHub session”'}
+            <Chip accent={accent} on={!!st.calendarShowInitials} label={st.calendarShowInitials ? who("Showing clients' initials") : 'Events say only “NessaHub session”'}
               onPress={() => run(async () => setSt(await api('/api/v1/practice/calendar', { method: 'PUT', body: { showInitials: !st.calendarShowInitials } })))} />
           </View>
           <Text style={[s.muted, { marginTop: 6 }]}>Anyone with this link can see your session times. If it is shared by mistake, make a new one: the old link stops working.</Text>
@@ -255,13 +260,13 @@ function Announcements({ clientsPath, accent }) {
   const load = useCallback(() => { api('/api/v1/practice/announcements').then((l) => setSent(Array.isArray(l) ? l : [])).catch(() => {}); }, []);
   useEffect(() => {
     load();
-    api(clientsPath).then((rows) => setClients((Array.isArray(rows) ? rows : []).map((c) => ({ id: c.id, name: c.fullName || c.name || c.email || 'Client' })))).catch(() => {});
+    api(clientsPath).then((rows) => setClients((Array.isArray(rows) ? rows : []).map((c) => ({ id: c.id, name: c.fullName || c.name || c.email || who('Client') })))).catch(() => {});
   }, [load, clientsPath]);
   const send = async () => {
     setBusy(true); setError(''); setMsg('');
     try {
       const r = await api('/api/v1/practice/announcements', { method: 'POST', body: { title, body, clientIds: everyone ? null : picked, sendText: text } });
-      setMsg(`Sent to ${r.recipients} client${r.recipients === 1 ? '' : 's'}${text ? `, with ${r.texts} text${r.texts === 1 ? '' : 's'}` : ''}.`);
+      setMsg(`Sent to ${r.recipients} ${who('client')}${r.recipients === 1 ? '' : 's'}${text ? `, with ${r.texts} text${r.texts === 1 ? '' : 's'}` : ''}.`);
       setTitle(''); setBody(''); setPicked([]); load();
     } catch (e) { setError(e?.message || 'Could not send.'); }
     finally { setBusy(false); }
@@ -270,12 +275,12 @@ function Announcements({ clientsPath, accent }) {
   return (
     <View style={s.card}>
       <IconHeadingMobile icon={Megaphone} tone="pink">Announcements</IconHeadingMobile>
-      <Text style={s.muted}>One message to many clients, for practice news such as a closure or new hours. Up to 5 a day.</Text>
+      <Text style={s.muted}>{who('One message to many clients, for practice news such as a closure or new hours. Up to 5 a day.')}</Text>
       <TextInput style={s.input} placeholder="Title, e.g. Closed on Friday" value={title} onChangeText={setTitle} maxLength={120} />
       <TextInput style={[s.input, { minHeight: 80, textAlignVertical: 'top' }]} multiline placeholder="Message" value={body} onChangeText={setBody} maxLength={1000} />
       <View style={s.chips}>
-        <Chip accent={accent} on={everyone} label="All my clients" onPress={() => setEveryone(true)} />
-        <Chip accent={accent} on={!everyone} label="Choose clients" onPress={() => setEveryone(false)} />
+        <Chip accent={accent} on={everyone} label={who('All my clients')} onPress={() => setEveryone(true)} />
+        <Chip accent={accent} on={!everyone} label={who('Choose clients')} onPress={() => setEveryone(false)} />
       </View>
       {!everyone ? (
         <View style={s.chips}>
@@ -295,7 +300,7 @@ function Announcements({ clientsPath, accent }) {
       </TouchableOpacity>
       {sent.map((a) => (
         <View key={a.id} style={s.row}>
-          <Text style={[s.detail, { flex: 1, marginTop: 0 }]}>{a.title} · {fmtTime(a.created_at)} · {a.recipient_count} client{a.recipient_count === 1 ? '' : 's'}</Text>
+          <Text style={[s.detail, { flex: 1, marginTop: 0 }]}>{a.title} · {fmtTime(a.created_at)} · {a.recipient_count} {who('client')}{a.recipient_count === 1 ? '' : 's'}</Text>
         </View>
       ))}
     </View>
@@ -342,8 +347,8 @@ function TimeOff({ accent }) {
       {clashes && clashes.length > 0 ? (
         <View style={[s.gaps, { marginTop: 8 }]}>
           <Text style={s.gapsTitle}>{clashes.length} {clashes.length === 1 ? 'session' : 'sessions'} already booked in this time</Text>
-          {clashes.map((c) => <Text key={c.id} style={s.detail}>{fmtTime(c.at)} · {c.client_name || 'Client'}{c.paid ? ' · paid' : ''}</Text>)}
-          <View style={s.chips}><Chip accent={accent} on={cancel} onPress={() => setCancel(!cancel)} label={cancel ? 'Cancel them and tell the clients' : 'Keep them booked'} /></View>
+          {clashes.map((c) => <Text key={c.id} style={s.detail}>{fmtTime(c.at)} · {c.client_name || who('Client')}{c.paid ? ' · paid' : ''}</Text>)}
+          <View style={s.chips}><Chip accent={accent} on={cancel} onPress={() => setCancel(!cancel)} label={cancel ? who('Cancel them and tell the clients') : 'Keep them booked'} /></View>
         </View>
       ) : null}
       {msg ? <Text style={s.ok}>{msg}</Text> : null}
@@ -372,7 +377,7 @@ function Waitlist({ clientsPath, accent }) {
   const load = useCallback(() => { api('/api/v1/practice/waitlist').then((l) => setList(Array.isArray(l) ? l : [])).catch(() => {}); }, []);
   useEffect(() => {
     load();
-    api(clientsPath).then((rows) => setClients((Array.isArray(rows) ? rows : []).map((c) => ({ id: c.id, name: c.fullName || c.name || c.email || 'Client' })))).catch(() => {});
+    api(clientsPath).then((rows) => setClients((Array.isArray(rows) ? rows : []).map((c) => ({ id: c.id, name: c.fullName || c.name || c.email || who('Client') })))).catch(() => {});
   }, [load, clientsPath]);
   const act = async (fn) => { setError(''); try { await fn(); load(); } catch (e) { setError(e?.message || 'Could not do that.'); } };
   const waiting = new Set(list.map((w) => String(w.client_id)));
@@ -392,7 +397,7 @@ function Waitlist({ clientsPath, accent }) {
           </View>
         </View>
       ))}
-      <Text style={[s.muted, { marginTop: 10 }]}>Add a client</Text>
+      <Text style={[s.muted, { marginTop: 10 }]}>{who('Add a client')}</Text>
       <View style={s.chips}>
         {clients.filter((c) => !waiting.has(String(c.id))).slice(0, 30).map((c) => (
           <Chip key={c.id} label={c.name} accent={accent} on={clientId === c.id} onPress={() => setClientId(clientId === c.id ? '' : c.id)} />

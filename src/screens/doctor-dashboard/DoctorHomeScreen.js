@@ -247,7 +247,6 @@ export default function DoctorHomeScreen({ navigation }) {
           { data: trendAppts, color: (o = 1) => `rgba(59,130,246,${o})`, strokeWidth: 2 },
           { data: trendPats,  color: (o = 1) => `rgba(139,92,246,${o})`, strokeWidth: 2 },
         ],
-        legend: ['Appointments', 'Unique Patients'],
       });
 
       // ── Session breakdown ──
@@ -723,6 +722,7 @@ export default function DoctorHomeScreen({ navigation }) {
             <Text style={styles.chartTitle}>Appointment Trends (6 months)</Text>
             <LineChart
               data={trendData}
+              segments={Math.min(4, Math.max(1, ...trendData.datasets.flatMap(d => d.data)))}
               width={SCREEN_W - 64}
               height={160}
               chartConfig={{

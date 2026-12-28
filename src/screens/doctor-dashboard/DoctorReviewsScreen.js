@@ -278,7 +278,7 @@ const styles = StyleSheet.create({
   avgRating: { fontSize: 42, fontWeight: '800', color: DoctorColors.text },
   totalCount: { fontSize: 12, color: DoctorColors.textSecondary, marginTop: 4 },
   summaryRight: { flex: 1, justifyContent: 'center' },
-  filterRow: { paddingHorizontal: 16, marginBottom: 8 },
+  filterRow: { paddingHorizontal: 16, marginBottom: 8, flexGrow: 0, flexShrink: 0 },
   filterTab: {
     paddingHorizontal: 14, paddingVertical: 6, borderRadius: 20, marginRight: 8,
     backgroundColor: '#fff', borderWidth: 1, borderColor: DoctorColors.border,

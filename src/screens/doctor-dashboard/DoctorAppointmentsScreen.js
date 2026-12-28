@@ -216,7 +216,7 @@ export default function DoctorAppointmentsScreen({ route, navigation }) {
 
   // ── Mini stats ──
   const miniStats = [
-    { label: 'Upcoming', count: appointments.filter(a => a.date >= TODAY && a.status !== 'cancelled').length, color: '#6366f1' },
+    { label: 'Upcoming', count: appointments.filter(a => a.date >= TODAY && !['cancelled', 'completed'].includes(a.status)).length, color: '#6366f1' },
     { label: 'Pending',  count: appointments.filter(a => a.status === 'pending').length,   color: '#f59e0b' },
     { label: 'Confirmed',count: appointments.filter(a => a.status === 'confirmed').length, color: '#22c55e' },
     { label: 'Completed',count: appointments.filter(a => a.status === 'completed').length, color: '#475569' },
