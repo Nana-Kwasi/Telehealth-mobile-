@@ -57,7 +57,7 @@ export default function EarningsScreen({ serviceKey = 'consultation', accent = '
           <StatGridMobile>
             <StatCardMobile icon="cash-outline" value={GHS(s.lifetimeNet)} label="Total Earnings" sub="After commission and refunds" color="#10b981" bg="#f0fdf4" />
             <StatCardMobile icon="wallet-outline" value={GHS(s.balance)} label="Next payout" sub={`Around ${fmt(s.nextPayoutDate)}`} color="#0d9488" bg="#f0fdfa" />
-            <StatCardMobile icon="time-outline" value={GHS(s.pending)} label="Pending" sub={`Available ${s.clearingDays} day(s) after each session`} color="#d97706" bg="#fffbeb" />
+            <StatCardMobile icon="time-outline" value={GHS(s.pending)} label="Pending" sub={`Available ${s.clearingDays} ${Number(s.clearingDays) === 1 ? 'day' : 'days'} after each session`} color="#d97706" bg="#fffbeb" />
             {Number(s.adjustments) !== 0 ? <StatCardMobile icon="refresh-outline" value={GHS(s.adjustments)} label="Refund adjustments" sub="On bookings already paid out" color="#e11d48" bg="#fff1f2" /> : null}
             <StatCardMobile icon="checkmark-done-outline" value={GHS(s.paidOut)} label="Paid to you" color="#16a34a" bg="#f0fdf4" />
             <StatCardMobile icon="calendar-outline" value={String(s.bookings)} label="Bookings" sub={`${GHS(s.lifetimeGross)} booked`} color="#6366f1" bg="#f0f0ff" />

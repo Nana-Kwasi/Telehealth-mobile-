@@ -21,6 +21,10 @@ import { api, getStoredUserId } from '../../services/apiClient';
  */
 export default function CarePlanComposerScreen({ role = 'DOCTOR' }) {
   const who = role === 'THERAPIST' ? 'client' : 'patient';
+  // Therapist screens are green; doctors keep the usual accent.
+  const g = role === 'THERAPIST'
+    ? { fill: { backgroundColor: '#2f7d43', borderColor: '#2f7d43' }, wash: { backgroundColor: '#e3f3e8' }, text: { color: '#1f5c30' } }
+    : {};
   const Who = role === 'THERAPIST' ? 'Client' : 'Patient';
   const [patients, setPatients] = useState([]);
   const [patientId, setPatientId] = useState('');
@@ -163,7 +167,7 @@ export default function CarePlanComposerScreen({ role = 'DOCTOR' }) {
           keyboardShouldPersistTaps="handled"
           automaticallyAdjustKeyboardInsets
         >
-          <View style={zcStyles.badge}><Text style={zcStyles.badgeText}>Care plan</Text></View>
+          <View style={[zcStyles.badge, g.wash]}><Text style={[zcStyles.badgeText, g.text]}>Care plan</Text></View>
           <Text style={[zcStyles.display, styles.title]}>Write a care plan</Text>
           <Text style={[zcStyles.body, styles.lead]}>
             Write what the {who} should do and this organises it. Nothing
@@ -177,7 +181,7 @@ export default function CarePlanComposerScreen({ role = 'DOCTOR' }) {
               {patients.map((p) => (
                 <TouchableOpacity
                   key={p.id}
-                  style={[styles.chip, patientId === p.id && styles.chipActive]}
+                  style={[styles.chip, patientId === p.id && [styles.chipActive, g.fill]]}
                   onPress={() => setPatientId(p.id)}
                 >
                   <Text style={[styles.chipText, patientId === p.id && styles.chipTextActive]}>
@@ -206,7 +210,7 @@ export default function CarePlanComposerScreen({ role = 'DOCTOR' }) {
             </Text>
 
             <TouchableOpacity
-              style={[zcStyles.btnPrimary, (!!busy || !instructions.trim()) && styles.off]}
+              style={[zcStyles.btnPrimary, g.fill, (!!busy || !instructions.trim()) && styles.off]}
               onPress={draft}
               disabled={!!busy || !instructions.trim()}
             >
@@ -267,7 +271,7 @@ export default function CarePlanComposerScreen({ role = 'DOCTOR' }) {
                 <GlassFill />
                 <View style={styles.sectionRow}>
                   <Ionicons name="eye-outline" size={15} color={ZC.ink2} />
-                  <Text style={zcStyles.eyebrow}>What the {who} will read</Text>
+                  <Text style={[zcStyles.eyebrow, g.text]}>What the {who} will read</Text>
                 </View>
                 <TextInput
                   style={[zcStyles.input, styles.textarea]}
@@ -306,7 +310,7 @@ export default function CarePlanComposerScreen({ role = 'DOCTOR' }) {
                 {explainNote ? <Text style={styles.hint}>{explainNote}</Text> : null}
 
                 <TouchableOpacity
-                  style={[zcStyles.btnPrimary, !!busy && styles.off]}
+                  style={[zcStyles.btnPrimary, g.fill, !!busy && styles.off]}
                   onPress={() => save(true)}
                   disabled={!!busy}
                 >

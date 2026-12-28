@@ -264,8 +264,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20, paddingTop: 20, paddingBottom: 20,
     borderBottomLeftRadius: 20, borderBottomRightRadius: 20,
   },
-  headerTitle: { fontSize: 20, fontWeight: '800', color: '#0d0d0d' },
-  headerSub: { fontSize: 13, color: '#0d0d0d', marginTop: 4 },
+  headerTitle: { fontSize: 20, fontWeight: '800', color: '#ffffff' },
+  headerSub: { fontSize: 13, color: 'rgba(255,255,255,0.85)', marginTop: 4 },
 
   listContent: { padding: 16 },
   clientCard: {

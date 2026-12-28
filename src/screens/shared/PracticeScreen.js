@@ -24,13 +24,13 @@ function parseLocal(text) {
 function Chip({ on, label, onPress, accent }) {
   return (
     <TouchableOpacity accessibilityRole="radio" accessibilityState={{ selected: on }} onPress={onPress}
-      style={[s.chip, on && { borderColor: accent, backgroundColor: '#eef2ff' }]}>
+      style={[s.chip, on && { borderColor: accent, backgroundColor: `${accent}18` }]}>
       <Text style={[s.chipText, on && { color: accent, fontWeight: '700' }]}>{label}</Text>
     </TouchableOpacity>
   );
 }
 
-export default function PracticeScreen({ role = 'THERAPIST', accent = '#4f46e5' }) {
+export default function PracticeScreen({ role = 'THERAPIST', accent = '#2f7d43' }) {
   const features = usePlatformFeatures();
   const clientsPath = role === 'DOCTOR' ? '/api/v1/doctors/me/patients' : '/api/v1/therapy-management/clients';
   return (
@@ -341,7 +341,7 @@ function TimeOff({ accent }) {
       <TextInput style={s.input} placeholder="Reason (only you see it)" value={reason} onChangeText={setReason} />
       {clashes && clashes.length > 0 ? (
         <View style={[s.gaps, { marginTop: 8 }]}>
-          <Text style={s.gapsTitle}>{clashes.length} session(s) already booked in this time</Text>
+          <Text style={s.gapsTitle}>{clashes.length} {clashes.length === 1 ? 'session' : 'sessions'} already booked in this time</Text>
           {clashes.map((c) => <Text key={c.id} style={s.detail}>{fmtTime(c.at)} · {c.client_name || 'Client'}{c.paid ? ' · paid' : ''}</Text>)}
           <View style={s.chips}><Chip accent={accent} on={cancel} onPress={() => setCancel(!cancel)} label={cancel ? 'Cancel them and tell the clients' : 'Keep them booked'} /></View>
         </View>

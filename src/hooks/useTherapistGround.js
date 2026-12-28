@@ -1,4 +1,5 @@
-import { useRoute } from '@react-navigation/native';
+import { useContext } from 'react';
+import { NavigationRouteContext } from '@react-navigation/native';
 
 /**
  * Screens shared by doctors and therapists sit on smoke white when a therapist
@@ -6,6 +7,7 @@ import { useRoute } from '@react-navigation/native';
  * background for everyone else.
  */
 export default function useTherapistGround() {
-  const { name } = useRoute();
+  // Null outside a screen (floating panels), so this never throws.
+  const name = useContext(NavigationRouteContext)?.name;
   return String(name || '').startsWith('Therapist') ? { backgroundColor: '#f5f5f5' } : null;
 }

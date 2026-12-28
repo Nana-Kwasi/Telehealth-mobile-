@@ -404,7 +404,7 @@ export default function TherapistScheduleScreen({ profile }) {
         <Text style={styles.dayTitle}>
           {selectedDate.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
         </Text>
-        <Text style={styles.dayCount}>{selectedDateCalls.length} appointment(s)</Text>
+        <Text style={styles.dayCount}>{selectedDateCalls.length === 1 ? "1 session" : `${selectedDateCalls.length || "No"} sessions`}</Text>
         {selectedDateCalls.length === 0 ? (
           <View style={styles.emptyDay}>
             <View style={{ marginBottom: 8 }}><IconBubbleMobile icon="Calendar" tone="sky" size={26} /></View>

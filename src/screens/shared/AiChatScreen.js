@@ -25,6 +25,8 @@ import VoiceIo from '../../../modules/voice-io';
 const vlog = (m) => { try { VoiceIo?.log?.(`chat: ${m}`); } catch { /* diagnostics only */ } };
 import { wakeWordEnabled, setWakeWordEnabled, wakeWordSupported } from '../../components/voice/useWakeWord';
 import { useNavigation } from '@react-navigation/native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import useTherapistGround from '../../hooks/useTherapistGround';
 import AddServiceModalMobile from '../../components/AddServiceModalMobile';
 import { getStoredUserId } from '../../services/apiClient';
 import { chooseService, rootRouteForService } from '../../utils/careServices';
@@ -88,6 +90,8 @@ function AiChat({ clinician = false, careService = null, route, onLeave, startIn
   const green = useGreen();
   const styles = green ? greenStyles : baseStyles;
   const ZC = green ? ZC_GREEN : BASE_ZC;
+  const ground = useTherapistGround();
+  const insets = useSafeAreaInsets();
   // Which side this chat is on: passed in by the floating button, or the drawer screen's name.
   const side = careService || (route?.name === 'TherapyAiAssistant' ? 'therapy' : route?.name === 'MedicalAiAssistant' ? 'medical' : null);
   const navigation = useNavigation();
@@ -795,13 +799,13 @@ function AiChat({ clinician = false, careService = null, route, onLeave, startIn
 
   return (
     <KeyboardAvoidingView
-      style={styles.flex}
+      style={[styles.flex, ground]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}
     >
       <ScrollView showsVerticalScrollIndicator={false}
         ref={scrollRef}
-        style={styles.flex}
+        style={[styles.flex, ground]}
         contentContainerStyle={styles.thread}
         keyboardShouldPersistTaps="handled"
         onScroll={onScroll}
@@ -1041,7 +1045,7 @@ function AiChat({ clinician = false, careService = null, route, onLeave, startIn
       )}
 
       {status?.remainingRequests !== undefined ? (
-        <Text style={styles.quota}>{status.remainingRequests} requests left this hour</Text>
+        <Text style={[styles.quota, ground, !compact && { paddingBottom: Math.max(8, insets.bottom) }]}>{status.remainingRequests} requests left this hour</Text>
       ) : null}
       {joinService ? <AddServiceModalMobile service={joinService} onClose={() => setJoinService(null)} onStart={startJoin} /> : null}
     </KeyboardAvoidingView>

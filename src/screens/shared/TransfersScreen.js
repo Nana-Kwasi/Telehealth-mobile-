@@ -38,7 +38,7 @@ const EVENT_LABELS = {
 export default function TransfersScreen({ role = 'DOCTOR', navigation }) {
   const ground = useTherapistGround();
   const isDoctor = role === 'DOCTOR';
-  const accent = isDoctor ? '#1e6bb8' : '#4f46e5';
+  const accent = isDoctor ? '#1e6bb8' : '#2f7d43';
   const [me, setMe] = useState(null);
   const [rows, setRows] = useState(null);
   const [tab, setTab] = useState('incoming');
@@ -72,7 +72,7 @@ export default function TransfersScreen({ role = 'DOCTOR', navigation }) {
       </Text>
       <View style={s.tabs}>
         {[['incoming', 'Needs your decision'], ['sent', 'Sent'], ['history', 'History']].map(([k, label]) => (
-          <TouchableOpacity key={k} onPress={() => setTab(k)} style={[s.tab, tab === k && { backgroundColor: '#0f172a', borderColor: '#0f172a' }]}>
+          <TouchableOpacity key={k} onPress={() => setTab(k)} style={[s.tab, tab === k && (isDoctor ? { backgroundColor: '#0f172a', borderColor: '#0f172a' } : { backgroundColor: accent, borderColor: accent })]}>
             <Text style={[s.tabText, tab === k && { color: '#fff' }]}>
               {label}{k !== 'history' && groups[k].length ? ` (${groups[k].length})` : ''}
             </Text>

@@ -1402,7 +1402,7 @@ export default function TherapistResourcesScreen({ profile }) {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: TherapistColors.background },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  listContent: { paddingHorizontal: 16, paddingBottom: 32 },
+  listContent: { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 32 },
   adminBanner: {
     backgroundColor: '#eef2ff',
     borderRadius: 10,

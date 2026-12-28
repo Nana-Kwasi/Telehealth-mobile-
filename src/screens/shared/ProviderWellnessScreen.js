@@ -1,3 +1,4 @@
+import useTherapistGround from '../../hooks/useTherapistGround';
 import { EmptyLineMobile } from '../../components/EmptyStateMobile';
 import React, { useState, useEffect, useCallback } from 'react';
 import {
@@ -18,6 +19,10 @@ import { api } from '../../services/apiClient';
  * medical patients. The backend refuses the wrong pairing regardless.
  */
 export default function ProviderWellnessScreen({ audience = 'my_clients', peopleNoun = 'clients' }) {
+  // Therapists see green; doctors keep the medical blue.
+  const green = useTherapistGround() ? '#2f7d43' : null;
+  const primary = green || MedicalColors.primary;
+  const fill = green ? { backgroundColor: green, shadowColor: green } : null;
   const [title, setTitle]     = useState('');
   const [subject, setSubject] = useState('');
   const [body, setBody]       = useState('');
@@ -79,7 +84,7 @@ export default function ProviderWellnessScreen({ audience = 'my_clients', people
   if (loading) {
     return (
       <ZCGround>
-        <View style={styles.centered}><ActivityIndicator color={MedicalColors.primary} size="large" /></View>
+        <View style={styles.centered}><ActivityIndicator color={primary} size="large" /></View>
       </ZCGround>
     );
   }
@@ -94,14 +99,14 @@ export default function ProviderWellnessScreen({ audience = 'my_clients', people
           keyboardShouldPersistTaps="handled"
           automaticallyAdjustKeyboardInsets
         >
-          <View style={styles.heroCard}>
+          <View style={[styles.heroCard, fill]}>
             <View style={styles.heroTopLine}>
               <View style={styles.pill}>
                 <Text style={styles.pillText}>Wellness</Text>
               </View>
               <View style={styles.smallBadge}>
-                <Ionicons name="medical" size={12} color={MedicalColors.primary} />
-                <Text style={styles.smallBadgeText}>Care team</Text>
+                <Ionicons name="medical" size={12} color={primary} />
+                <Text style={[styles.smallBadgeText, { color: primary }]}>Care team</Text>
               </View>
             </View>
 
@@ -113,7 +118,7 @@ export default function ProviderWellnessScreen({ audience = 'my_clients', people
                 </Text>
               </View>
               <View style={styles.heroIconWrap}>
-                <Ionicons name="sparkles" size={26} color={MedicalColors.primary} />
+                <Ionicons name="sparkles" size={26} color="#ffffff" />
               </View>
             </View>
           </View>
@@ -151,8 +156,8 @@ export default function ProviderWellnessScreen({ audience = 'my_clients', people
           </View>
 
           {reach ? (
-            <View style={styles.reachCard}>
-              <Ionicons name="people-outline" size={18} color={MedicalColors.primary} />
+            <View style={[styles.reachCard, green && { backgroundColor: '#eef8f1', borderColor: '#cfe8d6' }]}>
+              <Ionicons name="people-outline" size={18} color={primary} />
               <EmptyLineMobile icon="Health" tone="indigo" style={styles.reachText}>
                 {reach.willingToReceive} of {reach.total} {peopleNoun} will receive this
                 {reach.optedOut ? ` • ${reach.optedOut} have wellness email off.` : '.'}
@@ -162,7 +167,7 @@ export default function ProviderWellnessScreen({ audience = 'my_clients', people
           ) : null}
 
           <TouchableOpacity
-            style={[styles.primaryButton, (busy || noAudience) && { opacity: 0.5 }]}
+            style={[styles.primaryButton, fill, (busy || noAudience) && { opacity: 0.5 }]}
             onPress={send}
             disabled={busy || noAudience}
           >
@@ -174,7 +179,7 @@ export default function ProviderWellnessScreen({ audience = 'my_clients', people
           <Text style={styles.sectionTitle}>Previously sent</Text>
           {past.length === 0 ? (
             <View style={styles.emptyCard}>
-              <Ionicons name="mail-open-outline" size={22} color={MedicalColors.primary} />
+              <Ionicons name="mail-open-outline" size={22} color={primary} />
               <Text style={styles.emptyText}>You have not sent any wellness messages yet.</Text>
             </View>
           ) : past.map((c) => (

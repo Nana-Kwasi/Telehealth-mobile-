@@ -23,6 +23,7 @@ const KINDS = [
 
 export default function AdminDocComposerScreen({ role = 'DOCTOR' }) {
   const who = role === 'THERAPIST' ? 'client' : 'patient';
+  const green = role === 'THERAPIST' ? { backgroundColor: '#2f7d43', borderColor: '#2f7d43' } : null;
   const Who = role === 'THERAPIST' ? 'Client' : 'Patient';
   const [patients, setPatients] = useState([]);
   const [patientId, setPatientId] = useState('');
@@ -84,7 +85,7 @@ export default function AdminDocComposerScreen({ role = 'DOCTOR' }) {
         <View style={styles.row}>
           {KINDS.map((k) => (
             <TouchableOpacity key={k.kind} onPress={() => setKind(k.kind)}
-              style={[styles.chip, kind === k.kind && styles.chipOn]}>
+              style={[styles.chip, kind === k.kind && [styles.chipOn, green]]}>
               <Text style={[styles.chipText, kind === k.kind && styles.chipTextOn]}>{k.title}</Text>
             </TouchableOpacity>
           ))}
@@ -93,7 +94,7 @@ export default function AdminDocComposerScreen({ role = 'DOCTOR' }) {
         <ScrollView showsVerticalScrollIndicator={false} horizontal showsHorizontalScrollIndicator={false}>
           {patients.map((p) => (
             <TouchableOpacity key={p.id} onPress={() => setPatientId(p.id)}
-              style={[styles.chip, patientId === p.id && styles.chipOn]}>
+              style={[styles.chip, patientId === p.id && [styles.chipOn, green]]}>
               <Text style={[styles.chipText, patientId === p.id && styles.chipTextOn]}>{p.name}</Text>
             </TouchableOpacity>
           ))}
@@ -101,7 +102,7 @@ export default function AdminDocComposerScreen({ role = 'DOCTOR' }) {
         <Text style={styles.label}>Your details</Text>
         <TextInput style={[styles.input, { minHeight: 90 }]} multiline textAlignVertical="top"
           placeholder={current.hint} placeholderTextColor="#8a8f9e" value={details} onChangeText={setDetails} />
-        <TouchableOpacity style={[styles.primary, busy && styles.off]} onPress={draft} disabled={!!busy}>
+        <TouchableOpacity style={[styles.primary, green, busy && styles.off]} onPress={draft} disabled={!!busy}>
           {busy === 'draft' ? <ActivityIndicator color="#fff" size="small" /> : <Ionicons name="sparkles-outline" size={15} color="#fff" />}
           <Text style={styles.primaryText}>Draft</Text>
         </TouchableOpacity>
@@ -117,7 +118,7 @@ export default function AdminDocComposerScreen({ role = 'DOCTOR' }) {
               <Ionicons name="share-outline" size={15} color="#2c3040" />
               <Text style={styles.ghostText}>Share / print</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={[styles.primary, { marginTop: 0 }, busy && styles.off]} onPress={fileIt} disabled={!!busy}>
+            <TouchableOpacity style={[styles.primary, green, { marginTop: 0 }, busy && styles.off]} onPress={fileIt} disabled={!!busy}>
               <Text style={styles.primaryText}>File to record</Text>
             </TouchableOpacity>
           </View>
