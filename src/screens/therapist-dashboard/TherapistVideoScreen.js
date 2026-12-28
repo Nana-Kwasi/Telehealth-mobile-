@@ -405,7 +405,7 @@ export default function TherapistVideoScreen({ navigation, profile }) {
             // getTimeUntilCall returns 'Now' for anything in the past, so a
             // call from last week read "Starts in Now". The shared state knows
             // the difference between imminent and missed.
-            const st = callState(call.scheduledTime, call.status);
+            const st = callState(call.scheduledTime, call.status, call.durationMinutes || call.duration);
             const canJoin = st.joinable;
             const tone = CALL_STATE_COLORS[st.tone];
             const canManage = canManageScheduledCall(call, therapistUid);

@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { api, STORAGE_KEYS } from './apiClient';
 import { loadTherapistCalendarClients } from './therapistCalendarService';
 import { enrichClientRecord, getClientDisplayName } from '../utils/clientTherapyMetrics';
-import { CALL_JOIN_WINDOW_MS } from '../constants/videoCallConfig';
+import { CALL_JOIN_WINDOW_MS, joinClosesAfterStart } from '../constants/videoCallConfig';
 
 export async function loadTherapistVideoClients(therapistUid) {
   return loadTherapistCalendarClients(therapistUid);
@@ -10,7 +10,6 @@ export async function loadTherapistVideoClients(therapistUid) {
 
 export async function loadTherapistScheduledCalls(therapistUid) {
   const now = Date.now();
-  const minTime = now - CALL_JOIN_WINDOW_MS.after;
 
   try {
     const calls = await api(`/api/v1/scheduled-calls?therapistId=${therapistUid}`);
@@ -19,7 +18,7 @@ export async function loadTherapistScheduledCalls(therapistUid) {
       .filter((call) => {
         const scheduled = call.scheduledTime || call.scheduledAt || call.startsAt;
         if (!scheduled) return false;
-        return new Date(scheduled).getTime() >= minTime;
+        return new Date(scheduled).getTime() >= now - joinClosesAfterStart(call.durationMinutes || call.duration);
       })
       .sort((a, b) => new Date(a.scheduledTime || a.scheduledAt || a.startsAt || 0) - new Date(b.scheduledTime || b.scheduledAt || b.startsAt || 0));
   } catch {
@@ -27,10 +26,10 @@ export async function loadTherapistScheduledCalls(therapistUid) {
   }
 }
 
-export function isCallJoinable(scheduledTime) {
+export function isCallJoinable(scheduledTime, durationMinutes) {
   const scheduled = scheduledTime?.toDate?.() ? scheduledTime.toDate() : new Date(scheduledTime);
   const diff = scheduled.getTime() - Date.now();
-  return diff <= CALL_JOIN_WINDOW_MS.before && diff >= -CALL_JOIN_WINDOW_MS.after;
+  return diff <= CALL_JOIN_WINDOW_MS.before && diff >= -joinClosesAfterStart(durationMinutes);
 }
 
 export function getTimeUntilCall(scheduledTime) {
@@ -47,7 +46,7 @@ export function getTimeUntilCall(scheduledTime) {
 export function canManageScheduledCall(call, therapistUid) {
   const scheduled = call.scheduledTime || call.scheduledAt || call.startsAt;
   if (!scheduled) return false;
-  const hasNotStarted = new Date(scheduled).getTime() - Date.now() > -CALL_JOIN_WINDOW_MS.before;
+  const hasNotStarted = new Date(scheduled).getTime() - Date.now() > -5 * 60 * 1000;
   return hasNotStarted && call.therapistId === therapistUid;
 }
 

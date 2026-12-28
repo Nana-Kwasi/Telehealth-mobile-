@@ -266,7 +266,7 @@ const ClientVideoScreen = ({ navigation }) => {
   // One rule, shared with the badge and with every other video screen. This
   // used to keep its own 15/30-minute copy, so the button and the label could
   // disagree about whether the same call was live.
-  const canJoinCall = (session) => callState(session.scheduledTime, session.status).joinable;
+  const canJoinCall = (session) => callState(session.scheduledTime, session.status, session.durationMinutes || session.duration).joinable;
 
   if (isLoading) {
     return (
@@ -351,14 +351,14 @@ const ClientVideoScreen = ({ navigation }) => {
                     </View>
                     {/* Was the raw `status` field, so a session two weeks
                         past still read "scheduled". This reflects the clock. */}
-                    <View style={[styles.statusBadge, { backgroundColor: CALL_STATE_COLORS[callState(session.scheduledTime, session.status).tone].bg }]}>
+                    <View style={[styles.statusBadge, { backgroundColor: CALL_STATE_COLORS[callState(session.scheduledTime, session.status, session.durationMinutes || session.duration).tone].bg }]}>
                       <Ionicons
                         name={getStatusIcon(session.status)}
                         size={16}
                         color={getStatusColor(session.status)}
                       />
-                      <Text style={[styles.statusText, { color: CALL_STATE_COLORS[callState(session.scheduledTime, session.status).tone].fg }]}>
-                        {callState(session.scheduledTime, session.status).label}
+                      <Text style={[styles.statusText, { color: CALL_STATE_COLORS[callState(session.scheduledTime, session.status, session.durationMinutes || session.duration).tone].fg }]}>
+                        {callState(session.scheduledTime, session.status, session.durationMinutes || session.duration).label}
                       </Text>
                     </View>
                   </View>

@@ -583,7 +583,7 @@ const ClientScheduleScreen = ({ navigation, route }) => {
                   <View key={appt.id} style={[
                     styles.detailCard,
                     { borderLeftColor: type.color },
-                    callState(appt.scheduledTime, appt.status).past && styles.detailCardPast,
+                    callState(appt.scheduledTime, appt.status, appt.durationMinutes || appt.duration).past && styles.detailCardPast,
                   ]}>
                     <View style={styles.detailRow}>
                       <Ionicons name="time-outline" size={18} color={Colors.textSecondary} />
@@ -605,7 +605,7 @@ const ClientScheduleScreen = ({ navigation, route }) => {
                     {/* The raw `status` field said "scheduled" for a session
                         three weeks gone. This reflects the clock. */}
                     {(() => {
-                      const st = callState(appt.scheduledTime, appt.status);
+                      const st = callState(appt.scheduledTime, appt.status, appt.durationMinutes || appt.duration);
                       const tone = CALL_STATE_COLORS[st.tone];
                       return (
                         <View style={styles.detailRow}>

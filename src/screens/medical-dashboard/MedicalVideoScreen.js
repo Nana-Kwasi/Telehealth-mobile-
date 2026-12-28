@@ -98,7 +98,7 @@ const MedicalVideoScreen = ({ navigation }) => {
               // A call that has come and gone used to look exactly like
               // tomorrow's, with a live Join button. Tapping it opened an
               // empty room and said nothing about why.
-              const st = callState(appt.scheduledTime || appt.scheduledAt, appt.status);
+              const st = callState(appt.scheduledTime || appt.scheduledAt, appt.status, appt.durationMinutes || appt.duration);
               const tone = CALL_STATE_COLORS[st.tone];
               return (
                 <View key={appt.id} style={[styles.videoCard, st.past && styles.videoCardPast]}>

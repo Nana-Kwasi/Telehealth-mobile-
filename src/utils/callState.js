@@ -1,4 +1,4 @@
-import { CALL_JOIN_WINDOW_MS } from '../constants/videoCallConfig';
+import { CALL_JOIN_WINDOW_MS, joinClosesAfterStart } from '../constants/videoCallConfig';
 
 /**
  * What state is this scheduled call in, right now?
@@ -9,13 +9,13 @@ import { CALL_JOIN_WINDOW_MS } from '../constants/videoCallConfig';
  * explanation.
  *
  * The window comes from CALL_JOIN_WINDOW_MS so this cannot drift from the
- * rule the join button already uses: joinable from 5 minutes before until 30
- * minutes after the start.
+ * rule the join button already uses: joinable from 15 minutes before until 30
+ * minutes after the end.
  *
  * Returns { key, label, tone, joinable, past }.
  *   cancelled | completed | joinable | soon | upcoming | missed
  */
-export function callState(scheduledTime, status) {
+export function callState(scheduledTime, status, durationMinutes) {
   const raw = String(status || '').toLowerCase();
 
   if (raw === 'cancelled' || raw === 'declined') {
@@ -32,7 +32,7 @@ export function callState(scheduledTime, status) {
 
   const diff = when.getTime() - Date.now();
 
-  if (diff <= CALL_JOIN_WINDOW_MS.before && diff >= -CALL_JOIN_WINDOW_MS.after) {
+  if (diff <= CALL_JOIN_WINDOW_MS.before && diff >= -joinClosesAfterStart(durationMinutes)) {
     return { key: 'joinable', label: 'Join now', tone: 'live', joinable: true, past: false };
   }
 
