@@ -25,7 +25,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { fetchClientData, getCachedClientData, getCachedTherapistData } from '../../services/clientDataService';
-import { api } from '../../services/apiClient';
+import { api, justSignedIn } from '../../services/apiClient';
+import { POLICY_VERSION, POLICY_VERSION_KEY } from '../../services/privacyConsentService';
 import { TherapyColors as Colors } from '../../constants/colors';
 import { buildProgressMetrics, overallProgressScore } from '../../utils/clientDashboardMetrics';
 import { BarChart, LineChart, PieChart } from 'react-native-chart-kit';
@@ -425,16 +426,26 @@ const ClientHomeScreen = ({ navigation }) => {
     return d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
   };
 
-  // Check if mood check-in is due (once per day)
-  useEffect(() => {
-    const checkMoodDue = async () => {
-      const last = await AsyncStorage.getItem('lastMoodCheck');
-      if (!last) { setShowMoodModal(true); return; }
-      const lastDate = new Date(last).toDateString();
-      if (lastDate !== new Date().toDateString()) setShowMoodModal(true);
-    };
-    checkMoodDue();
-  }, []);
+  // Once a day per person, and not if they already checked in on the website.
+  const moodKey = async () => `lastMoodCheck.${await AsyncStorage.getItem('th.userId')}`;
+  const markMoodChecked = async () => AsyncStorage.setItem(await moodKey(), new Date().toISOString());
+  const checkMoodDue = async () => {
+    // Wait for the next visit when another pop-up may be on screen.
+    if (justSignedIn() || await AsyncStorage.getItem(POLICY_VERSION_KEY) !== POLICY_VERSION) return;
+    const today = new Date().toDateString();
+    const last = await AsyncStorage.getItem(await moodKey());
+    if (last && new Date(last).toDateString() === today) return;
+    const clientId = await AsyncStorage.getItem('th.clientId') || await AsyncStorage.getItem('th.userId');
+    const rows = await api(`/api/v1/therapy-engagement/clients/${clientId}/moods`).catch(() => null);
+    if (!rows) return;
+    if ((Array.isArray(rows) ? rows : []).some((r) => r.createdAt && new Date(r.createdAt).toDateString() === today)) {
+      await markMoodChecked();
+      return;
+    }
+    setShowMoodModal(true);
+  };
+  useEffect(() => { checkMoodDue(); }, []);
+  useReloadOnReturn(checkMoodDue);
 
   const handleMoodSubmit = async () => {
     if (!selectedMood) return;
@@ -452,7 +463,7 @@ const ClientHomeScreen = ({ navigation }) => {
           notes: `${selectedMood.label}: ${moodJournal}`,
         },
       });
-      await AsyncStorage.setItem('lastMoodCheck', new Date().toISOString());
+      await markMoodChecked();
       setShowMoodModal(false);
       setMoodStep(0);
       setSelectedMood(null);
@@ -460,7 +471,7 @@ const ClientHomeScreen = ({ navigation }) => {
       if (moodClientId) await loadMoodDistribution(moodClientId);
       Alert.alert('Mood Saved', 'Your mood check-in has been recorded.');
     } catch (err) {
-      console.error('Mood submit error:', err);
+      Alert.alert('Not saved', err?.message || 'Your mood could not be saved. Please try again.');
     } finally {
       setSubmittingMood(false);
     }
@@ -1095,7 +1106,7 @@ const ClientHomeScreen = ({ navigation }) => {
                   ))}
                 </View>
                 <View style={styles.moodModalFooter}>
-                  <TouchableOpacity style={styles.moodSkipBtn} onPress={async () => { await AsyncStorage.setItem('lastMoodCheck', new Date().toISOString()); setShowMoodModal(false); }}>
+                  <TouchableOpacity style={styles.moodSkipBtn} onPress={async () => { await markMoodChecked(); setShowMoodModal(false); }}>
                     <Text style={styles.moodSkipText}>Skip</Text>
                   </TouchableOpacity>
                   <TouchableOpacity style={[styles.moodNextBtn, !selectedMood && styles.moodNextBtnDisabled]} onPress={() => selectedMood && setMoodStep(1)}>

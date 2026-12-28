@@ -94,6 +94,11 @@ export async function getStoredEmail() {
   return AsyncStorage.getItem(STORAGE_KEYS.email);
 }
 
+// When this run of the app last signed someone in. iOS shows its own "Save
+// Password?" box then; a pop-up opened behind it gets stuck and freezes the page.
+let signedInAt = 0;
+export const justSignedIn = () => Date.now() - signedInAt < 120_000;
+
 export async function storeSession({ token, refreshToken, userId, role, email }) {
   const pairs = [
     [STORAGE_KEYS.token, token],
@@ -103,6 +108,7 @@ export async function storeSession({ token, refreshToken, userId, role, email })
   if (refreshToken) pairs.push([STORAGE_KEYS.refreshToken, refreshToken]);
   if (email) pairs.push([STORAGE_KEYS.email, String(email)]);
   await AsyncStorage.multiSet(pairs);
+  signedInAt = Date.now();
 }
 
 const PERSISTED_LOCAL_KEYS = new Set([

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Modal, View, Text, TouchableOpacity, Linking, StyleSheet, ActivityIndicator } from 'react-native';
+import { View, Text, TouchableOpacity, Linking, StyleSheet, ActivityIndicator } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { POLICY_VERSION, POLICY_VERSION_KEY, recordDevicePrivacyConsent, syncPrivacyConsentToUser } from '../services/privacyConsentService';
 import { NESSA_HUB_POLICY_LINKS } from '../constants/nessaHubPolicies';
@@ -38,8 +38,10 @@ export default function PolicyUpdateGate({ userId, role }) {
   };
 
   const open = (url) => Linking.openURL(url).catch(() => {});
+  if (!needed) return null;
+  // A layer in the page, not a native Modal: it opens right after sign-in, when
+  // iOS may be showing "Save Password?", and a Modal opened then can get stuck.
   return (
-    <Modal visible={needed} transparent animationType="fade" onRequestClose={() => {}}>
       <View style={st.backdrop}>
         <View style={st.card} accessibilityViewIsModal>
           <View style={{ alignItems: 'center', marginBottom: 10 }}><IconBubbleMobile icon="HealthDataSecurity" tone="indigo" size={34} /></View>
@@ -58,12 +60,11 @@ export default function PolicyUpdateGate({ userId, role }) {
           <Text style={st.foot}>Your acceptance is recorded with the date and policy version ({POLICY_VERSION}).</Text>
         </View>
       </View>
-    </Modal>
   );
 }
 
 const st = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(15,23,42,0.6)', alignItems: 'center', justifyContent: 'center', padding: 20 },
+  backdrop: { ...StyleSheet.absoluteFillObject, zIndex: 1000, elevation: 1000, backgroundColor: 'rgba(15,23,42,0.6)', alignItems: 'center', justifyContent: 'center', padding: 20 },
   card: { backgroundColor: '#fff', borderRadius: 18, padding: 22, width: '100%', maxWidth: 440 },
   title: { fontSize: 20, fontWeight: '800', color: '#0f172a', textAlign: 'center', marginBottom: 8 },
   body: { fontSize: 15, color: '#334155', lineHeight: 22, marginBottom: 8 },
