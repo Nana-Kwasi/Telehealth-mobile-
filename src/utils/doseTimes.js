@@ -1,0 +1,39 @@
+/**
+ * The times of day shown beside a medicine.
+ *
+ * What the prescriber wrote wins: "once a day, nocte" is Night, never the
+ * usual Morning. When the wording cannot be read safely the times are left
+ * out, so the written instruction is the only thing the patient sees.
+ */
+const USUAL = {
+  'Once per Day': ['Morning'],
+  'BID (2x/day)': ['Morning', 'Evening'],
+  'TID (3x/day)': ['Morning', 'Afternoon', 'Night'],
+  'Q4H (every 4h)': ['6:00', '10:00', '14:00', '18:00', '22:00', '02:00'],
+  'Q6H (every 6h)': ['6:00', '12:00', '18:00', '00:00'],
+  'Q8H (every 8h)': ['8:00', '16:00', '00:00'],
+  'Q12H (every 12h)': ['8:00', '20:00'],
+};
+
+const TIMES = [
+  ['Morning', /\b(mane|qam|mornings?|breakfast)\b/],
+  ['Afternoon', /\b(afternoons?|midday|noon|lunch(time)?)\b/],
+  ['Evening', /\b(evenings?|supper|dinner)\b/],
+  ['Night', /\b(nocte|noct|qhs|hs|nightly|bed ?time|before bed|nights?(?! sweats?))\b/],
+];
+
+const COUNT = { 'Once per Day': 1, 'Q24H (every 24h)': 1, 'BID (2x/day)': 2, 'TID (3x/day)': 3 };
+
+export function doseTimes(med) {
+  const usual = USUAL[med?.frequency] || [];
+  const count = COUNT[med?.frequency];
+  if (!count) return usual;
+  const text = [med.dosage, med.specialInstructions].filter(Boolean).join(' ').toLowerCase();
+  const named = TIMES.filter(([, words]) => words.test(text)).map(([label]) => label);
+  if (!named.length) return usual;
+  if (named.length !== count || /\b(not|never|avoid|except|or)\b/.test(text)) return [];
+  return named;
+}
+
+/** Fields that decide the times; changing one works them out again. */
+export const DOSE_TIME_FIELDS = ['frequency', 'dosage', 'specialInstructions'];

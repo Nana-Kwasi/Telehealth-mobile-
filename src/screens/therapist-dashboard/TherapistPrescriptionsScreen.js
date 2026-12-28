@@ -1,4 +1,5 @@
 import { IconBubbleMobile, EmptyLineMobile } from '../../components/EmptyStateMobile';
+import { doseTimes, DOSE_TIME_FIELDS } from '../../utils/doseTimes';
 // Psychiatry prescribing — a copy of doctor-dashboard/DoctorPrescriptionsScreen.js
 // for therapists. A psychiatrist (therapist account) prescribes for clients on the
 // PSYCHIATRY care track through exactly the doctor's flow: same form, pharmacy
@@ -120,19 +121,6 @@ function getDosagePlaceholder(drugForm) {
     case 'Suppository': return 'Dose (e.g. 1 suppository)';
     case 'Capsule':     return 'Dosage (e.g. 1 capsule)';
     default:            return 'Dosage (e.g. 1 tablet)';
-  }
-}
-
-function autoSchedule(frequency) {
-  switch (frequency) {
-    case 'BID (2x/day)':  return ['Morning', 'Evening'];
-    case 'TID (3x/day)':  return ['Morning', 'Afternoon', 'Night'];
-    case 'Q4H (every 4h)': return ['6:00', '10:00', '14:00', '18:00', '22:00', '02:00'];
-    case 'Q6H (every 6h)': return ['6:00', '12:00', '18:00', '00:00'];
-    case 'Q8H (every 8h)': return ['8:00', '16:00', '00:00'];
-    case 'Q12H (every 12h)': return ['8:00', '20:00'];
-    case 'Once per Day': return ['Morning'];
-    default: return [];
   }
 }
 
@@ -407,10 +395,7 @@ export default function TherapistPrescriptionsScreen() {
   const updateMed = (i, field, val) => setForm(p => {
     const meds = [...p.medications];
     meds[i] = { ...meds[i], [field]: val };
-    // Auto-schedule when frequency changes
-    if (field === 'frequency' && !meds[i].schedule?.length) {
-      meds[i].schedule = autoSchedule(val);
-    }
+    if (DOSE_TIME_FIELDS.includes(field)) meds[i].schedule = doseTimes(meds[i]);
     const updated = { ...p, medications: meds };
     runSafetyChecks(updated.medications);
     return updated;
@@ -1149,7 +1134,7 @@ export default function TherapistPrescriptionsScreen() {
                   ...prev,
                   medications: [
                     ...prev.medications.filter((m) => m.name && m.name.trim()),
-                    ...orders.map((o) => ({ ...EMPTY_MED, ...o, schedule: o.frequency ? autoSchedule(o.frequency) : [] })),
+                    ...orders.map((o) => ({ ...EMPTY_MED, ...o, schedule: doseTimes(o) })),
                   ],
                   instructions: prev.instructions || patientText || '',
                 }))}

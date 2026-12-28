@@ -74,9 +74,9 @@ export function IonBubble({ name, tone = 'indigo', size = 36 }) {
 export function EmptyLineMobile({ icon = 'Health', tone = 'indigo', style, children }) {
   const flat = StyleSheet.flatten(style) || {};
   return (
-    <View style={[st.line, flat.textAlign === 'center' && { justifyContent: 'center' }, flat.marginTop != null && { marginTop: flat.marginTop }]}>
+    <View style={[st.line, flat.textAlign === 'center' && { justifyContent: 'center' }, flat.marginTop != null && { marginTop: flat.marginTop }, flat.padding != null && { padding: flat.padding }]}>
       <IconBubbleMobile icon={icon} tone={tone} size={16} />
-      <Text style={[style, { marginTop: 0, flexShrink: 1, textAlign: 'left' }]}>{children}</Text>
+      <Text style={[style, flat.padding != null && { padding: 0 }, { marginTop: 0, flexShrink: 1, textAlign: 'left' }]}>{children}</Text>
     </View>
   );
 }
