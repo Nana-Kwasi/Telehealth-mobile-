@@ -68,7 +68,12 @@ export default function TransferPatientScreen({ route, navigation }) {
   }, [suggestions]);
 
   const draft = async () => {
-    if (!form.reason) { setErrors((e) => ({ ...e, reason: 'Choose the reason first — the summary is written for it.' })); return; }
+    if (!form.reason) {
+      const message = 'Choose the reason first — the summary is written for it.';
+      setErrors((e) => ({ ...e, reason: message }));
+      setAi((a) => ({ ...a, message }));   // the reason field may be off screen
+      return;
+    }
     setAi((a) => ({ ...a, busy: true, message: '' }));
     try {
       const r = await draftTransferSummary({
@@ -226,7 +231,7 @@ export default function TransferPatientScreen({ route, navigation }) {
         {serverError ? <Text style={[s.err, s.errBox]}>{serverError}</Text> : null}
 
         <TouchableOpacity style={[s.submit, { backgroundColor: accent }, sending && { opacity: 0.6 }]} onPress={submit} disabled={sending}>
-          <Text style={s.submitText}>{sending ? 'Sending…' : 'Send for patient consent'}</Text>
+          <Text style={s.submitText}>{sending ? 'Sending…' : isDoctor ? 'Send for patient consent' : 'Send for client consent'}</Text>
         </TouchableOpacity>
       </ScrollView>
     </KeyboardAvoidingView>
