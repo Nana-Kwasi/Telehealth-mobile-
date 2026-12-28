@@ -185,8 +185,8 @@ export default function DoctorDiagnosticScreen({ navigation, route }) {
       if (!anchor) {
         setBranches(withDist);
         setSearchPhase({
-          message: 'Patient GPS not on file',
-          sub: 'Allow location access or save patient address/coordinates in profile for nearest-first results. Showing all active centers.',
+          message: 'We do not have this patient\'s location',
+          sub: 'Showing all centres. Allow location to see the nearest ones first.',
         });
         setSearchRingKm(Infinity);
         return;
@@ -195,7 +195,7 @@ export default function DoctorDiagnosticScreen({ navigation, route }) {
       const withCoords = withDist.filter((b) => b.distanceKm != null);
       setSearchPhase({
         message: 'Searching centers near the patient…',
-        sub: labelHint ? `Anchor: ${labelHint}` : null,
+        sub: labelHint ? `Near: ${labelHint}` : null,
       });
       await new Promise((r) => setTimeout(r, 350));
 
@@ -206,7 +206,7 @@ export default function DoctorDiagnosticScreen({ navigation, route }) {
           message: tier <= 400
             ? `Searching near patient (within ${tierLabel})…`
             : `Expanding search (${tierLabel})…`,
-          sub: 'Sorted by driving distance from patient',
+          sub: 'Sorted by distance from the patient',
         });
         await new Promise((r) => setTimeout(r, 400));
         const inTier = withCoords.filter((b) => b.distanceKm <= tier);
@@ -560,7 +560,7 @@ export default function DoctorDiagnosticScreen({ navigation, route }) {
                 )}
                 {farBranches.length > 0 && (
                   <>
-                    <Text style={[styles.sectionLabel, { marginTop: 12 }]}>FURTHER / NO COORDINATES</Text>
+                    <Text style={[styles.sectionLabel, { marginTop: 12 }]}>OTHER CENTRES</Text>
                     {farBranches.map(b => renderBranchItem(b))}
                   </>
                 )}
@@ -604,10 +604,10 @@ export default function DoctorDiagnosticScreen({ navigation, route }) {
                 <View style={styles.summaryRow}><Text style={styles.summaryLabel}>Address</Text><Text style={styles.summaryValue}>{selectedBranch.address}</Text></View>
               )}
             </View>
-            <Text style={styles.fieldLabel}>Instructions for Technician (optional)</Text>
+            <Text style={styles.fieldLabel}>{orderType === 'scan' ? 'Which part of the body, and why' : 'Clinical notes (optional)'}</Text>
             <TextInput
               style={styles.notesInput}
-              placeholder="Any special instructions, urgency notes, clinical context…"
+              placeholder={orderType === 'scan' ? 'For example: left knee, two views. Fall yesterday, check for a fracture.' : 'Anything the lab should know…'}
               value={notes}
               onChangeText={setNotes}
               multiline

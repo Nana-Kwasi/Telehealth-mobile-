@@ -1,3 +1,4 @@
+import { visitDate } from './visitDate';
 import { api } from '../services/apiClient';
 
 export async function enrichPatientNames(patMap) {
@@ -38,14 +39,14 @@ export async function buildEnrichedPatientMap(apptDocs) {
         id: data.clientId,
         name: data.clientName || '',
         email: data.clientEmail || '',
-        lastVisit: data.date || '',
+        lastVisit: visitDate(data),
         visitCount: 1,
         completedCount: data.status === 'completed' ? 1 : 0,
       });
     } else {
       prev.visitCount += 1;
       if (data.status === 'completed') prev.completedCount += 1;
-      if ((data.date || '') > prev.lastVisit) prev.lastVisit = data.date;
+      if (visitDate(data) > prev.lastVisit) prev.lastVisit = visitDate(data);
       if (!prev.name && data.clientName) prev.name = data.clientName;
     }
   });

@@ -250,7 +250,7 @@ function ResultSheet({ type, order, catalogItem, accent, onClose, onDone }) {
       {anyCritical ? <View style={s.crit}><Text style={s.critText}>🚨 Critical {type === 'lab' ? 'value' : 'finding'} — the doctor gets an urgent alert.</Text></View> : null}
       <Btn label={file ? `📎 ${file.name}` : '📎 Attach report (PDF or photo)'} onPress={pick} accent={accent} />
       <Text style={s.label}>Internal note (not for the patient)</Text>
-      <TextInput style={s.input} value={techNote} onChangeText={setTechNote} placeholder="Analyser, QC lot, repeat run…" placeholderTextColor="#94a3b8" />
+      <TextInput style={s.input} value={techNote} onChangeText={setTechNote} placeholder={type === 'lab' ? 'Analyser, QC lot, repeat run…' : 'Machine used, repeat views, image quality…'} placeholderTextColor="#94a3b8" />
     </Sheet>
   );
 }

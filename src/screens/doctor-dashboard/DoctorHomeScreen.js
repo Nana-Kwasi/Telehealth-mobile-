@@ -1,3 +1,4 @@
+import { visitDate } from '../../utils/visitDate';
 import { IconBubbleMobile } from '../../components/EmptyStateMobile';
 import React, { useState, useEffect, useMemo } from 'react';
 import {
@@ -207,8 +208,8 @@ export default function DoctorHomeScreen({ navigation }) {
       appts.forEach(a => {
         if (!a.clientId) return;
         const prev = patMap.get(a.clientId);
-        if (!prev || (a.date || '') > (prev.lastDate || '')) {
-          patMap.set(a.clientId, { id: a.clientId, name: a.clientName || 'Patient', lastDate: a.date || '' });
+        if (!prev || visitDate(a) > (prev.lastDate || '')) {
+          patMap.set(a.clientId, { id: a.clientId, name: a.clientName || 'Patient', lastDate: visitDate(a) });
         }
       });
 

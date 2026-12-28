@@ -1,3 +1,5 @@
+import useChatPreviews, { byLatestChat, previewLine } from '../../hooks/useChatPreviews';
+import { visitDate } from '../../utils/visitDate';
 import { FollowUpBar, useFollowUp } from '../../components/FollowUpTimeMobile';
 import { IconBubbleMobile } from '../../components/EmptyStateMobile';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
@@ -128,6 +130,7 @@ export default function DoctorMessagesScreen({ route }) {
   const presenceUnsubRef = useRef(null);
 
   const [currentUserId, setCurrentUserId] = useState(null);
+  const { previews, refresh: refreshPreviews } = useChatPreviews(currentUserId);
 
   useEffect(() => {
     getStoredUserId().then(uid => {
@@ -152,7 +155,7 @@ export default function DoctorMessagesScreen({ route }) {
   }, [patients, route?.params?.patientId]);
 
   useEffect(() => {
-    if (!activePatient) { setMessages([]); setGrouped([]); return; }
+    if (!activePatient) { setMessages([]); setGrouped([]); refreshPreviews(); return; }
     subscribeMessages(activePatient.id);
     subscribePresence(activePatient.id);
   }, [activePatient]);
@@ -178,8 +181,8 @@ export default function DoctorMessagesScreen({ route }) {
       appts.forEach(a => {
         if (!a.clientId) return;
         const existing = patMap.get(a.clientId);
-        if (!existing || (a.date || '') > (existing.lastVisit || '')) {
-          patMap.set(a.clientId, { id: a.clientId, name: a.clientName || '', lastVisit: a.date || '' });
+        if (!existing || visitDate(a) > (existing.lastVisit || '')) {
+          patMap.set(a.clientId, { id: a.clientId, name: a.clientName || '', lastVisit: visitDate(a) });
         }
       });
       const enriched = await enrichPatientNames(patMap);
@@ -369,7 +372,7 @@ export default function DoctorMessagesScreen({ route }) {
     );
   }, [currentUserId, activePatient]);
 
-  const filteredPatients = patients.filter(p =>
+  const filteredPatients = byLatestChat(patients, previews).filter(p =>
     !search.trim() || (p.name || '').toLowerCase().includes(search.toLowerCase())
   );
 
@@ -539,10 +542,15 @@ export default function DoctorMessagesScreen({ route }) {
               </View>
               <View style={styles.patientInfo}>
                 <Text style={styles.patientName}>{item.name}</Text>
-                <Text style={styles.patientMeta}>
-                  {item.lastVisit ? `Last visit · ${item.lastVisit}` : 'Patient'}
+                <Text style={[styles.patientMeta, previews[item.id]?.unread > 0 && { color: '#0f172a', fontWeight: '700' }]} numberOfLines={1}>
+                  {previews[item.id] ? previewLine(previews[item.id], currentUserId) : item.lastVisit ? `Last visit · ${item.lastVisit}` : 'Tap to start a conversation'}
                 </Text>
               </View>
+              {previews[item.id]?.unread > 0 ? (
+                <View accessibilityLabel={`${previews[item.id].unread} unread`} style={{ minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, marginRight: 6, backgroundColor: DoctorColors.primary, alignItems: 'center', justifyContent: 'center' }}>
+                  <Text style={{ color: '#fff', fontSize: 12, fontWeight: '700' }}>{previews[item.id].unread}</Text>
+                </View>
+              ) : null}
               <Ionicons name="chevron-forward" size={16} color="#94a3b8" />
             </TouchableOpacity>
           )}

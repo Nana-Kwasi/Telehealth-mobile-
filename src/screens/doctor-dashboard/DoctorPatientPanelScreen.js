@@ -1,3 +1,4 @@
+import { visitDate } from '../../utils/visitDate';
 import { IconBubbleMobile } from '../../components/EmptyStateMobile';
 import React, { useState, useEffect } from 'react';
 import {
@@ -84,11 +85,11 @@ export default function DoctorPatientPanelScreen({ navigation }) {
         if (!a.clientId) return;
         const prev = patMap.get(a.clientId);
         if (!prev) {
-          patMap.set(a.clientId, { id: a.clientId, name: a.clientName || '', email: a.clientEmail || '', lastVisit: a.date || '', visitCount: 1, completedCount: a.status === 'completed' ? 1 : 0, status: 'active' });
+          patMap.set(a.clientId, { id: a.clientId, name: a.clientName || '', email: a.clientEmail || '', lastVisit: visitDate(a), visitCount: 1, completedCount: a.status === 'completed' ? 1 : 0, status: 'active' });
         } else {
           prev.visitCount += 1;
           if (a.status === 'completed') prev.completedCount += 1;
-          if ((a.date || '') > prev.lastVisit) prev.lastVisit = a.date;
+          if (visitDate(a) > prev.lastVisit) prev.lastVisit = visitDate(a);
           if (!prev.name && a.clientName) prev.name = a.clientName;
         }
       });
