@@ -9,7 +9,7 @@ import {
   RefreshControl,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { getStoredUserId } from '../../services/apiClient';
+import { api, getStoredUserId } from '../../services/apiClient';
 import { fetchClientAppointments } from '../../services/doctorDataService';
 import { MedicalColors } from '../../constants/colors';
 import BillingAssistantCard from '../../components/BillingAssistantCard';
@@ -17,6 +17,7 @@ import PaymentsAndRefunds from '../../components/PaymentsAndRefunds';
 
 const MedicalBillingScreen = () => {
   const [completedAppts, setCompletedAppts] = useState([]);
+  const [invoices, setInvoices] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -26,6 +27,7 @@ const MedicalBillingScreen = () => {
 
   const loadData = async () => {
     setIsLoading(true);
+    api('/api/v1/billing/assist/invoices').then((r) => setInvoices(Array.isArray(r) ? r : [])).catch(() => {});
     try {
       const uid = await getStoredUserId();
       if (uid) {
@@ -45,7 +47,8 @@ const MedicalBillingScreen = () => {
     setRefreshing(false);
   };
 
-  const totalBilled = completedAppts.reduce((sum, a) => sum + (Number(a.consultationFee) || 0), 0);
+  // What was really paid, from the invoices, not only for visits already completed.
+  const totalBilled = invoices.reduce((sum, i) => sum + (i.status === 'paid' ? Number(i.amount_cents || 0) / 100 : 0), 0);
 
   if (isLoading) {
     return (
@@ -90,12 +93,12 @@ const MedicalBillingScreen = () => {
 
       {/* Invoice List */}
       <View style={styles.card}>
-        <Text style={styles.cardTitle}>Invoice History</Text>
+        <Text style={styles.cardTitle}>Completed visits</Text>
         {completedAppts.length === 0 ? (
           <View style={styles.emptyState}>
             <View style={{ marginBottom: 8 }}><IconBubbleMobile icon="Coins" tone="amber" size={40} /></View>
-            <Text style={styles.emptyTitle}>No invoices yet</Text>
-            <Text style={styles.emptySub}>Billing records appear after completed consultations.</Text>
+            <Text style={styles.emptyTitle}>No completed visits yet</Text>
+            <Text style={styles.emptySub}>Your visits appear here once they are completed. Invoices are listed above.</Text>
           </View>
         ) : (
           completedAppts.map((a, i) => (

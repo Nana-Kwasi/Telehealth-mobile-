@@ -14,7 +14,7 @@ import {
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { api, getStoredUserId, getStoredEmail } from '../services/apiClient';
-import { payForBooking } from '../services/paystack';
+import { payForBooking, filePayment } from '../services/paystack';
 import { upcomingDays, SESSION_TIMES, busyTimes, bookFirstTherapySession } from '../services/therapyBooking';
 import { Colors } from '../constants/colors';
 import { COUPLE_STORAGE_KEYS } from '../constants/coupleTherapyConfig';
@@ -143,6 +143,7 @@ const PaymentScreen = ({ navigation, route }) => {
           metadata: { coupleId, plan },
         });
         if (!paid.ok) { Alert.alert('Payment', paid.reason || 'The payment did not go through.'); return; }
+        filePayment(paid.reference, 'Couples therapy');
         await markCouplePaymentComplete(coupleId, plan, paid.reference);
         navigation.replace('MatchTherapist', { coupleId, therapyType: 'couples' });
       } catch (e) {

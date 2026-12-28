@@ -204,3 +204,13 @@ export async function payForBooking({ email, amount, purpose, metadata }) {
 }
 
 export default payForBooking;
+
+/**
+ * File a completed payment on the payer's billing: this is what makes the invoice and the
+ * receipt email. The server checks it with Paystack again and keeps one per reference, so
+ * calling it twice is harmless.
+ */
+export function filePayment(reference, description) {
+  if (!reference) return Promise.resolve();
+  return api('/api/v1/payments/record', { method: 'POST', body: { reference, description } }).catch(() => {});
+}

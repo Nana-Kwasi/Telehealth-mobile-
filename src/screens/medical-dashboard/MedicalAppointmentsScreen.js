@@ -18,7 +18,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { api, getStoredUserId, getStoredEmail } from '../../services/apiClient';
-import { payForBooking } from '../../services/paystack';
+import { payForBooking, filePayment } from '../../services/paystack';
 import { listenToAppointments } from '../../services/doctorDataService';
 import { MedicalColors } from '../../constants/colors';
 import { getCallWindow } from '../../utils/callWindow';
@@ -310,6 +310,7 @@ const MedicalAppointmentsScreen = ({ navigation, route }) => {
         return;
       }
 
+      filePayment(paid.reference, `Consultation with Dr. ${sForm.doctorName || ''}`.trim());
       await api('/api/v1/medical/appointments', {
         method: 'POST',
         body: {
