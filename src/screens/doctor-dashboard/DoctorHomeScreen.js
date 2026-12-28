@@ -204,7 +204,9 @@ export default function DoctorHomeScreen({ navigation }) {
       const weekEndStr = weekEnd.toISOString().split('T')[0];
       const weekAppts = appts.filter(a => a.date >= TODAY && a.date <= weekEndStr && a.status !== 'cancelled');
 
-      const revenue = completed.reduce((s, a) => s + (Number(a.consultationFee) || 0), 0);
+      // Same figure as Earnings and Analytics: paid bookings, less commission and refunds.
+      const money = await api('/api/v1/finance/earnings/summary').catch(() => null);
+      const revenue = Number(money?.lifetimeNet || 0);
 
       const patMap = new Map();
       appts.forEach(a => {
@@ -503,7 +505,7 @@ export default function DoctorHomeScreen({ navigation }) {
           { label: 'Today',       value: stats.todayAppts,                      icon: 'calendar',         color: '#166534' },
           { label: 'Pending',     value: stats.pending,                         icon: 'time',             color: '#92400e' },
           { label: 'Completed',   value: stats.completed,                       icon: 'checkmark-circle', color: '#4c1d95' },
-          { label: 'Revenue',     value: `₵${stats.revenue.toLocaleString()}`,  icon: 'trending-up',      color: '#0f766e' },
+          { label: 'Earned',      value: `₵${stats.revenue.toLocaleString()}`,  icon: 'trending-up',      color: '#0f766e' },
           { label: 'This Week',   value: stats.weekAppts,                       icon: 'pulse',            color: '#075985' },
         ].map((s, i) => (
           <View key={i} style={styles.statCard}>
@@ -573,6 +575,7 @@ export default function DoctorHomeScreen({ navigation }) {
         )}
       </View>
 
+      <View style={styles.cardInset}>
       {/* Counted server-side; the model only writes the sentence over those
           figures, so the card is right even when the model is not there. */}
       <DailyBriefCard
@@ -585,16 +588,19 @@ export default function DoctorHomeScreen({ navigation }) {
           new_results: 'DoctorDiagnosticResults',
         }[key])}
       />
+      </View>
 
       {/* Transcribed sessions whose notes are not saved yet. */}
       <View style={{ paddingHorizontal: 16 }}><SessionsToReviewMobile accent={DoctorColors.primary} /></View>
 
+      <View style={styles.cardInset}>
       {/* The companion to the brief's unread count: which of them need you
           first. Sorted on request, because it costs a model call per message. */}
       <InboxTriageCard
         accent={DoctorColors.primary}
         onOpen={() => navigation.navigate('DoctorMessages')}
       />
+      </View>
 
       {/* Recent Patients */}
       <View style={styles.section}>
@@ -782,7 +788,7 @@ export default function DoctorHomeScreen({ navigation }) {
       <View style={styles.locationCardSlot}>
         <LocationSummaryCardMobile profile={profile} onEdit={() => navigation.navigate('DoctorSettings')} />
         {/* Weather at the doctor's saved location — every role's home has it now. */}
-        <View style={{ marginTop: 10 }}><WeatherCardMobile profile={profile} embedded /></View>
+        <View style={{ marginTop: 10, marginHorizontal: 16 }}><WeatherCardMobile profile={profile} embedded /></View>
       </View>
 
       {/* Shared FAQ (backend /api/v1/faq) — same answers as the website. */}
@@ -1048,6 +1054,8 @@ const styles = StyleSheet.create({
   greeting: { fontSize: 13, color: 'rgba(255,255,255,0.65)', marginBottom: 3 },
   doctorName: { fontSize: 22, fontWeight: '800', color: '#fff', marginBottom: 2 },
   specialty: { fontSize: 12, color: 'rgba(255,255,255,0.7)' },
+  // Cards that carry a small margin of their own line up with the 16 px page edge.
+  cardInset: { marginHorizontal: 12 },
   locationCardSlot: {
     marginTop: 12,
     marginBottom: 16,

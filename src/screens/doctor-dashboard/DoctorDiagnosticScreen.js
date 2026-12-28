@@ -186,7 +186,7 @@ export default function DoctorDiagnosticScreen({ navigation, route }) {
         setBranches(withDist);
         setSearchPhase({
           message: 'We do not have this patient\'s location',
-          sub: 'Showing all centres. Allow location to see the nearest ones first.',
+          sub: 'Showing all centres. The nearest show first once the patient saves their location.',
         });
         setSearchRingKm(Infinity);
         return;

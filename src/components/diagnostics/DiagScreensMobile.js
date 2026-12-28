@@ -331,7 +331,7 @@ export function DiagCatalogMobile({ type = 'lab', isBranch, colors: C }) {
         <TextInput style={st.search} value={q} onChangeText={setQ} placeholder={`Search ${type === 'lab' ? 'tests' : 'scans'}`} placeholderTextColor="#94a3b8" />
         {!isBranch ? <TouchableOpacity onPress={() => setEdit({ name: '', price: '', tatHours: '', preparation: '' })}><Ionicons name="add-circle" size={26} color={C.primary} /></TouchableOpacity> : null}
       </View>
-      <Text style={[st.meta, { paddingHorizontal: 16, marginBottom: 6 }]}>{isBranch ? 'Set by head office. Reference ranges here drive result flags.' : 'Tap to edit price and turnaround. Reference ranges: edit on the web dashboard.'}</Text>
+      <Text style={[st.meta, { paddingHorizontal: 16, marginBottom: 6 }]}>{isBranch ? `Set by head office.${type === 'lab' ? ' Reference ranges here drive result flags.' : ''}` : `Tap to edit price and turnaround.${type === 'lab' ? ' Reference ranges: edit on the web dashboard.' : ''}`}</Text>
       {loading ? <ActivityIndicator color={C.primary} style={{ margin: 32 }} /> : (
         <FlatList automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} data={shown} keyExtractor={i => i.id} contentContainerStyle={{ padding: 12, paddingTop: 0, gap: 8, flexGrow: 1 }}
           ListEmptyComponent={<><View style={{ alignItems: 'center', marginBottom: 8 }}><IconBubbleMobile icon="Health" tone="indigo" size={30} /></View><Text style={[st.empty, { padding: 40 }]}>{isBranch ? 'Head office has not published a catalog yet.' : 'No items yet. Tap + to add, or use Quick add on the web.'}</Text></>}
@@ -339,7 +339,7 @@ export function DiagCatalogMobile({ type = 'lab', isBranch, colors: C }) {
             <TouchableOpacity activeOpacity={isBranch ? 1 : 0.7} style={[st.card, !i.active && { opacity: 0.55 }]}
               onPress={isBranch ? undefined : () => setEdit({ id: i.id, name: i.name, price: i.price != null ? String(i.price) : '', tatHours: i.tatHours != null ? String(i.tatHours) : '', preparation: i.preparation || '' })}>
               <View style={st.cardTop}><Text style={st.patient} numberOfLines={1}>{i.name}</Text><Text style={[st.test, { fontSize: 14 }]}>{i.price != null ? money(i.price) : '—'}</Text></View>
-              <Text style={st.meta}>{[i.code, i.tatHours ? `${i.tatHours}h turnaround` : null, i.specimenType, `${(parseParams(i.parametersJson) || []).length || 'default'} ranges`, i.active ? null : 'inactive'].filter(Boolean).join(' · ')}</Text>
+              <Text style={st.meta}>{[i.code, i.tatHours ? `${i.tatHours}h turnaround` : null, i.specimenType, type === 'lab' && `${(parseParams(i.parametersJson) || []).length || 'default'} ranges`, i.active ? null : 'inactive'].filter(Boolean).join(' · ')}</Text>
               {i.preparation ? <Text style={[st.meta, { marginTop: 4 }]} numberOfLines={2}>Prep: {i.preparation}</Text> : null}
             </TouchableOpacity>
           )} />
