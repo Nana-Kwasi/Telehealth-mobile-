@@ -48,7 +48,8 @@ const MedicalBillingScreen = () => {
   };
 
   // What was really paid, from the invoices, not only for visits already completed.
-  const totalBilled = invoices.reduce((sum, i) => sum + (i.status === 'paid' ? Number(i.amount_cents || 0) / 100 : 0), 0);
+  const signOf = (i) => (i.status === 'paid' ? 1 : i.status === 'refunded' ? -1 : 0);
+  const totalBilled = invoices.reduce((sum, i) => sum + signOf(i) * (Number(i.amount_cents || 0) / 100), 0);
 
   if (isLoading) {
     return (

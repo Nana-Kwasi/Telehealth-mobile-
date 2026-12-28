@@ -116,7 +116,7 @@ export default function BillingAssistantCard({ accent = '#2a3ea8' }) {
             ) : null}
             <View style={styles.row}>
               <TouchableOpacity style={styles.ghost} onPress={() => share(inv)}><Text style={styles.ghostText}>Share</Text></TouchableOpacity>
-              {!inv.claim_status ? (
+              {inv.status !== 'paid' || inv.fully_refunded ? null : !inv.claim_status ? (
                 <TouchableOpacity style={styles.ghost} onPress={() => claim(inv.id)}><Text style={styles.ghostText}>Claim</Text></TouchableOpacity>
               ) : <Text style={[styles.badge, { color: TONE[inv.claim_status] }]}>Claim {inv.claim_status}</Text>}
             </View>
