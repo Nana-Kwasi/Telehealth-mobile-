@@ -65,7 +65,7 @@ export default function TherapistVideoCallSessionScreen({ navigation, route }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: 'transparent' },
+  container: { flex: 1, backgroundColor: '#f5f5f5' },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24, backgroundColor: 'rgba(255,255,255,0.72)' },
   errorText: { fontSize: 16, color: '#0d0d0d', marginBottom: 16 },
   backBtn: { backgroundColor: TherapistColors.primary, paddingHorizontal: 20, paddingVertical: 12, borderRadius: 999 },

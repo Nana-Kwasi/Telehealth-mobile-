@@ -1,3 +1,4 @@
+import useTherapistGround from '../../hooks/useTherapistGround';
 import { EmptyLineMobile } from '../../components/EmptyStateMobile';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
@@ -26,6 +27,9 @@ const TEMPLATES = [
 const DAYS = ['1', '2', '3', '5', '7', '14', '30'];
 
 export default function ClinicianFollowUpsScreen({ role = 'THERAPIST' }) {
+  const ground = useTherapistGround();
+  const who = role === 'THERAPIST' ? 'client' : 'patient';
+  const Who = role === 'THERAPIST' ? 'Client' : 'Patient';
   const [people, setPeople]   = useState([]);
   const [restricted, setRestricted] = useState(0);
   const [sent, setSent]       = useState([]);
@@ -83,7 +87,7 @@ export default function ClinicianFollowUpsScreen({ role = 'THERAPIST' }) {
   }, [sent, filter]);
 
   const schedule = async () => {
-    if (!subject) { Alert.alert('Choose a patient', 'Pick who this is for first.'); return; }
+    if (!subject) { Alert.alert(`Choose a ${who}`, 'Pick who this is for first.'); return; }
     if (!prompt.trim()) { Alert.alert('Write a question', 'They see this exactly as written.'); return; }
     setBusy(true);
     try {
@@ -111,7 +115,7 @@ export default function ClinicianFollowUpsScreen({ role = 'THERAPIST' }) {
   }
 
   return (
-    <View style={styles.flex}>
+    <View style={[styles.flex, ground]}>
       <ScrollView showsVerticalScrollIndicator={false}
       // The keyboard covered whatever was being typed into: this screen had
       // no keyboard handling at all. iOS insets the scroll view; Android
@@ -126,7 +130,7 @@ export default function ClinicianFollowUpsScreen({ role = 'THERAPIST' }) {
       >
         <Text style={styles.h1}>Follow-up check-ins</Text>
         <Text style={styles.lead}>
-          Ask a patient something between appointments and see how their answers change.
+          Ask a {who} something between appointments and see how their answers change.
         </Text>
 
         {/* What a clinician opens this for: did anyone answer, is anyone overdue. */}
@@ -157,7 +161,7 @@ export default function ClinicianFollowUpsScreen({ role = 'THERAPIST' }) {
           {visible.length === 0 ? (
             <Text style={styles.empty}>
               {sent.length === 0
-                ? 'You have not sent any check-ins yet. Tap the button below to ask a patient something between appointments.'
+                ? `You have not sent any check-ins yet. Tap the button below to ask a ${who} something between appointments.`
                 : 'Nothing in this group.'}
             </Text>
           ) : visible.map((f) => {
@@ -170,7 +174,7 @@ export default function ClinicianFollowUpsScreen({ role = 'THERAPIST' }) {
                 >
                   <View style={styles.itemMain}>
                     <Text style={styles.itemName}>
-                      {f.patient_name || f.patient_email || 'Patient'}
+                      {f.patient_name || f.patient_email || Who}
                     </Text>
                     <Text style={styles.itemPrompt} numberOfLines={1}>{f.prompt}</Text>
                   </View>
@@ -204,7 +208,7 @@ export default function ClinicianFollowUpsScreen({ role = 'THERAPIST' }) {
                     <TouchableOpacity
                       style={styles.repeat}
                       onPress={() => {
-                        setSubject({ id: f.patient_id, name: f.patient_name || 'Patient' });
+                        setSubject({ id: f.patient_id, name: f.patient_name || Who });
                         setPrompt(f.prompt);
                         setSeries(f.series_key || '');
                         setComposing(true);

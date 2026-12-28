@@ -1,3 +1,4 @@
+import useTherapistGround from '../../hooks/useTherapistGround';
 import { IconBubbleMobile } from '../../components/EmptyStateMobile';
 import React, { useState, useEffect, useCallback } from 'react';
 import {
@@ -17,6 +18,7 @@ import { api } from '../../services/apiClient';
  * sharp comment should not be guessing who wrote it.
  */
 export default function FeedbackResultsScreen() {
+  const ground = useTherapistGround();
   const [rows, setRows]       = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -43,7 +45,7 @@ export default function FeedbackResultsScreen() {
 
   return (
     <ScrollView showsVerticalScrollIndicator={false}
-      style={styles.flex}
+      style={[styles.flex, ground]}
       contentContainerStyle={styles.content}
       refreshControl={
         <RefreshControl refreshing={refreshing}

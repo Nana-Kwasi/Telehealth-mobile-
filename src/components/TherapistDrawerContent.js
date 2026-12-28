@@ -22,7 +22,8 @@ import { resolveFileUrl, avatarOf } from '../utils/mediaUrl';
 const drawerItems = [
   { screen: 'TherapistHome',      icon: 'home-outline',            label: 'Dashboard' },
   { screen: 'TherapistClients',   icon: 'people-outline',          label: 'My Clients' },
-  { screen: 'TherapistMessages',  icon: 'people-outline',          label: 'Staff' },
+  { screen: 'TherapistCoupleCases', icon: 'heart-outline',         label: 'Couple Cases' },
+  { screen: 'TherapistMessages',  icon: 'chatbubbles-outline',     label: 'Messages' },
   { screen: 'TherapistVideo',     icon: 'videocam-outline',        label: 'Video Call' },
   { screen: 'TherapistAppointments', icon: 'checkmark-circle-outline', label: 'Appointments' },
   { screen: 'TherapistSchedule',  icon: 'calendar-outline',        label: 'Calendar' },
@@ -234,9 +235,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   userNameRow: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    gap: 8,
+    gap: 1,
   },
   userName: {
     fontSize: 16,

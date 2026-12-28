@@ -973,9 +973,7 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 16,
     color: Colors.text,
-    backgroundColor: '#ffffff',
-    borderWidth: 1,
-    borderColor: 'rgba(16,16,16,0.16)',
+    backgroundColor: 'transparent',
   },
   searchButton: {
     backgroundColor: Colors.primary,

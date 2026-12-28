@@ -10,6 +10,7 @@ import {
   Linking,
 } from 'react-native';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { useIsFocused } from '@react-navigation/native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Colors } from '../constants/colors';
 import TherapyTypeModal from '../components/TherapyTypeModal';
@@ -73,6 +74,8 @@ async function startFreshFlow(serviceType, therapyType) {
 }
 
 const IntentScreen = ({ navigation }) => {
+  // White clock and battery only here; this screen stays mounted under the others.
+  const focused = useIsFocused();
   // Psychology & Counseling asks WHICH kind of therapy before the sign-up
   // form, then hands off to the flow that already handles it.
   const [showTypeModal, setShowTypeModal] = useState(false);
@@ -155,7 +158,7 @@ const IntentScreen = ({ navigation }) => {
       style={styles.bg}
       resizeMode="cover"
     >
-      <StatusBar barStyle="light-content" />
+      {focused ? <StatusBar barStyle="light-content" /> : null}
       {/* Scrolls only when the screen is too short for everything (small phones,
           large text); otherwise it lays out exactly as before. */}
       <ScrollView style={styles.overlayScroll} contentContainerStyle={styles.overlay} showsVerticalScrollIndicator={false} bounces={false}>

@@ -1696,7 +1696,7 @@ export default function TherapistPrescriptionsScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: DoctorColors.background },
+  container: { flex: 1, backgroundColor: '#f5f5f5' },
   centered: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   toolbar: { flexDirection: 'row', padding: 12, gap: 10, alignItems: 'center' },
   pageTitle: { fontSize: 22, fontWeight: '800', color: '#0f172a' },

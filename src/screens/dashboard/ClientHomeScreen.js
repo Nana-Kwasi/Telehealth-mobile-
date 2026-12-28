@@ -973,6 +973,7 @@ const ClientHomeScreen = ({ navigation }) => {
 
       <WeatherCardMobile strip profile={locationProfile || clientData} />
     </ScrollView>
+      <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: insets.top, backgroundColor: 'rgba(243,248,246,0.94)' }} />
 
       <Modal
         visible={!!selectedDateForModal}

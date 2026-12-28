@@ -780,9 +780,7 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 16,
     color: Colors.text,
-    backgroundColor: '#ffffff',
-    borderWidth: 1,
-    borderColor: 'rgba(16,16,16,0.16)',
+    backgroundColor: 'transparent',
   },
   // Referenced from the JSX but never defined, so this row laid its label and
   // chips out in a column. Undefined styles fail silently in RN — nothing warns.

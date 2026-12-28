@@ -20,6 +20,8 @@ import { api, getStoredUserId } from '../../services/apiClient';
  * what this sends.
  */
 export default function CarePlanComposerScreen({ role = 'DOCTOR' }) {
+  const who = role === 'THERAPIST' ? 'client' : 'patient';
+  const Who = role === 'THERAPIST' ? 'Client' : 'Patient';
   const [patients, setPatients] = useState([]);
   const [patientId, setPatientId] = useState('');
   const [instructions, setInstructions] = useState('');
@@ -46,7 +48,7 @@ export default function CarePlanComposerScreen({ role = 'DOCTOR' }) {
       // list can only offer patients the draft will accept.
       const appts = await api(`/api/v1/medical/appointments/doctor/${me}`);
       setPatients(dedupe((Array.isArray(appts) ? appts : [])
-        .map((a) => ({ id: a.patientId, name: a.patientName || 'Patient' }))));
+        .map((a) => ({ id: a.patientId, name: a.patientName || Who }))));
     } catch {
       setPatients([]);
     }
@@ -56,7 +58,7 @@ export default function CarePlanComposerScreen({ role = 'DOCTOR' }) {
 
   const draft = async () => {
     if (!instructions.trim()) {
-      Alert.alert('Nothing to organise', 'Write what the patient should do first.');
+      Alert.alert('Nothing to organise', `Write what the ${who} should do first.`);
       return;
     }
     setBusy('Organising…');
@@ -106,7 +108,7 @@ export default function CarePlanComposerScreen({ role = 'DOCTOR' }) {
   };
 
   const save = async (approve) => {
-    if (!patientId) { Alert.alert('Patient', 'Choose the patient this plan is for.'); return; }
+    if (!patientId) { Alert.alert(Who, `Choose the ${who} this plan is for.`); return; }
     setBusy(approve ? 'Approving…' : 'Saving…');
     try {
       const current = { ...(plan || {}), patientSummary: summary };
@@ -127,8 +129,8 @@ export default function CarePlanComposerScreen({ role = 'DOCTOR' }) {
       Alert.alert(
         res.status === 'active' ? 'Approved' : 'Saved',
         res.status === 'active'
-          ? 'The patient can now see their plan.'
-          : 'Saved as a draft. The patient cannot see it yet.',
+          ? `The ${who} can now see their plan.`
+          : `Saved as a draft. The ${who} cannot see it yet.`,
       );
     } catch (e) {
       Alert.alert('Not saved', e?.message || 'That could not be saved.');
@@ -164,13 +166,13 @@ export default function CarePlanComposerScreen({ role = 'DOCTOR' }) {
           <View style={zcStyles.badge}><Text style={zcStyles.badgeText}>Care plan</Text></View>
           <Text style={[zcStyles.display, styles.title]}>Write a care plan</Text>
           <Text style={[zcStyles.body, styles.lead]}>
-            Write what the patient should do and this organises it. Nothing
+            Write what the {who} should do and this organises it. Nothing
             reaches them until you approve it.
           </Text>
 
           <View style={[styles.card, glassStyle]}>
             <GlassFill />
-            <Text style={zcStyles.label}>Patient</Text>
+            <Text style={zcStyles.label}>{Who}</Text>
             <ScrollView showsVerticalScrollIndicator={false} horizontal showsHorizontalScrollIndicator={false} style={styles.chipRow}>
               {patients.map((p) => (
                 <TouchableOpacity
@@ -184,7 +186,7 @@ export default function CarePlanComposerScreen({ role = 'DOCTOR' }) {
                 </TouchableOpacity>
               ))}
               {patients.length === 0 ? (
-                <EmptyLineMobile icon="People" tone="teal" style={styles.hint}>No patients found.</EmptyLineMobile>
+                <EmptyLineMobile icon="People" tone="teal" style={styles.hint}>No {who}s found.</EmptyLineMobile>
               ) : null}
             </ScrollView>
 
@@ -265,7 +267,7 @@ export default function CarePlanComposerScreen({ role = 'DOCTOR' }) {
                 <GlassFill />
                 <View style={styles.sectionRow}>
                   <Ionicons name="eye-outline" size={15} color={ZC.ink2} />
-                  <Text style={zcStyles.eyebrow}>What the patient will read</Text>
+                  <Text style={zcStyles.eyebrow}>What the {who} will read</Text>
                 </View>
                 <TextInput
                   style={[zcStyles.input, styles.textarea]}
@@ -275,7 +277,7 @@ export default function CarePlanComposerScreen({ role = 'DOCTOR' }) {
                   textAlignVertical="top"
                 />
                 <Text style={styles.hint}>
-                  This is the only part the patient sees. Read it as they will.
+                  This is the only part the {who} sees. Read it as they will.
                 </Text>
 
                 <TouchableOpacity
@@ -309,7 +311,7 @@ export default function CarePlanComposerScreen({ role = 'DOCTOR' }) {
                   disabled={!!busy}
                 >
                   <Text style={zcStyles.btnPrimaryText}>
-                    {busy === 'Approving…' ? 'Approving…' : 'Approve and share with patient'}
+                    {busy === 'Approving…' ? 'Approving…' : `Approve and share with ${who}`}
                   </Text>
                 </TouchableOpacity>
                 <TouchableOpacity
@@ -330,7 +332,7 @@ export default function CarePlanComposerScreen({ role = 'DOCTOR' }) {
   );
 }
 
-/** One entry per person: a patient with six appointments is still one patient. */
+/** One entry per person: someone with six appointments is still one person. */
 function dedupe(list) {
   const seen = new Map();
   for (const p of list) if (p.id && !seen.has(p.id)) seen.set(p.id, p);

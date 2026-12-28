@@ -1441,9 +1441,7 @@ const styles = StyleSheet.create({
     borderColor: TherapistColors.border,
   },
   searchInput: { flex: 1, fontSize: 14, color: TherapistColors.text,
-    backgroundColor: '#ffffff',
-    borderWidth: 1,
-    borderColor: 'rgba(16,16,16,0.16)',
+    backgroundColor: 'transparent',
   },
   addBtn: {
     width: 44,

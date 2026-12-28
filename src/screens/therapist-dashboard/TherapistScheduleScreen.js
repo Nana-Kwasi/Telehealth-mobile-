@@ -447,7 +447,7 @@ export default function TherapistScheduleScreen({ profile }) {
                   {note.sessionDate ? new Date(note.sessionDate).toLocaleDateString() : '—'}
                 </Text>
                 <Text style={styles.noteMood}>
-                  {getMoodEmoji(note.moodRating)} {note.moodRating || '—'}/10 · {note.mood || '—'}
+                  {getMoodEmoji(note.moodRating)} {note.moodRating ? `${note.moodRating}/10` : 'Not scored'}{note.mood ? ` · ${note.mood}` : ''}
                 </Text>
                 {note.sessionFocus ? (
                   <Text style={styles.noteFocus} numberOfLines={2}>{note.sessionFocus}</Text>
@@ -532,7 +532,7 @@ export default function TherapistScheduleScreen({ profile }) {
               <SummaryCard label="Notes" value={String(reportData.totalNotes)} />
             )}
             {reportData.averageMoodRating !== undefined && (
-              <SummaryCard label="Avg mood" value={`${reportData.averageMoodRating}/10`} />
+              <SummaryCard label="Avg mood" value={reportData.averageMoodRating == null ? '—' : `${reportData.averageMoodRating}/10`} />
             )}
             {reportData.totalCalls !== undefined && (
               <SummaryCard label="Calls" value={String(reportData.totalCalls)} />
@@ -565,7 +565,7 @@ export default function TherapistScheduleScreen({ profile }) {
               <View style={styles.reportRowText}>
                 <Text style={styles.reportRowTitle}>{c.name}</Text>
                 <Text style={styles.reportRowMeta} numberOfLines={1}>
-                  {c.totalSessions} sessions · {c.progress}% · Last {c.lastSession}
+                  {[`${c.totalSessions} session${c.totalSessions === 1 ? '' : 's'} held`, c.progress == null ? 'No progress score yet' : `${c.progress}%`, c.lastSession && `Last ${c.lastSession}`].filter(Boolean).join(' · ')}
                 </Text>
               </View>
               <Ionicons name="chevron-forward" size={16} color="#9aa0b2" />
@@ -588,7 +588,7 @@ export default function TherapistScheduleScreen({ profile }) {
               <View style={styles.reportRowText}>
                 <Text style={styles.reportRowTitle}>{n.clientName}</Text>
                 <Text style={styles.reportRowMeta} numberOfLines={1}>
-                  {n.sessionDate} · Mood {n.moodRating}/10
+                  {n.sessionDate} · {n.moodRating == null ? 'Mood not scored' : `Mood ${n.moodRating}/10`}
                 </Text>
               </View>
               <Ionicons name="chevron-forward" size={16} color="#9aa0b2" />
@@ -626,14 +626,14 @@ export default function TherapistScheduleScreen({ profile }) {
 
   if (loading) {
     return (
-      <SafeAreaView style={styles.loadingWrap} edges={['top']}>
+      <SafeAreaView style={styles.loadingWrap} edges={[]}>
         <ActivityIndicator size="large" color={TherapistColors.primary} />
       </SafeAreaView>
     );
   }
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
+    <SafeAreaView style={styles.container} edges={[]}>
       <View style={styles.pageHeader}>
         <Text style={styles.pageTitle}>Calendar & reports</Text>
       </View>
@@ -870,6 +870,35 @@ export default function TherapistScheduleScreen({ profile }) {
         }}
         onCancel={() => setReportPicker(null)}
       />
+
+      {/* Detail sheet for a report row. */}
+      <Modal
+        visible={!!detailRow}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setDetailRow(null)}
+      >
+        <TouchableOpacity
+          style={styles.detailScrim}
+          activeOpacity={1}
+          onPress={() => setDetailRow(null)}
+        >
+          <TouchableOpacity style={styles.detailSheet} activeOpacity={1}>
+            <View style={styles.detailHead}>
+              <Text style={styles.detailTitle}>{detailRow?.title}</Text>
+              <TouchableOpacity onPress={() => setDetailRow(null)} style={styles.detailClose}>
+                <Ionicons name="close" size={18} color="#454b5c" />
+              </TouchableOpacity>
+            </View>
+            {(detailRow?.rows || []).map(([label, value]) => (
+              <View key={label} style={styles.detailLine}>
+                <Text style={styles.detailLabel}>{label}</Text>
+                <Text style={styles.detailValue}>{value}</Text>
+              </View>
+            ))}
+          </TouchableOpacity>
+        </TouchableOpacity>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -1002,34 +1031,6 @@ function SummaryCard({ label, value }) {
     <View style={styles.summaryCard}>
       <Text style={styles.summaryLabel}>{label}</Text>
       <Text style={styles.summaryValue}>{value}</Text>
-      {/* Detail sheet for a report row. */}
-      <Modal
-        visible={!!detailRow}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setDetailRow(null)}
-      >
-        <TouchableOpacity
-          style={styles.detailScrim}
-          activeOpacity={1}
-          onPress={() => setDetailRow(null)}
-        >
-          <TouchableOpacity style={styles.detailSheet} activeOpacity={1}>
-            <View style={styles.detailHead}>
-              <Text style={styles.detailTitle}>{detailRow?.title}</Text>
-              <TouchableOpacity onPress={() => setDetailRow(null)} style={styles.detailClose}>
-                <Ionicons name="close" size={18} color="#454b5c" />
-              </TouchableOpacity>
-            </View>
-            {(detailRow?.rows || []).map(([label, value]) => (
-              <View key={label} style={styles.detailLine}>
-                <Text style={styles.detailLabel}>{label}</Text>
-                <Text style={styles.detailValue}>{value}</Text>
-              </View>
-            ))}
-          </TouchableOpacity>
-        </TouchableOpacity>
-      </Modal>
 
     </View>
   );
@@ -1088,8 +1089,8 @@ const styles = StyleSheet.create({
   },
   detailPrimaryText: { fontSize: 15, fontWeight: '700', color: '#ffffff' },
 
-  container: { flex: 1, backgroundColor: 'rgba(255,255,255,0.72)' },
-  loadingWrap: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.72)' },
+  container: { flex: 1, backgroundColor: '#f5f5f5' },
+  loadingWrap: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#f5f5f5' },
   pageHeader: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 4 },
   pageTitle: { fontSize: 22, fontWeight: '800', color: '#0d0d0d' },
   tabRow: { flexDirection: 'row', marginHorizontal: 16, marginBottom: 8, gap: 8 },

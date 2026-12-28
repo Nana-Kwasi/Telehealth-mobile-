@@ -1,3 +1,4 @@
+import useTherapistGround from '../../hooks/useTherapistGround';
 import StatCardMobile, { StatGridMobile } from '../../components/StatCardMobile';
 import { EmptyLineMobile } from '../../components/EmptyStateMobile';
 import React, { useCallback, useEffect, useState } from 'react';
@@ -19,6 +20,7 @@ const NETWORKS = ['MTN MoMo', 'Telecel Cash', 'AT Money'];
 const POLICY = 'https://policy.nessahub.com/policy.html?slug=provider-commission-payout-policy';
 
 export default function EarningsScreen({ serviceKey = 'consultation', accent = '#1e6bb8' }) {
+  const ground = useTherapistGround();
   const [s, setS] = useState(null);
   const [ledger, setLedger] = useState([]);
   const [payouts, setPayouts] = useState([]);
@@ -41,7 +43,7 @@ export default function EarningsScreen({ serviceKey = 'consultation', accent = '
 
   const rate = rates?.commissionPercent?.[serviceKey];
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: '#f8fafc' }} contentContainerStyle={st.wrap}
+    <ScrollView style={[{ flex: 1, backgroundColor: '#f8fafc' }, ground]} contentContainerStyle={st.wrap}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}>
       <Text style={st.muted}>
         {rate != null ? `NessaHub's commission on your bookings is ${rate}% of your price; you keep the rest. ` : ''}

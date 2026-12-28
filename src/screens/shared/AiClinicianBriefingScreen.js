@@ -1,3 +1,4 @@
+import useTherapistGround from '../../hooks/useTherapistGround';
 import React, { useState, useEffect } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity, ScrollView, StyleSheet,
@@ -24,6 +25,9 @@ import { api, getStoredUserId } from '../../services/apiClient';
  *    the buttons say so rather than leaving the clinician to guess.
  */
 export default function AiClinicianBriefingScreen({ role = 'THERAPIST' }) {
+  const ground = useTherapistGround();
+  const who = role === 'THERAPIST' ? 'client' : 'patient';
+  const Who = role === 'THERAPIST' ? 'Client' : 'Patient';
   const [people, setPeople]   = useState([]);
   const [restricted, setRestricted] = useState(0);
   const [query, setQuery]     = useState('');
@@ -49,7 +53,7 @@ export default function AiClinicianBriefingScreen({ role = 'THERAPIST' }) {
         setPeople(mine.length ? mine : list);
         setRestricted(mine.length > 0 && mine.length < list.length ? list.length - mine.length : 0);
       } catch (e) {
-        setError(e?.message || 'Could not load your patient list.');
+        setError(e?.message || `Could not load your ${who} list.`);
       } finally {
         setLoading(false);
       }
@@ -59,7 +63,7 @@ export default function AiClinicianBriefingScreen({ role = 'THERAPIST' }) {
   const nameOf = (p) => p.fullName || p.name || p.displayName || p.email || 'Unnamed';
 
   const generate = async () => {
-    if (!subject) { setError('Choose a patient first.'); return; }
+    if (!subject) { setError(`Choose a ${who} first.`); return; }
     setBusy(true); setError(''); setResult(null);
     try {
       const res = await api('/api/v1/ai/assist', {
@@ -92,7 +96,7 @@ export default function AiClinicianBriefingScreen({ role = 'THERAPIST' }) {
       // no keyboard handling at all. iOS insets the scroll view; Android
       // resizes the window (app.json softwareKeyboardLayoutMode default).
       automaticallyAdjustKeyboardInsets
-      keyboardShouldPersistTaps="handled" style={styles.flex} contentContainerStyle={styles.content}>
+      keyboardShouldPersistTaps="handled" style={[styles.flex, ground]} contentContainerStyle={styles.content}>
       <Text style={styles.h1}>Consultation briefing</Text>
       <Text style={styles.lead}>
         Built from records you already have access to. Verify before you rely on it.
@@ -103,7 +107,7 @@ export default function AiClinicianBriefingScreen({ role = 'THERAPIST' }) {
       ) : null}
 
       <View style={styles.card}>
-        <Text style={styles.label}>Patient</Text>
+        <Text style={styles.label}>{Who}</Text>
         <TextInput
           style={styles.input}
           value={query}
@@ -159,7 +163,7 @@ export default function AiClinicianBriefingScreen({ role = 'THERAPIST' }) {
           disabled={!subject || busy}
         >
           <Text style={styles.btnText}>
-            {busy ? 'Generating…' : subject ? `Brief me on ${subject.name}` : 'Choose a patient'}
+            {busy ? 'Generating…' : subject ? `Brief me on ${subject.name}` : `Choose a ${who}`}
           </Text>
         </TouchableOpacity>
       </View>

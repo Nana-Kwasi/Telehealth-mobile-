@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { NavigationContainer, useFocusEffect, useNavigation } from '@react-navigation/native';
+import { NavigationContainer, useFocusEffect, useNavigation, getFocusedRouteNameFromRoute } from '@react-navigation/native';
 import * as Notifications from 'expo-notifications';
 import { createStackNavigator } from '@react-navigation/stack';
 import { createDrawerNavigator } from '@react-navigation/drawer';
@@ -739,16 +739,16 @@ const TherapistDrawerNavigator = ({ profile }) => {
       <TherapistDrawer.Screen name="TherapistHome" options={{ title: 'Dashboard', headerShown: false }}>
         {(props) => <TherapistHomeScreen {...props} profile={profile} />}
       </TherapistDrawer.Screen>
-      <TherapistDrawer.Screen name="TherapistClients" options={{ title: 'My Clients', headerShown: false }}>
+      <TherapistDrawer.Screen name="TherapistClients" options={({ route }) => ({ title: 'My Clients', headerShown: onFirstPage(route, 'TherapistClientsList') })}>
         {() => <TherapistClientsNavigator profile={profile} />}
       </TherapistDrawer.Screen>
       <TherapistDrawer.Screen name="TherapistCoupleCases" options={{ title: 'Couple Cases' }}>
         {(props) => <TherapistCoupleCaseScreen {...props} profile={profile} />}
       </TherapistDrawer.Screen>
-      <TherapistDrawer.Screen name="TherapistMessages" options={{ title: 'Staff' }}>
+      <TherapistDrawer.Screen name="TherapistMessages" options={{ title: 'Messages' }}>
         {(props) => <TherapistMessagesScreen {...props} profile={profile} />}
       </TherapistDrawer.Screen>
-      <TherapistDrawer.Screen name="TherapistVideo" options={{ title: 'Video Call', headerShown: false }}>
+      <TherapistDrawer.Screen name="TherapistVideo" options={({ route }) => ({ title: 'Video Call', headerShown: onFirstPage(route, 'TherapistVideoList') })}>
         {() => <TherapistVideoNavigator profile={profile} />}
       </TherapistDrawer.Screen>
       <TherapistDrawer.Screen name="TherapistAppointments" options={{ title: 'Appointments' }}>
@@ -816,6 +816,9 @@ const TherapistDrawerNavigator = ({ profile }) => {
     </TherapistDrawer.Navigator>
   );
 };
+
+// The list page carries the menu button; the pages inside have their own back button.
+const onFirstPage = (route, first) => (getFocusedRouteNameFromRoute(route) ?? first) === first;
 
 /** Redirect incomplete couple partners off Main (therapy dashboard). */
 function TherapyMainCoupleGate({ profile, children }) {

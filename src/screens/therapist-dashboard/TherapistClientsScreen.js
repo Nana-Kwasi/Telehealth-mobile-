@@ -301,7 +301,7 @@ const TherapistClientsScreen = ({ navigation, profile }) => {
 
   if (isLoading) {
     return (
-      <SafeAreaView style={styles.loadingContainer} edges={['top']}>
+      <SafeAreaView style={styles.loadingContainer} edges={[]}>
         <ActivityIndicator size="large" color={TherapistColors.primary} />
         <Text style={styles.loadingText}>Loading clients…</Text>
       </SafeAreaView>
@@ -311,7 +311,7 @@ const TherapistClientsScreen = ({ navigation, profile }) => {
   const activeCount = filtered.filter((c) => c.status === 'active').length;
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
+    <SafeAreaView style={styles.container} edges={[]}>
       <View style={styles.topSection}>
         {/* The tab strip always shows. Hiding "Second opinion" when the count
             was zero made it look like the feature did not exist — you cannot
@@ -620,8 +620,8 @@ const TherapistClientsScreen = ({ navigation, profile }) => {
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: 'rgba(255,255,255,0.72)' },
-  loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: 12, backgroundColor: 'rgba(255,255,255,0.72)' },
+  container: { flex: 1, backgroundColor: '#f5f5f5' },
+  loadingContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: 12, backgroundColor: '#f5f5f5' },
   loadingText: { color: TherapistColors.textSecondary, fontSize: 15 },
   topSection: {
     backgroundColor: 'rgba(255,255,255,0.72)',
@@ -692,9 +692,7 @@ const styles = StyleSheet.create({
     borderColor: '#e2e8f0',
   },
   searchInput: { flex: 1, fontSize: 15, color: TherapistColors.text, paddingVertical: 0,
-    backgroundColor: '#ffffff',
-    borderWidth: 1,
-    borderColor: 'rgba(16,16,16,0.16)',
+    backgroundColor: 'transparent',
   },
   filterRow: { paddingHorizontal: 16, paddingTop: 12, gap: 8, flexDirection: 'row' },
   filterChip: {

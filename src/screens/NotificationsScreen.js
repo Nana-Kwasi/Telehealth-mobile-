@@ -1,3 +1,4 @@
+import useTherapistGround from '../hooks/useTherapistGround';
 import { IonBubble } from '../components/EmptyStateMobile';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
@@ -19,6 +20,7 @@ import {
  * entry every dashboard would have to register separately.
  */
 export default function NotificationsScreen({ navigation, route }) {
+  const ground = useTherapistGround();
   // 'Notifications' is the therapy client's route; every other role has its own name.
   const green = route?.name === 'Notifications';
   const styles = green ? greenStyles : baseStyles;
@@ -65,7 +67,7 @@ export default function NotificationsScreen({ navigation, route }) {
 
   if (detail) {
     return (
-      <View style={styles.container}>
+      <View style={[styles.container, ground]}>
         <View style={styles.header}>
           <TouchableOpacity onPress={() => setDetail(null)} style={styles.headerBtn}>
             <Ionicons name="chevron-back" size={22} color="#0f172a" />
@@ -85,7 +87,7 @@ export default function NotificationsScreen({ navigation, route }) {
   }
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, ground]}>
       <View style={styles.header}>
         <Text style={styles.headerTitle}>Notifications</Text>
         {unread > 0 && (

@@ -202,7 +202,7 @@ export default function TherapistMessagesScreen({ profile, navigation }) {
 
   // ── Staff list ────────────────────────────────────────────────────────────
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
+    <SafeAreaView style={styles.container} edges={[]}>
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
@@ -357,7 +357,7 @@ export default function TherapistMessagesScreen({ profile, navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: 'rgba(255,255,255,0.72)' },
+  container: { flex: 1, backgroundColor: '#f5f5f5' },
   listTop: {
     backgroundColor: 'rgba(255,255,255,0.72)',
     paddingHorizontal: 16,
@@ -368,7 +368,7 @@ const styles = StyleSheet.create({
   listTitle: { fontSize: 22, fontWeight: '800', color: '#0d0d0d', marginTop: 4, marginBottom: 12 },
   tabRow: { flexDirection: 'row', gap: 8, marginBottom: 12 },
   tab: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20, backgroundColor: 'rgba(95,84,214,0.07)' },
-  tabActive: { backgroundColor: '#eef2ff' },
+  tabActive: { backgroundColor: '#d8efdd' },
   tabText: { fontSize: 13, fontWeight: '600', color: '#0d0d0d' },
   tabTextActive: { color: TherapistColors.primary, fontWeight: '700' },
   searchBar: {
@@ -385,9 +385,7 @@ const styles = StyleSheet.create({
     borderColor: '#e2e8f0',
   },
   searchInput: { flex: 1, fontSize: 15, color: '#0d0d0d', paddingVertical: 0,
-    backgroundColor: '#ffffff',
-    borderWidth: 1,
-    borderColor: 'rgba(16,16,16,0.16)',
+    backgroundColor: 'transparent',
   },
   loadingWrap: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   staffList: { padding: 16, paddingBottom: 28 },

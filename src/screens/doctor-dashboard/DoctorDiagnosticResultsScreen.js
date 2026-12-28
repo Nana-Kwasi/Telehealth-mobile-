@@ -1,3 +1,4 @@
+import useTherapistGround from '../../hooks/useTherapistGround';
 import { IconBubbleMobile } from '../../components/EmptyStateMobile';
 import React, { useState, useCallback, useLayoutEffect, useMemo,useEffect } from 'react';
 import {
@@ -46,6 +47,7 @@ const rowFile   = (r) => r.fileUrl || r.resultFileUrl || r.reportUrl || '';
 const rowCenter = (r) => r.centerName || r.branchName || r.uploaderName || '';
 
 export default function DoctorDiagnosticResultsScreen() {
+  const ground = useTherapistGround();
   const navigation = useNavigation();
   const route = useRoute();
   // The therapist drawer reuses this screen; its order screen has its own name.
@@ -274,7 +276,7 @@ export default function DoctorDiagnosticResultsScreen() {
         : { title: 'No orders or results yet', sub: 'Submitted orders appear here immediately. Result files appear after the center uploads findings.' };
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, ground]}>
       <View style={styles.orderBanner}>
         <Text style={styles.orderBannerText}>Need a new test or imaging order?</Text>
         <TouchableOpacity style={styles.orderBannerBtn} onPress={goOrderLabScan} activeOpacity={0.85}>

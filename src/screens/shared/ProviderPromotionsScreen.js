@@ -1,3 +1,4 @@
+import useTherapistGround from '../../hooks/useTherapistGround';
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   View, Text, ScrollView, TouchableOpacity, TextInput, StyleSheet,
@@ -17,6 +18,7 @@ import { api } from '../../services/apiClient';
  * only decides whether an advert goes out with their name on it.
  */
 export default function ProviderPromotionsScreen() {
+  const ground = useTherapistGround();
   const [rows, setRows]       = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -75,7 +77,7 @@ export default function ProviderPromotionsScreen() {
       // resizes the window (app.json softwareKeyboardLayoutMode default).
       automaticallyAdjustKeyboardInsets
       keyboardShouldPersistTaps="handled"
-      style={styles.flex}
+      style={[styles.flex, ground]}
       contentContainerStyle={styles.content}
       refreshControl={
         <RefreshControl refreshing={refreshing}

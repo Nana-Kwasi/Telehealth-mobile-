@@ -22,6 +22,8 @@ const KINDS = [
 ];
 
 export default function AdminDocComposerScreen({ role = 'DOCTOR' }) {
+  const who = role === 'THERAPIST' ? 'client' : 'patient';
+  const Who = role === 'THERAPIST' ? 'Client' : 'Patient';
   const [patients, setPatients] = useState([]);
   const [patientId, setPatientId] = useState('');
   const [kind, setKind] = useState('letter');
@@ -45,7 +47,7 @@ export default function AdminDocComposerScreen({ role = 'DOCTOR' }) {
   const current = KINDS.find((k) => k.kind === kind);
 
   const draft = async () => {
-    if (!patientId) { setNote('Choose a patient first.'); return; }
+    if (!patientId) { setNote(`Choose a ${who} first.`); return; }
     if (!details.trim()) { setNote('Write the details first — the draft only uses what you write.'); return; }
     setBusy('draft'); setNote('');
     try {
@@ -87,7 +89,7 @@ export default function AdminDocComposerScreen({ role = 'DOCTOR' }) {
             </TouchableOpacity>
           ))}
         </View>
-        <Text style={styles.label}>Patient</Text>
+        <Text style={styles.label}>{Who}</Text>
         <ScrollView showsVerticalScrollIndicator={false} horizontal showsHorizontalScrollIndicator={false}>
           {patients.map((p) => (
             <TouchableOpacity key={p.id} onPress={() => setPatientId(p.id)}

@@ -1,3 +1,4 @@
+import useTherapistGround from '../../hooks/useTherapistGround';
 import { IconBubbleMobile, EmptyLineMobile } from '../../components/EmptyStateMobile';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
@@ -35,6 +36,7 @@ const EVENT_LABELS = {
  * decision (24 hours), transfers they sent, and the history of who went where.
  */
 export default function TransfersScreen({ role = 'DOCTOR', navigation }) {
+  const ground = useTherapistGround();
   const isDoctor = role === 'DOCTOR';
   const accent = isDoctor ? '#1e6bb8' : '#4f46e5';
   const [me, setMe] = useState(null);
@@ -61,7 +63,7 @@ export default function TransfersScreen({ role = 'DOCTOR', navigation }) {
 
   return (
     <ScrollView
-      style={{ flex: 1, backgroundColor: '#f8fafc' }}
+      style={[{ flex: 1, backgroundColor: '#f8fafc' }, ground]}
       contentContainerStyle={s.wrap}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}
     >

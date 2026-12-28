@@ -214,14 +214,14 @@ export default function TherapistAppointmentsScreen({ navigation }) {
 
   if (loading) {
     return (
-      <SafeAreaView style={[styles.screen, styles.center]}>
+      <SafeAreaView style={[styles.screen, styles.center]} edges={[]}>
         <ActivityIndicator size="large" color={TherapistColors.primary} />
       </SafeAreaView>
     );
   }
 
   return (
-    <SafeAreaView style={styles.screen}>
+    <SafeAreaView style={styles.screen} edges={[]}>
       <ScrollView showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.content}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}

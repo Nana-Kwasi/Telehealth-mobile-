@@ -1,3 +1,4 @@
+import useTherapistGround from '../../hooks/useTherapistGround';
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   View, Text, ScrollView, TouchableOpacity, TextInput, StyleSheet,
@@ -17,6 +18,7 @@ import { api } from '../../services/apiClient';
 const money = (n) => `GHS ${Number(n || 0).toFixed(2)}`;
 
 export default function ProviderPricePromotionsScreen() {
+  const ground = useTherapistGround();
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -88,7 +90,7 @@ export default function ProviderPricePromotionsScreen() {
       // resizes the window (app.json softwareKeyboardLayoutMode default).
       automaticallyAdjustKeyboardInsets
       keyboardShouldPersistTaps="handled"
-      style={styles.flex}
+      style={[styles.flex, ground]}
       contentContainerStyle={styles.content}
       refreshControl={
         <RefreshControl refreshing={refreshing}

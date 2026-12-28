@@ -98,12 +98,18 @@ function barFromMonthly(rows) {
   };
 }
 
+// The server names a session's start `scheduledTime`; the other two are older names.
+const startOf = (c) => new Date(c?.scheduledTime || c?.scheduledAt || c?.startsAt || NaN);
+const isCancelled = (c) => ['cancelled', 'canceled', 'declined', 'rejected'].includes(String(c?.status || '').toLowerCase());
+
 const timeAgo = (date) => {
   // Guard the epoch. Callers used to do `new Date(x || 0)`, so a missing field
   // became 1 Jan 1970 and rendered as "20698d ago" instead of admitting it had
   // no date. An unusable date must say so, not print a number.
   if (!date || Number.isNaN(date.getTime()) || date.getTime() <= 0) return '';
   const diff = Date.now() - date.getTime();
+  // A coming session is not "just now".
+  if (diff < 0) return date.toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
   const mins = Math.floor(diff / 60000);
   if (mins < 1) return 'Just now';
   if (mins < 60) return `${mins}m ago`;
@@ -234,7 +240,7 @@ const TherapistHomeScreen = ({ navigation, profile }) => {
       const activeClients = (Array.isArray(assignments) ? assignments : []).length;
 
       const calls = await api(`/api/v1/scheduled-calls?therapistId=${therapistId}`).catch(() => []);
-      const allCalls = Array.isArray(calls) ? calls : [];
+      const allCalls = (Array.isArray(calls) ? calls : []).filter(c => !isCancelled(c));
       // The API field is `scheduledTime`; scheduledAt/startsAt are legacy names
       // that no response carries, so this count was permanently 0 no matter how
       // many sessions were booked for today.
@@ -278,10 +284,9 @@ const TherapistHomeScreen = ({ navigation, profile }) => {
       // Local date, not UTC — toISOString() rolls over at GMT midnight and would
       // count "today" wrongly for anyone east or west of Greenwich.
       const now = new Date();
-      const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
       const todayCalls = (Array.isArray(calls) ? calls : [])
-        .filter(c => (c.scheduledAt || c.startsAt || '').startsWith(today))
-        .sort((a, b) => new Date(a.scheduledAt || a.startsAt || 0) - new Date(b.scheduledAt || b.startsAt || 0));
+        .filter(c => !isCancelled(c) && startOf(c).toDateString() === now.toDateString())
+        .sort((a, b) => startOf(a) - startOf(b));
       setTodayAppointments(todayCalls);
     } catch (e) { console.error('Today schedule error:', e); }
   };
@@ -291,8 +296,8 @@ const TherapistHomeScreen = ({ navigation, profile }) => {
       const calls = await api(`/api/v1/scheduled-calls?therapistId=${therapistId}`).catch(() => []);
       const now = new Date();
       const upcoming = (Array.isArray(calls) ? calls : [])
-        .filter(c => new Date(c.scheduledAt || c.startsAt || 0) >= now)
-        .sort((a, b) => new Date(a.scheduledAt || a.startsAt || 0) - new Date(b.scheduledAt || b.startsAt || 0))
+        .filter(c => !isCancelled(c) && startOf(c) >= now)
+        .sort((a, b) => startOf(a) - startOf(b))
         .slice(0, 5);
       setUpcomingAppointments(upcoming);
     } catch (e) { console.error('Upcoming appointments error:', e); }
@@ -302,8 +307,8 @@ const TherapistHomeScreen = ({ navigation, profile }) => {
     try {
       const calls = await api(`/api/v1/scheduled-calls?therapistId=${therapistId}`).catch(() => []);
       const keys = new Set();
-      (Array.isArray(calls) ? calls : []).forEach(c => {
-        const dt = new Date(c.scheduledTime || c.scheduledAt || c.startsAt || NaN);
+      (Array.isArray(calls) ? calls : []).filter(c => !isCancelled(c)).forEach(c => {
+        const dt = startOf(c);
         if (dt.getFullYear() > 1970) keys.add(calDayKey(dt.getFullYear(), dt.getMonth(), dt.getDate()));
       });
       setMonthAppointmentKeys(keys);
@@ -381,7 +386,7 @@ const TherapistHomeScreen = ({ navigation, profile }) => {
     try {
       const calls = await api(`/api/v1/scheduled-calls?therapistId=${therapistId}`).catch(() => []);
       const monthMap = {};
-      (Array.isArray(calls) ? calls : []).forEach(c => {
+      (Array.isArray(calls) ? calls : []).filter(c => !isCancelled(c)).forEach(c => {
         const dt = new Date(c.scheduledTime || c.scheduledAt || c.startsAt || NaN);
         // A session whose date will not parse cannot be placed on a timeline.
         // It used to fall back to epoch 0 and create a "Jan 70" column that sat
@@ -412,7 +417,7 @@ const TherapistHomeScreen = ({ navigation, profile }) => {
         activities.push({
           kind: completed ? 'session_completed' : 'session_scheduled',
           icon: completed ? '✅' : '📅',
-          text: `Session with ${c.clientName || 'client'} ${completed ? 'completed' : 'scheduled'}`,
+          text: `Session with ${c.clientName || 'client'} ${completed ? 'completed' : isCancelled(c) ? 'cancelled' : 'scheduled'}`,
           time: timeAgo(dt), ts: dt.getTime(),
           bg: completed ? '#ecfdf5' : '#eff6ff', border: completed ? '#a7f3d0' : '#bfdbfe', iconBg: completed ? '#d1fae5' : '#dbeafe',
         });
@@ -606,6 +611,8 @@ const TherapistHomeScreen = ({ navigation, profile }) => {
   const displayName = therapistProfile?.name || profile?.name || 'Therapist';
   const sessionChart = chartFromMonthly(weeklyData);
   const breakdownChart = barFromMonthly(weeklyData);
+  // Whole numbers on the axis, each once: never more steps than the highest count.
+  const axisSteps = Math.max(1, Math.min(4, ...[Math.max(1, ...weeklyData.map((m) => m.sessions || 0))]));
   // Grey when there is nothing to report, so "no data" never looks like a score.
   const progressColor = (pct) =>
     (pct === null || pct === undefined) ? '#94a3b8'
@@ -806,7 +813,7 @@ const TherapistHomeScreen = ({ navigation, profile }) => {
               onPress={onPress || (() => navigation.navigate(screen))}
             >
               <Ionicons name={icon} size={27} color={fg} />
-              <Text style={styles.quickLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{label}</Text>
+              <Text style={styles.quickLabel} numberOfLines={1}>{label}</Text>
             </TouchableOpacity>
           ))}
         </View>
@@ -836,7 +843,7 @@ const TherapistHomeScreen = ({ navigation, profile }) => {
                 <View style={styles.apptInfo}>
                   <Text style={styles.apptClientName}>{appt.clientName || 'Client'}</Text>
                   <Text style={styles.apptType}>
-                    {appt.sessionType || appt.callType || 'Individual'} · {appt.duration || 50}min
+                    {appt.sessionType || appt.callType || 'Individual'} · {appt.durationMinutes || appt.duration || 50} min
                   </Text>
                 </View>
                 {status === 'scheduled' ? (
@@ -1143,8 +1150,10 @@ const TherapistHomeScreen = ({ navigation, profile }) => {
         <LineChart
           data={sessionChart}
           width={CHART_W}
-          height={140}
+          height={170}
           chartConfig={chartConfig}
+          fromZero
+          segments={axisSteps}
           bezier
           style={{ borderRadius: 10, marginTop: 8 }}
           withDots
@@ -1158,8 +1167,10 @@ const TherapistHomeScreen = ({ navigation, profile }) => {
         <BarChart
           data={breakdownChart}
           width={CHART_W}
-          height={140}
+          height={170}
           chartConfig={chartConfig}
+          fromZero
+          segments={axisSteps}
           style={{ borderRadius: 10, marginTop: 8 }}
           withInnerLines={false}
           showValuesOnTopOfBars={false}
@@ -1228,6 +1239,7 @@ const TherapistHomeScreen = ({ navigation, profile }) => {
       <FaqSection compact audience="clinician" />
       <View style={{ height: 24 }} />
     </ScrollView>
+      <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: insets.top, backgroundColor: 'rgba(243,248,246,0.94)' }} />
       <AiAssistantFab clinician />
     </LinearGradient>
   );
@@ -1329,7 +1341,7 @@ const styles = StyleSheet.create({
   statusPillNote: { fontSize: 11, color: '#5b6170' },   /* 6.20:1 */
 
   // ── Location + weather, one card ──
-  metaCard: { borderRadius: 22, marginHorizontal: 16, marginBottom: 4, paddingVertical: 4, paddingHorizontal: 6, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.8)', borderWidth: 1.5, borderColor: '#ffffff', boxShadow: '0px 4px 14px rgba(23,64,42,0.10)' },
+  metaCard: { borderRadius: 22, marginTop: 26, marginHorizontal: 16, marginBottom: 4, paddingVertical: 4, paddingHorizontal: 6, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.8)', borderWidth: 1.5, borderColor: '#ffffff', boxShadow: '0px 4px 14px rgba(23,64,42,0.10)' },
   // flex on the halves, not the row, so the divider keeps its 1px.
   metaCardLeft: { flex: 1.35, minWidth: 0 },
   metaCardRight: { flex: 1, minWidth: 0 },
@@ -1342,10 +1354,10 @@ const styles = StyleSheet.create({
 
   quickGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginHorizontal: 16 },
   quickItem: {
-    flexGrow: 1, flexBasis: '17%', alignItems: 'center', gap: 5, paddingVertical: 12, paddingHorizontal: 3, borderRadius: 20,
+    flexGrow: 1, flexBasis: '17%', alignItems: 'center', gap: 5, paddingVertical: 12, paddingHorizontal: 0, borderRadius: 20,
     backgroundColor: 'rgba(255,255,255,0.8)', borderWidth: 1.5, borderColor: '#ffffff', boxShadow: '0px 4px 14px rgba(23,64,42,0.10)',
   },
-  quickLabel: { fontSize: 11.5, fontWeight: '600', color: '#17302a', textAlign: 'center', maxWidth: '100%' },
+  quickLabel: { fontSize: 10, fontWeight: '600', letterSpacing: -0.2, color: '#17302a', textAlign: 'center' },
 
   // ── Needs your attention ──
   attnClear: { fontSize: 12.5, lineHeight: 19, color: '#656b7d', marginTop: 8 },
@@ -1411,12 +1423,12 @@ const styles = StyleSheet.create({
   calMonth: { fontSize: 15, fontWeight: '700', color: TherapistColors.text },
   calGrid: { flexDirection: 'row', flexWrap: 'wrap' },
   calDayLabel: { width: `${100 / 7}%`, textAlign: 'center', fontSize: 10, fontWeight: '700', color: TherapistColors.textLight, marginBottom: 6 },
-  calCell: { width: `${100 / 7}%`, aspectRatio: 1, alignItems: 'center', justifyContent: 'center' },
+  calCell: { width: `${100 / 7}%`, height: 42, alignItems: 'center', justifyContent: 'center' },
   calCellEmpty: { opacity: 0 },
   calCellToday: { backgroundColor: 'rgba(207,169,97,0.12)', borderRadius: 8 },
-  calCellHasAppt: { backgroundColor: '#f0fdf4' },
-  calCellPast: { backgroundColor: '#e2e8f0' },
-  calDayNumPast: { color: '#0d0d0d', fontWeight: '600' },
+  calCellHasAppt: { backgroundColor: '#dff3e6', borderRadius: 10 },
+  calCellPast: { backgroundColor: 'transparent' },
+  calDayNumPast: { color: '#8a9aa5', fontWeight: '500' },
   calDayNum: { fontSize: 13, color: TherapistColors.text, fontWeight: '500' },
   calDayNumToday: { color: TherapistColors.primary, fontWeight: '800' },
   calDot: { width: 4, height: 4, borderRadius: 2, backgroundColor: TherapistColors.primary, marginTop: 2 },

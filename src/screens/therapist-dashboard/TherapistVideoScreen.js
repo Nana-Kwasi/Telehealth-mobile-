@@ -109,7 +109,7 @@ export default function TherapistVideoScreen({ navigation, profile }) {
   // count as real appointments; declined ones stay out of the agenda entirely.
   const pendingRequests = scheduledCalls.filter(isPendingRequest);
   const agendaCalls = scheduledCalls.filter(
-    (c) => !isPendingRequest(c) && String(c.status || '').toLowerCase() !== 'declined',
+    (c) => !isPendingRequest(c) && !['declined', 'cancelled', 'canceled'].includes(String(c.status || '').toLowerCase()),
   );
 
   const respondToRequest = async (call, accept) => {
@@ -248,7 +248,7 @@ export default function TherapistVideoScreen({ navigation, profile }) {
 
   if (loading) {
     return (
-      <SafeAreaView style={styles.loadingWrap} edges={['top']}>
+      <SafeAreaView style={styles.loadingWrap} edges={[]}>
         <ActivityIndicator size="large" color={TherapistColors.primary} />
         <Text style={styles.loadingText}>Loading video calls…</Text>
       </SafeAreaView>
@@ -256,7 +256,7 @@ export default function TherapistVideoScreen({ navigation, profile }) {
   }
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
+    <SafeAreaView style={styles.container} edges={[]}>
       <ScrollView
         contentContainerStyle={styles.scroll}
         refreshControl={
@@ -579,8 +579,8 @@ export default function TherapistVideoScreen({ navigation, profile }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: 'rgba(255,255,255,0.72)' },
-  loadingWrap: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: 12, backgroundColor: 'rgba(255,255,255,0.72)' },
+  container: { flex: 1, backgroundColor: '#f5f5f5' },
+  loadingWrap: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: 12, backgroundColor: '#f5f5f5' },
   loadingText: { color: '#0d0d0d' },
   scroll: { padding: 16, paddingBottom: 32 },
   hero: {

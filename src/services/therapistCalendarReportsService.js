@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { api, getStoredUserId } from './apiClient';
 import { calculateClientProgress } from '../utils/clientProgress';
+import { pastSessions } from '../utils/clientTherapyMetrics';
 
 function inRange(dateVal, startDate, endDate) {
   const d = new Date(dateVal);
@@ -10,6 +11,7 @@ function inRange(dateVal, startDate, endDate) {
 export async function generateClientProgressReport(startDate, endDate) {
   const therapistId = await getStoredUserId();
   const assignments = await api(`/api/v1/therapy-management/assignments?therapistId=${therapistId}`);
+  const calls = await api(`/api/v1/scheduled-calls?therapistId=${therapistId}`).catch(() => []);
   const clientProgress = [];
   let totalSessions = 0;
   let totalProgress = 0;
@@ -20,8 +22,11 @@ export async function generateClientProgressReport(startDate, endDate) {
   for (const assignment of assignments || []) {
     const clientId = assignment.clientId;
     const notesData = await api(`/api/v1/clinical-notes?therapistId=${therapistId}&clientId=${clientId}`).catch(() => []);
-    const notes = (notesData || []).filter((n) => inRange(n.createdAt || n.sessionDate, startDate, endDate));
-    const sessions = notes.length;
+    // Sessions that took place, not notes written.
+    const held = pastSessions((Array.isArray(calls) ? calls : []).filter((c) => c.clientId === clientId))
+      .filter((c) => inRange(c.scheduledTime, startDate, endDate))
+      .sort((a, b) => new Date(a.scheduledTime) - new Date(b.scheduledTime));
+    const sessions = held.length;
     // Was: average of (moodRating || 5) × 10 — an absolute mood level, not a
     // change, and a note with no rating silently counted as 5 (=50%). A client
     // with no ratings at all scored 50% "progress". Measure change instead.
@@ -37,7 +42,7 @@ export async function generateClientProgressReport(startDate, endDate) {
       name: clientName,
       totalSessions: sessions,
       progress,
-      lastSession: sessions > 0 ? new Date(notes[notes.length - 1].createdAt || notes[notes.length - 1].sessionDate).toLocaleDateString() : 'N/A',
+      lastSession: sessions > 0 ? new Date(held[sessions - 1].scheduledTime).toLocaleDateString() : null,
     });
   }
 
@@ -55,7 +60,6 @@ export async function generateTherapyNotesReport(startDate, endDate) {
   const therapistId = await getStoredUserId();
   const assignments = await api(`/api/v1/therapy-management/assignments?therapistId=${therapistId}`).catch(() => []);
   const notes = [];
-  let totalMood = 0;
 
   for (const assignment of assignments || []) {
     const clientId = assignment.clientId;
@@ -63,7 +67,6 @@ export async function generateTherapyNotesReport(startDate, endDate) {
     const notesData = await api(`/api/v1/clinical-notes?therapistId=${therapistId}&clientId=${clientId}`).catch(() => []);
     (notesData || []).forEach((n) => {
       if (!inRange(n.createdAt || n.sessionDate, startDate, endDate)) return;
-      totalMood += Number(n.moodRating) || 0;
       notes.push({
         id: n.id,
         clientName,
@@ -78,10 +81,13 @@ export async function generateTherapyNotesReport(startDate, endDate) {
 
   notes.sort((a, b) => new Date(b.sessionDate) - new Date(a.sessionDate));
 
+  // Only notes that carry a score count; an unscored note is not a zero.
+  const scored = notes.map((n) => n.moodRating).filter((n) => n > 0);
+
   return {
     type: 'My Therapy Notes Report',
     totalNotes: notes.length,
-    averageMoodRating: notes.length ? Math.round((totalMood / notes.length) * 10) / 10 : 0,
+    averageMoodRating: scored.length ? Math.round((scored.reduce((a, b) => a + b, 0) / scored.length) * 10) / 10 : null,
     notes,
   };
 }

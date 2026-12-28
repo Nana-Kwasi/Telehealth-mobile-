@@ -18,6 +18,8 @@ import { api, getStoredUserId } from '../../services/apiClient';
  * generate, and without it there is nothing to select the record against.
  */
 export default function ReferralComposerScreen({ role = 'DOCTOR' }) {
+  const who = role === 'THERAPIST' ? 'client' : 'patient';
+  const Who = role === 'THERAPIST' ? 'Client' : 'Patient';
   const [patients, setPatients] = useState([]);
   const [form, setForm] = useState({ patientId: '', specialty: '', reason: '' });
   const [packet, setPacket] = useState(null);
@@ -70,7 +72,7 @@ export default function ReferralComposerScreen({ role = 'DOCTOR' }) {
       }
       const appts = await api(`/api/v1/medical/appointments/doctor/${me}`);
       setPatients(dedupe((Array.isArray(appts) ? appts : [])
-        .map((a) => ({ id: a.patientId, name: a.patientName || 'Patient' }))));
+        .map((a) => ({ id: a.patientId, name: a.patientName || Who }))));
     } catch {
       setPatients([]);
     }
@@ -153,7 +155,7 @@ export default function ReferralComposerScreen({ role = 'DOCTOR' }) {
   );
 
   const canAssemble = !busy && form.patientId && form.reason.trim();
-  const nameOf = (id) => patients.find((x) => String(x.id) === String(id))?.name || 'Patient';
+  const nameOf = (id) => patients.find((x) => String(x.id) === String(id))?.name || Who;
   const step = packet ? 2 : 1;
   const specialties = role === 'THERAPIST' ? THERAPY_SPECIALTIES : MEDICAL_SPECIALTIES;
 
@@ -168,7 +170,7 @@ export default function ReferralComposerScreen({ role = 'DOCTOR' }) {
           <LinearGradient colors={[P.accent, P.accent2]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
             <View style={styles.heroIcon}><Ionicons name="share-social" size={22} color="#fff" /></View>
             <View style={{ flex: 1 }}>
-              <Text style={styles.heroTitle}>Refer a patient</Text>
+              <Text style={styles.heroTitle}>Refer a {who}</Text>
               <Text style={styles.heroSub}>
                 You decide who and why. The packet is gathered from the record for you to check before it goes.
               </Text>
@@ -194,7 +196,7 @@ export default function ReferralComposerScreen({ role = 'DOCTOR' }) {
           <View style={styles.card}>
             <View style={styles.labelRow}>
               <Ionicons name="person" size={14} color={P.accent} />
-              <Text style={styles.label}>Patient</Text>
+              <Text style={styles.label}>{Who}</Text>
             </View>
             <ScrollView showsVerticalScrollIndicator={false} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
               {patients.map((p) => {
@@ -276,7 +278,7 @@ export default function ReferralComposerScreen({ role = 'DOCTOR' }) {
                   style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start', marginVertical: 10 }}>
                   <Ionicons name={checked ? 'checkbox' : 'square-outline'} size={20} color="#334155" />
                   <Text style={{ flex: 1, color: '#334155', fontSize: 13, lineHeight: 19 }}>
-                    I have checked this AI draft against the patient's record, and I am responsible for what it says.
+                    I have checked this AI draft against the {who}'s record, and I am responsible for what it says.
                   </Text>
                 </TouchableOpacity>
               ) : null}
@@ -369,7 +371,7 @@ export default function ReferralComposerScreen({ role = 'DOCTOR' }) {
               <View style={styles.empty}>
                 <View style={[styles.emptyIcon, { backgroundColor: P.soft }]}><Ionicons name="share-social-outline" size={24} color={P.accent} /></View>
                 <><View style={{ alignItems: 'center', marginBottom: 8 }}><IconBubbleMobile icon="Hospital" tone="blue" size={30} /></View><Text style={styles.emptyTitle}>{listTab === 'sent' ? 'No referrals yet' : 'Nothing referred to you yet'}</Text></>
-                <Text style={styles.hint}>{listTab === 'sent' ? 'Referrals you save or submit appear here.' : 'When a colleague refers a patient to you, it appears here.'}</Text>
+                <Text style={styles.hint}>{listTab === 'sent' ? 'Referrals you save or submit appear here.' : `When a colleague refers a ${who} to you, it appears here.`}</Text>
               </View>
             ) : null}
             {listTab === 'sent' ? (history || []).map((r) => (
@@ -395,7 +397,7 @@ export default function ReferralComposerScreen({ role = 'DOCTOR' }) {
                 <TouchableOpacity style={styles.row} onPress={() => setOpenId(openId === r.id ? null : r.id)}>
                   <View style={[styles.rowIcon, { backgroundColor: P.soft }]}><Ionicons name="mail-open" size={16} color={P.accent} /></View>
                   <View style={{ flex: 1 }}>
-                    <Text style={styles.rowTitle} numberOfLines={1}>{r.patient_name || 'Patient'}{r.specialty ? ` → ${r.specialty}` : ''}</Text>
+                    <Text style={styles.rowTitle} numberOfLines={1}>{r.patient_name || Who}{r.specialty ? ` → ${r.specialty}` : ''}</Text>
                     <Text style={styles.rowSub} numberOfLines={1}>From {r.referrer_name || 'a colleague'} · {r.reason}</Text>
                   </View>
                   <Ionicons name={openId === r.id ? 'chevron-up' : 'chevron-down'} size={18} color="#94a3b8" />
@@ -422,7 +424,7 @@ export default function ReferralComposerScreen({ role = 'DOCTOR' }) {
 }
 
 const PALETTES = {
-  therapy: { accent: '#5046bd', accent2: '#3f37a0', soft: '#eeedfb' },
+  therapy: { accent: '#2f7d43', accent2: '#1f5c30', soft: '#e3f3e8' },
   medical: { accent: '#1e6bb8', accent2: '#155a9c', soft: '#e8f1fb' },
 };
 // "Doctor · Cardiology", or just the role when no specialty is on the profile.
@@ -431,7 +433,7 @@ const roleLine = (c) => [c.role === 'DOCTOR' ? 'Doctor' : 'Therapist', c.special
 const MEDICAL_SPECIALTIES = ['Cardiology', 'Dermatology', 'Endocrinology', 'Neurology', 'Orthopaedics', 'Psychiatry'];
 const THERAPY_SPECIALTIES = ['Psychiatry', 'Psychology', 'Couples therapy', 'Addiction services', 'Family therapy', 'GP'];
 
-/** One entry per person: a patient with six appointments is still one patient. */
+/** One entry per person: someone with six appointments is still one person. */
 function dedupe(list) {
   const seen = new Map();
   for (const p of list) if (p.id && !seen.has(p.id)) seen.set(p.id, p);
