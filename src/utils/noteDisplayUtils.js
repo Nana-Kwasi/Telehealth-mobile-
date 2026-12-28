@@ -19,6 +19,7 @@ const FIELD_LABELS = {
   treatmentSummary: 'Treatment summary',
   goalsAchieved: 'Goals achieved',
   recommendations: 'Recommendations',
+  signature: 'Signature',
   therapistName: 'Therapist',
   behavioralObservations: 'Behavioral observations',
   homework: 'Homework',
@@ -122,6 +123,8 @@ const SKIP_KEYS = new Set([
   'bookTitle',
   'assignedClientIds',
   'isPublic',
+  'clientIds',
+  'source',
   'targetAudience',
 ]);
 
@@ -130,7 +133,7 @@ function formatFieldLabel(key) {
 }
 
 function fieldValue(val) {
-  if (val == null || val === '') return null;
+  if (val == null || val === '' || typeof val === 'boolean') return null;
   if (typeof val === 'object') return JSON.stringify(val);
   return String(val).trim();
 }
@@ -184,7 +187,8 @@ export function getNoteSections(rawNote) {
   if (!rawNote) return [];
   const note = withStructuredFields(rawNote);
   const sections = [];
-  const seen = new Set();
+  // On a structured note `body` is the fields joined together, like `content`.
+  const seen = new Set(note.__hasStructured ? ['body'] : []);
   CONTENT_FIELD_ORDER.forEach((key) => {
     // This ordered pass used to bypass SKIP_KEYS entirely, so anything listed
     // there still rendered — e.g. a book's title, already in the modal header.
@@ -210,6 +214,8 @@ export function getNoteSections(rawNote) {
     // {"therapistId":"…","therapistName":"…"} in the card preview and the viewer.
     const trimmed = String(val).trim();
     if (trimmed.startsWith('{') && trimmed.endsWith('}')) return;
+    // `body` repeats what was typed in another field; show it once.
+    if (sections.some((s) => String(s.value).trim() === trimmed)) return;
     sections.push({ key, label: formatFieldLabel(key), value: val });
   });
   return sections;

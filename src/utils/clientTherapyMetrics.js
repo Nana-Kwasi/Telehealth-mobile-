@@ -131,8 +131,23 @@ export async function fetchClientNoteCount(clientId) {
   }
 }
 
+const DID_NOT_HAPPEN = new Set(['cancelled', 'canceled', 'declined', 'rejected', 'no_show', 'missed', 'expired', 'pending']);
+
+/** Sessions that have taken place: not future bookings, and not cancelled ones. */
+export function pastSessions(sessions) {
+  const now = Date.now();
+  return (sessions || []).filter((s) => {
+    const dt = sessionTimestamp(s);
+    return dt && dt.getTime() <= now && !DID_NOT_HAPPEN.has(String(s.status || '').toLowerCase());
+  });
+}
+
 export function getLastSessionRecord(sessions) {
-  const sorted = [...sessions].map((s) => ({ s, dt: sessionTimestamp(s) })).filter((x) => x.dt).sort((a, b) => b.dt - a.dt);
+  // "Last seen" is a session that happened; a booking for next week is not one.
+  const sorted = pastSessions(sessions)
+    .map((s) => ({ s, dt: sessionTimestamp(s) }))
+    .filter((x) => x.dt)
+    .sort((a, b) => b.dt - a.dt);
   return sorted[0]?.s ?? null;
 }
 
@@ -186,7 +201,7 @@ export async function enrichClientRecord(clientId, clientData = {}) {
     name: getClientDisplayName(clientData, authProfile),
     email: clientData.email || clientData.clientEmail || authProfile?.email || '',
     therapyTypeLabel: getTherapyTypeLabel(clientData),
-    sessionCount: sessions.length,
+    sessionCount: pastSessions(sessions).length,
     lastSession: lastDt,
     noteCount,
     therapistId,
@@ -213,6 +228,13 @@ const QUESTIONNAIRE_SKIP = new Set([
   'createdAt','updatedAt','completedAt','phq9','coupleId','displayName','clientName',
   'name','email','clientEmail','phone','password','uid',
   'individualConsent','consentComplete','addingService','flow',
+  // Record keys and the raw stored blobs, not answers.
+  'clientId',
+  'userId',
+  'preferencesJson',
+  'fullName',
+  'profileId',
+  'metadataJson',
 ]);
 
 export function getQuestionnaireGroupedSections(client, { questionnaireOnly = false } = {}) {

@@ -43,6 +43,7 @@ import {
   formatSessionTimeLabel,
   sessionTimestamp,
   toFirestoreDate,
+  pastSessions,
 } from '../../utils/clientTherapyMetrics';
 import { getNoteSections, getNotePreview, getNoteTitle } from '../../utils/noteDisplayUtils';
 import { GlassScrim, GlassSheetSurface } from '../../components/GlassSheet';
@@ -290,7 +291,7 @@ export default function TherapistClientDetailScreen({ navigation, route }) {
       setSessions(await fetchClientSessions(clientId, { authUid: cData.authUid }));
 
       const cnData = await api(`/api/v1/clinical-notes?clientId=${clientId}`).catch(() => []);
-      setClinicalNotes(cnData || []);
+      setClinicalNotes([]); // the same list; it showed every note twice
       setTherapyNotes(cnData || []);
 
       // A therapy client logs mood through /therapy-engagement/clients/moods
@@ -325,7 +326,6 @@ export default function TherapistClientDetailScreen({ navigation, route }) {
 
   const reloadNotes = async () => {
     const cnData = await api(`/api/v1/clinical-notes?clientId=${clientId}`).catch(() => []);
-    setClinicalNotes(cnData || []);
     setTherapyNotes(cnData || []);
   };
 
@@ -509,7 +509,7 @@ export default function TherapistClientDetailScreen({ navigation, route }) {
 
         <View style={styles.kpiRow}>
           {[
-            { label: 'Sessions', value: sessions.length },
+            { label: 'Sessions', value: pastSessions(sessions).length },
             { label: 'Notes', value: therapyNotes.length + clinicalNotes.length },
             { label: 'Avg Mood', value: avgMood ?? '—' },
             { label: 'Last Session', value: lastSessionLabel },
@@ -879,14 +879,14 @@ export default function TherapistClientDetailScreen({ navigation, route }) {
                 therapyNotes.map((n) => <NoteListCard key={n.id} note={n} kind="therapy" onOpen={(note, kind) => setViewingNote({ note, kind })} />)
               )}
             </View>
-            <View style={styles.card}>
+            {clinicalNotes.length > 0 && <View style={styles.card}>
               <Text style={styles.cardSectionTitle}>Clinical notes ({clinicalNotes.length})</Text>
               {clinicalNotes.length === 0 ? (
                 <EmptyLineMobile icon="PrescriptionDocument" tone="violet" style={styles.emptyHint}>No clinical notes found.</EmptyLineMobile>
               ) : (
                 clinicalNotes.map((n) => <NoteListCard key={n.id} note={n} kind="clinical" onOpen={(note, kind) => setViewingNote({ note, kind })} />)
               )}
-            </View>
+            </View>}
           </>
         )}
 
