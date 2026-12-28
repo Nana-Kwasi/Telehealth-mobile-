@@ -102,11 +102,13 @@ const HealthRecordsScreen = () => {
     loadRecords();
   }, []);
 
+  const [myId, setMyId] = useState(null);   // a clinician's own entries cannot be changed here
   const loadRecords = async () => {
     try {
       const uid = await getStoredUserId();
       if (!uid) return;
       const data = await api(`/api/v1/patients/${uid}`).catch(() => null);
+      setMyId(uid);
       if (data?.healthRecords) setRecords(data.healthRecords);
     } catch (err) {
       console.error('Error loading records:', err);
@@ -338,6 +340,9 @@ const HealthRecordsScreen = () => {
                     ) : null)
                   )}
                 </View>
+                {r.filedBy && r.filedBy !== myId ? (
+                  <Text style={{ fontSize: 11, color: '#64748b' }}>From your clinician</Text>
+                ) : (
                 <View style={styles.recordActions}>
                   <TouchableOpacity style={styles.iconBtn} onPress={() => openEdit(idx)}>
                     <Ionicons name="pencil-outline" size={18} color={MedicalColors.primary} />
@@ -346,6 +351,7 @@ const HealthRecordsScreen = () => {
                     <Ionicons name="trash-outline" size={18} color={MedicalColors.error} />
                   </TouchableOpacity>
                 </View>
+                )}
               </View>
             );
           })
