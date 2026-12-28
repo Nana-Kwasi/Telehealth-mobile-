@@ -711,6 +711,9 @@ const DoctorDrawerNavigator = ({ profile }) => {
       <DoctorDrawer.Screen name="DoctorDiagnosticResults"  component={DoctorDiagnosticResultsScreen}  options={{ title: 'Lab & Scan Results' }} />
       <DoctorDrawer.Screen name="DoctorPreauth" options={{ title: 'Insurer approvals' }}>{() => <PreauthScreen accent={DoctorColors.primary} />}</DoctorDrawer.Screen>
       <DoctorDrawer.Screen name="DoctorReviews"            component={DoctorReviewsScreen}            options={{ title: 'Reviews' }} />
+      <DoctorDrawer.Screen name="DoctorReportIssue" options={{ title: 'Report Issue' }}>
+        {() => <ReportIssueScreen profile={profile} reporterType="doctor" accent={DoctorColors.primary} />}
+      </DoctorDrawer.Screen>
       <DoctorDrawer.Screen name="DoctorAnalytics"          component={DoctorAnalyticsScreen}          options={{ title: 'Analytics' }} />
       <DoctorDrawer.Screen name="DoctorSettings"           component={DoctorSettingsScreen}           options={{ title: 'Profile & Settings' }} />
           <DoctorDrawer.Screen name="DoctorNotifications" component={NotificationsScreen} options={{ title: 'Notifications' }} />

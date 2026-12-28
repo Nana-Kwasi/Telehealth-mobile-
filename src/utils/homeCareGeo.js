@@ -1,3 +1,4 @@
+import { coordinate } from './coordinate';
 /** Haversine distance in km between two WGS84 points. */
 export function haversineKm(lat1, lng1, lat2, lng2) {
   const a1 = Number(lat1);
@@ -18,8 +19,11 @@ export function parseCoords(entity) {
   if (!entity) return null;
   const lat = entity.latitude ?? entity.lat ?? entity.location?.latitude ?? entity.location?.lat;
   const lng = entity.longitude ?? entity.lng ?? entity.location?.longitude ?? entity.location?.lng;
-  if (!Number.isFinite(Number(lat)) || !Number.isFinite(Number(lng))) return null;
-  return { latitude: Number(lat), longitude: Number(lng) };
+  const latitude = coordinate(lat);
+  const longitude = coordinate(lng);
+  // 0,0 is what blank locations used to be saved as.
+  if (latitude === null || longitude === null || (latitude === 0 && longitude === 0)) return null;
+  return { latitude, longitude };
 }
 
 export function attachDistance(list, anchor) {

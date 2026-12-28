@@ -1,3 +1,4 @@
+import { coordinate } from '../../utils/coordinate';
 import React, { useState, useEffect } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity,
@@ -121,8 +122,8 @@ const TherapistSettingsScreen = ({ navigation }) => {
         availabilityStatus: profile.availabilityStatus,
         photoURL: profile.photoURL || null,
         sessionRate: Number.isFinite(rate) && rate > 0 ? rate : null,
-        latitude: Number.isFinite(Number(profile.latitude)) ? Number(profile.latitude) : null,
-        longitude: Number.isFinite(Number(profile.longitude)) ? Number(profile.longitude) : null,
+        latitude: coordinate(profile.latitude),
+        longitude: coordinate(profile.longitude),
       };
       await api(`/api/v1/therapists/${therapistId}`, {
         method: 'PATCH',

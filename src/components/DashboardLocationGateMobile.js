@@ -1,3 +1,4 @@
+import { coordinate } from '../utils/coordinate';
 import { useEffect, useMemo, useRef } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { api } from '../services/apiClient';
@@ -19,8 +20,8 @@ function roleTarget(role, profile) {
 
 function hasLocationData(data) {
   if (!data) return false;
-  const lat = Number(data?.latitude ?? data?.locationMeta?.latitude ?? data?.location?.latitude);
-  const lng = Number(data?.longitude ?? data?.locationMeta?.longitude ?? data?.location?.longitude);
+  const lat = coordinate(data?.latitude ?? data?.locationMeta?.latitude ?? data?.location?.latitude) ?? NaN;
+  const lng = coordinate(data?.longitude ?? data?.locationMeta?.longitude ?? data?.location?.longitude) ?? NaN;
   if (Number.isFinite(lat) && Number.isFinite(lng)) return true;
   return !!(data?.country || data?.city || data?.area || data?.region || data?.street);
 }
@@ -53,8 +54,8 @@ export default function DashboardLocationGateMobile({ role, profile, active = fa
         // No location yet — detect the current location and save it silently.
         detectAddress(async (loc) => {
           if (cancelled || !loc) return;
-          const latitude = Number.isFinite(Number(loc.latitude)) ? Number(loc.latitude) : null;
-          const longitude = Number.isFinite(Number(loc.longitude)) ? Number(loc.longitude) : null;
+          const latitude = coordinate(loc.latitude);
+          const longitude = coordinate(loc.longitude);
           if (latitude == null && !loc.city && !loc.country) return; // nothing usable
           try {
             await api(target.endpoint, {

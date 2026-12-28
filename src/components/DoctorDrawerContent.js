@@ -34,7 +34,12 @@ const drawerItems = [
   { screen: 'DoctorDiagnosticResults',  icon: 'flask-outline',           label: 'Lab & Scan Results' },
   { screen: 'DoctorPreauth',            icon: 'checkmark-done-outline',  label: 'Insurer approvals' },
   { screen: 'DoctorReviews',            icon: 'star-outline',            label: 'Reviews' },
+  { screen: 'DoctorFeedback',           icon: 'happy-outline',           label: 'Patient Feedback' },
+  { screen: 'DoctorCheckIns',           icon: 'clipboard-outline',       label: 'Check-ins' },
+  { screen: 'DoctorPromotions',         icon: 'gift-outline',            label: 'Promotions' },
+  { screen: 'DoctorFeeOffers',          icon: 'pricetag-outline',        label: 'Offers on my fee' },
   { screen: 'DoctorAnalytics',          icon: 'bar-chart-outline',       label: 'Analytics' },
+  { screen: 'DoctorReportIssue',        icon: 'document-text-outline',   label: 'Report Issue' },
   { screen: 'DoctorSettings',           icon: 'settings-outline',        label: 'Profile & Settings' },
 ];
 

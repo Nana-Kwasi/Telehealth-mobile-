@@ -68,6 +68,7 @@ const MedicalDrawerContent = ({ navigation, profile }) => {
     { name: 'MedicalCommunity', icon: 'people-outline', label: 'Community' },
     { name: 'MedicalWellness', icon: 'leaf-outline', label: 'Wellness' },
     { name: 'MedicalAiAssistant', icon: 'sparkles-outline', label: 'NessaHub Assistant' },
+    { name: 'MedicalNotificationPrefs', icon: 'notifications-outline', label: 'Notification settings' },
     { name: 'MedicalSettings', icon: 'person-outline', label: 'My Profile' },
   ];
 

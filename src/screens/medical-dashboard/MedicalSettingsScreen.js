@@ -1,3 +1,4 @@
+import { coordinate } from '../../utils/coordinate';
 import QuestionnaireAnswersMobile from '../../components/QuestionnaireAnswersMobile';
 import DateField from '../../components/provider/DateField';
 import TwoFactorChannelPicker from '../../components/TwoFactorChannelPicker';
@@ -195,8 +196,8 @@ export default function MedicalSettingsScreen({ navigation, variant = 'medical' 
     setSaving(true);
     try {
       const uid = await getStoredUserId();
-      const latitude = Number.isFinite(Number(form.latitude)) ? Number(form.latitude) : null;
-      const longitude = Number.isFinite(Number(form.longitude)) ? Number(form.longitude) : null;
+      const latitude = coordinate(form.latitude);
+      const longitude = coordinate(form.longitude);
       await api(`/api/v1/patients/${uid}`, {
         method: 'PATCH',
         body: { name: form.name, phone: form.phone, dob: form.dob, bloodType: form.bloodType, allergies: form.allergies, country: form.country || null, city: form.city || null, area: form.area || null, region: form.region || null, street: form.street || null, ghanaDigitalAddress: form.ghanaDigitalAddress || null, latitude, longitude },

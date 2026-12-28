@@ -1,3 +1,4 @@
+import { coordinate } from '../../utils/coordinate';
 import React, { useMemo, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TextInput, TouchableOpacity, ActivityIndicator, Alert } from 'react-native';
 import useAddressAutofillMobile from '../../hooks/useAddressAutofillMobile';
@@ -14,11 +15,9 @@ export default function EntityLocationSettingsScreen({ profile, collectionName =
     region: profile?.region || profile?.locationMeta?.region || profile?.location?.region || '',
     street: profile?.street || profile?.locationMeta?.street || profile?.location?.street || '',
     ghanaDigitalAddress: profile?.ghanaDigitalAddress || '',
-    latitude: Number.isFinite(Number(profile?.latitude ?? profile?.locationMeta?.latitude ?? profile?.location?.latitude))
-      ? String(profile?.latitude ?? profile?.locationMeta?.latitude ?? profile?.location?.latitude)
+    latitude: coordinate(profile?.latitude ?? profile?.locationMeta?.latitude ?? profile?.location?.latitude) !== null ? String(profile?.latitude ?? profile?.locationMeta?.latitude ?? profile?.location?.latitude)
       : '',
-    longitude: Number.isFinite(Number(profile?.longitude ?? profile?.locationMeta?.longitude ?? profile?.location?.longitude))
-      ? String(profile?.longitude ?? profile?.locationMeta?.longitude ?? profile?.location?.longitude)
+    longitude: coordinate(profile?.longitude ?? profile?.locationMeta?.longitude ?? profile?.location?.longitude) !== null ? String(profile?.longitude ?? profile?.locationMeta?.longitude ?? profile?.location?.longitude)
       : '',
   }), [profile]);
 
@@ -30,8 +29,8 @@ export default function EntityLocationSettingsScreen({ profile, collectionName =
     if (!profile?.id) return;
     setSaving(true);
     try {
-      const latitude = Number.isFinite(Number(form.latitude)) ? Number(form.latitude) : null;
-      const longitude = Number.isFinite(Number(form.longitude)) ? Number(form.longitude) : null;
+      const latitude = coordinate(form.latitude);
+      const longitude = coordinate(form.longitude);
       const payload = {
         country: form.country || null,
         city: form.city || null,
@@ -89,8 +88,8 @@ export default function EntityLocationSettingsScreen({ profile, collectionName =
             area: loc.area || prev.area || '',
             region: loc.region || prev.region || '',
             street: loc.street || prev.street || '',
-            latitude: Number.isFinite(Number(loc.latitude)) ? String(loc.latitude) : prev.latitude,
-            longitude: Number.isFinite(Number(loc.longitude)) ? String(loc.longitude) : prev.longitude,
+            latitude: coordinate(loc.latitude) !== null ? String(loc.latitude) : prev.latitude,
+            longitude: coordinate(loc.longitude) !== null ? String(loc.longitude) : prev.longitude,
           }));
         })}
         disabled={locating}

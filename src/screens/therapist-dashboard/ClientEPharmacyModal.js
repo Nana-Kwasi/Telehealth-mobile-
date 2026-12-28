@@ -1,3 +1,4 @@
+import { coordinate } from '../../utils/coordinate';
 import { IconBubbleMobile } from '../../components/EmptyStateMobile';
 // Add an e-pharmacy for several psychiatry clients at once — a copy of the
 // E-Pharmacy feature on doctor-dashboard/DoctorHomeScreen.js (state, directory
@@ -162,12 +163,8 @@ export default function ClientEPharmacyModal({ visible, onClose, therapistId }) 
         region: (br?.region || ph?.region || br?.location?.region || ph?.location?.region || '').trim(),
         street: (br?.street || ph?.street || br?.location?.street || ph?.location?.street || '').trim(),
         ghanaDigitalAddress: (br?.ghanaDigitalAddress || ph?.ghanaDigitalAddress || '').trim(),
-        latitude: Number.isFinite(Number(br?.latitude ?? ph?.latitude ?? br?.location?.latitude ?? ph?.location?.latitude))
-          ? Number(br?.latitude ?? ph?.latitude ?? br?.location?.latitude ?? ph?.location?.latitude)
-          : null,
-        longitude: Number.isFinite(Number(br?.longitude ?? ph?.longitude ?? br?.location?.longitude ?? ph?.location?.longitude))
-          ? Number(br?.longitude ?? ph?.longitude ?? br?.location?.longitude ?? ph?.location?.longitude)
-          : null,
+        latitude: coordinate(br?.latitude ?? ph?.latitude ?? br?.location?.latitude ?? ph?.location?.latitude),
+        longitude: coordinate(br?.longitude ?? ph?.longitude ?? br?.location?.longitude ?? ph?.location?.longitude),
         phone: (br?.phone || ph?.phone || '').trim(),
         pharmacyId: ephPharmacyId,
         branchId: ephBranchId,
