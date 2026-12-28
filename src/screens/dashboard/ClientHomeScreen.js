@@ -1,4 +1,5 @@
 import { usePlatformFeatures, featureOn, SCREEN_FEATURE } from '../../utils/platformFeatures';
+import { isBookedSession } from '../../utils/sessionStatus';
 import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
@@ -212,7 +213,7 @@ const ClientHomeScreen = ({ navigation }) => {
           try {
             const calls = await api(`/api/v1/scheduled-calls?clientId=${clientId}`);
             const sessions = (Array.isArray(calls) ? calls : [])
-              .filter(s => s.status === 'scheduled' && new Date(s.scheduledTime || s.scheduledAt || s.startsAt) >= new Date())
+              .filter(s => isBookedSession(s.status) && new Date(s.scheduledTime || s.scheduledAt || s.startsAt) >= new Date())
               .sort((a, b) => new Date(a.scheduledTime || a.scheduledAt || a.startsAt) - new Date(b.scheduledTime || b.scheduledAt || b.startsAt));
             if (!cancelled) setNextSession(sessions.length > 0 ? sessions[0] : null);
           } catch {}
@@ -343,7 +344,7 @@ const ClientHomeScreen = ({ navigation }) => {
       setMoodTrendData(moodTrend);
 
       const upcoming = allCalls
-        .filter(s => s.status === 'scheduled')
+        .filter(s => isBookedSession(s.status))
         .map(s => ({ ...s, scheduledTime: s.scheduledTime?.toDate?.() || s.scheduledTime }))
         .filter(s => new Date(s.scheduledTime) >= now)
         .sort((a, b) => new Date(a.scheduledTime) - new Date(b.scheduledTime));

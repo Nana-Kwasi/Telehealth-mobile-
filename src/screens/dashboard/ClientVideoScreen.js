@@ -1,4 +1,5 @@
 import { FollowUpOffer } from '../../components/FollowUpTimeMobile';
+import { isBookedSession } from '../../utils/sessionStatus';
 import { payForBooking } from '../../services/paystack';
 import { therapistFee } from '../../utils/therapistFee';
 import { EmptyLineMobile } from '../../components/EmptyStateMobile';
@@ -370,7 +371,7 @@ const ClientVideoScreen = ({ navigation }) => {
                     <Text style={styles.sessionDuration}>
                       Duration: {session.duration || 30} minutes
                     </Text>
-                    {canJoin && session.status === 'scheduled' && (
+                    {canJoin && isBookedSession(session.status) && (
                       <TouchableOpacity
                         style={styles.joinButton}
                         onPress={() => {
