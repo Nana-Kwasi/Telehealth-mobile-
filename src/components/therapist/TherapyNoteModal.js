@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import DateField from '../provider/DateField';
 import {
   View,
   Text,
@@ -75,20 +76,10 @@ export default function TherapyNoteModal({ visible, client, onClose, onSave }) {
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.form} keyboardShouldPersistTaps="handled">
               <Text style={styles.sectionTitle}>Session Information</Text>
               <Field label="Date *">
-                <TextInput
-                  style={styles.input}
-                  value={noteData.sessionDate}
-                  onChangeText={(v) => setNoteData((p) => ({ ...p, sessionDate: v }))}
-                  placeholder="YYYY-MM-DD"
-                />
+                <DateField style={{}} accent="#2f7d43" value={noteData.sessionDate} onChange={(v) => setNoteData((p) => ({ ...p, sessionDate: v }))} />
               </Field>
               <Field label="Time">
-                <TextInput
-                  style={styles.input}
-                  value={noteData.sessionTime}
-                  onChangeText={(v) => setNoteData((p) => ({ ...p, sessionTime: v }))}
-                  placeholder="HH:MM"
-                />
+                <DateField style={{}} accent="#2f7d43" timeOnly value={noteData.sessionTime} onChange={(v) => setNoteData((p) => ({ ...p, sessionTime: v }))} />
               </Field>
               <Field label="Session #">
                 <TextInput

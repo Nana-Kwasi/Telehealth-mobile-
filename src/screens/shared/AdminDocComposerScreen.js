@@ -32,6 +32,7 @@ export default function AdminDocComposerScreen({ role = 'DOCTOR' }) {
   const [text, setText] = useState('');
   const [busy, setBusy] = useState('');
   const [note, setNote] = useState('');
+  const [filed, setFiled] = useState('');   // the text already filed, so it is not filed twice
 
   useEffect(() => {
     (async () => {
@@ -46,6 +47,14 @@ export default function AdminDocComposerScreen({ role = 'DOCTOR' }) {
   }, [role]);
 
   const current = KINDS.find((k) => k.kind === kind);
+
+  // A draft belongs to one person and one kind of document: never file it under another.
+  const pick = (setter, now) => (next) => {
+    if (busy || next === now) return;
+    setter(next); setText(''); setNote(''); setFiled('');
+  };
+  const pickPatient = pick(setPatientId, patientId);
+  const pickKind = pick(setKind, kind);
 
   const draft = async () => {
     if (!patientId) { setNote(`Choose a ${who} first.`); return; }
@@ -70,6 +79,7 @@ export default function AdminDocComposerScreen({ role = 'DOCTOR' }) {
         method: 'POST', body: { kind, patientId, text },
       });
       setNote(res?.message || 'Filed.');
+      setFiled(text);
     } catch (e) {
       setNote(e?.message || 'That could not be filed.');
     } finally { setBusy(''); }
@@ -84,7 +94,7 @@ export default function AdminDocComposerScreen({ role = 'DOCTOR' }) {
       <View style={styles.card}>
         <View style={styles.row}>
           {KINDS.map((k) => (
-            <TouchableOpacity key={k.kind} onPress={() => setKind(k.kind)}
+            <TouchableOpacity key={k.kind} onPress={() => pickKind(k.kind)}
               style={[styles.chip, kind === k.kind && [styles.chipOn, green]]}>
               <Text style={[styles.chipText, kind === k.kind && styles.chipTextOn]}>{k.title}</Text>
             </TouchableOpacity>
@@ -93,7 +103,7 @@ export default function AdminDocComposerScreen({ role = 'DOCTOR' }) {
         <Text style={styles.label}>{Who}</Text>
         <ScrollView showsVerticalScrollIndicator={false} horizontal showsHorizontalScrollIndicator={false}>
           {patients.map((p) => (
-            <TouchableOpacity key={p.id} onPress={() => setPatientId(p.id)}
+            <TouchableOpacity key={p.id} onPress={() => pickPatient(p.id)}
               style={[styles.chip, patientId === p.id && [styles.chipOn, green]]}>
               <Text style={[styles.chipText, patientId === p.id && styles.chipTextOn]}>{p.name}</Text>
             </TouchableOpacity>
@@ -118,7 +128,7 @@ export default function AdminDocComposerScreen({ role = 'DOCTOR' }) {
               <Ionicons name="share-outline" size={15} color="#2c3040" />
               <Text style={styles.ghostText}>Share / print</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={[styles.primary, green, { marginTop: 0 }, busy && styles.off]} onPress={fileIt} disabled={!!busy}>
+            <TouchableOpacity style={[styles.primary, green, { marginTop: 0 }, (busy || filed === text) && styles.off]} onPress={fileIt} disabled={!!busy || filed === text}>
               <Text style={styles.primaryText}>File to record</Text>
             </TouchableOpacity>
           </View>

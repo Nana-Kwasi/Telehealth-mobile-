@@ -1,4 +1,5 @@
 import { CalendarDays, CalendarOff, Users, ShieldCheck, Megaphone, TrendingUp } from 'lucide-react-native';
+import DateField from '../../components/provider/DateField';
 import EmptyStateMobile, { IconBubbleMobile, IconHeadingMobile } from '../../components/EmptyStateMobile';
 import { usePlatformFeatures, featureOn } from '../../utils/platformFeatures';
 import React, { useCallback, useEffect, useState } from 'react';
@@ -10,7 +11,6 @@ import { TemplatesMobile } from '../../components/TemplatesMobile';
 /*
  * Practice on mobile: goals, waitlist, time off, policies, calendar sync,
  * announcements and templates. Same endpoints as web.
- * Dates are typed as YYYY-MM-DD HH:MM in local time, to avoid a date-picker dependency.
  */
 
 const fmtTime = (d) => (d ? new Date(d).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '');
@@ -322,15 +322,18 @@ function TimeOff({ accent }) {
   const fromIso = parseLocal(from), toIso = parseLocal(to);
 
   useEffect(() => {
-    setClashes(null);
-    if (!fromIso || !toIso || new Date(toIso) <= new Date(fromIso)) return;
-    api(`/api/v1/practice/time-off/clashes?startsAt=${encodeURIComponent(fromIso)}&endsAt=${encodeURIComponent(toIso)}`).then(setClashes).catch(() => {});
+    setClashes(null); setError('');
+    if (!fromIso || !toIso || new Date(toIso) <= new Date(fromIso)) return undefined;
+    let live = true;
+    api(`/api/v1/practice/time-off/clashes?startsAt=${encodeURIComponent(fromIso)}&endsAt=${encodeURIComponent(toIso)}`).then((c) => { if (live) setClashes(Array.isArray(c) ? c : []); })
+      .catch(() => { if (live) setError('Could not check your booked sessions. Change the time or try again.'); });
+    return () => { live = false; };
   }, [fromIso, toIso]);
 
   const add = async () => {
     setBusy(true); setError(''); setMsg('');
     try {
-      const r = await api('/api/v1/practice/time-off', { method: 'POST', body: { startsAt: fromIso, endsAt: toIso, reason, cancelSessions: cancel, notifyClients: true } });
+      const r = await api('/api/v1/practice/time-off', { method: 'POST', body: { startsAt: fromIso, endsAt: toIso, reason, cancelSessions: cancel && clashes.length > 0, notifyClients: true } });
       setMsg(`Time off saved.${r.cancelled ? ` ${r.cancelled} cancelled.` : ''}${r.refundsRequested ? ` ${r.refundsRequested} paid session(s) will be refunded in full.` : ''}`);
       setFrom(''); setTo(''); setReason(''); load();
     } catch (e) { setError(e?.message || 'Could not save.'); }
@@ -341,8 +344,8 @@ function TimeOff({ accent }) {
     <View style={s.card}>
       <IconHeadingMobile icon={CalendarOff} tone="amber">Time off</IconHeadingMobile>
       <Text style={s.muted}>No one can book you during time off.</Text>
-      <TextInput style={s.input} placeholder="From: YYYY-MM-DD HH:MM" value={from} onChangeText={setFrom} />
-      <TextInput style={s.input} placeholder="To: YYYY-MM-DD HH:MM" value={to} onChangeText={setTo} />
+      <DateField style={{ marginTop: 8 }} accent={accent} withTime placeholder="From: date and time" value={from} onChange={setFrom} />
+      <DateField style={{ marginTop: 8 }} accent={accent} withTime placeholder="To: date and time" value={to} onChange={setTo} />
       <TextInput style={s.input} placeholder="Reason (only you see it)" value={reason} onChangeText={setReason} />
       {clashes && clashes.length > 0 ? (
         <View style={[s.gaps, { marginTop: 8 }]}>
@@ -353,8 +356,8 @@ function TimeOff({ accent }) {
       ) : null}
       {msg ? <Text style={s.ok}>{msg}</Text> : null}
       {error ? <Text style={s.err}>{error}</Text> : null}
-      <TouchableOpacity style={[s.btn, { backgroundColor: accent }, (busy || !fromIso || !toIso) && { opacity: 0.5 }]} disabled={busy || !fromIso || !toIso} onPress={add}>
-        <Text style={s.btnText}>{busy ? 'Saving…' : 'Add time off'}</Text>
+      <TouchableOpacity style={[s.btn, { backgroundColor: accent }, (busy || !clashes) && { opacity: 0.5 }]} disabled={busy || !clashes} onPress={add}>
+        <Text style={s.btnText}>{busy ? 'Saving…' : clashes?.length && cancel ? `Add time off and cancel ${clashes.length} session${clashes.length === 1 ? '' : 's'}` : 'Add time off'}</Text>
       </TouchableOpacity>
       {list.map((t) => (
         <View key={t.id} style={s.row}>

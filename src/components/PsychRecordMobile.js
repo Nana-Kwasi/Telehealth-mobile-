@@ -1,4 +1,5 @@
 import EmptyStateMobile, { IconBubbleMobile } from './EmptyStateMobile';
+import DateField from './provider/DateField';
 import React, { useCallback, useEffect, useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, ActivityIndicator, Linking } from 'react-native';
 import { api } from '../services/apiClient';
@@ -261,7 +262,7 @@ function PlanFormMobile({ clientId, current, accent, onCancel, onSaved }) {
           <TextInput style={s.input} placeholder="Goal" value={g.goal} onChangeText={(t) => setGoal(i, 'goal', t)} />
           <TextInput style={s.input} placeholder="Objectives" value={g.objectives || ''} onChangeText={(t) => setGoal(i, 'objectives', t)} />
           <TextInput style={s.input} placeholder="Interventions" value={g.interventions || ''} onChangeText={(t) => setGoal(i, 'interventions', t)} />
-          <TextInput style={s.input} placeholder="Target date (YYYY-MM-DD)" value={g.targetDate || ''} onChangeText={(t) => setGoal(i, 'targetDate', t)} />
+          <DateField style={{ marginTop: 8 }} accent={accent} optional minimumDate={new Date()} placeholder="Target date" value={g.targetDate || ''} onChange={(t) => setGoal(i, 'targetDate', t)} />
           <View style={s.chips}>
             {['open', 'met', 'dropped'].map((st) => <Chip key={st} label={st} accent={accent} on={g.status === st} onPress={() => setGoal(i, 'status', st)} />)}
             {goals.length > 1 ? <Link label="Remove" accent={accent} onPress={() => setGoals((gs) => gs.filter((_, j) => j !== i))} /> : null}
@@ -270,7 +271,7 @@ function PlanFormMobile({ clientId, current, accent, onCancel, onSaved }) {
       ))}
       <Link label="+ Add goal" accent={accent} onPress={() => setGoals((gs) => [...gs, emptyGoal()])} />
       <TextInput style={s.input} placeholder="Session frequency, e.g. weekly" value={frequency} onChangeText={setFrequency} />
-      <TextInput style={s.input} placeholder="Review date (YYYY-MM-DD)" value={reviewDate} onChangeText={setReviewDate} />
+      <DateField style={{ marginTop: 8 }} accent={accent} optional minimumDate={new Date()} placeholder="Review date" value={reviewDate} onChange={setReviewDate} />
       {error ? <Text style={s.err}>{error}</Text> : null}
       <View style={s.actions}><Link label="Cancel" accent={accent} onPress={onCancel} /><Btn label={busy ? 'Saving…' : 'Save plan'} accent={accent} disabled={busy || !problem.trim()} onPress={save} /></View>
     </View>

@@ -1,4 +1,5 @@
 import useTherapistGround from '../hooks/useTherapistGround';
+import DateField from './provider/DateField';
 import { IconBubbleMobile } from './EmptyStateMobile';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { View, Text, StyleSheet, FlatList, TouchableOpacity, TextInput, Modal, ScrollView, Alert, ActivityIndicator, RefreshControl } from 'react-native';
@@ -241,7 +242,7 @@ export function LicenceCardMobile({ accent = '#1e6bb8' }) {
       {form ? <View style={{ gap: 6, marginTop: 8 }}>
         <TextInput style={s.input} placeholder="Licensing body" value={form.licenceBody} onChangeText={v => setForm({ ...form, licenceBody: v })} />
         <TextInput style={s.input} placeholder="Licence number" value={form.licenceNo} onChangeText={v => setForm({ ...form, licenceNo: v })} />
-        <TextInput style={s.input} placeholder="Expiry (YYYY-MM-DD)" value={form.licenceExpiry} onChangeText={v => setForm({ ...form, licenceExpiry: v })} />
+        <DateField style={{ marginBottom: 12 }} optional placeholder="Expiry date" value={form.licenceExpiry} onChange={v => setForm({ ...form, licenceExpiry: v })} />
         <TouchableOpacity onPress={save} disabled={!form.licenceNo?.trim()} style={[s.btn, { backgroundColor: accent }]}><Text style={s.btnT}>Send for verification</Text></TouchableOpacity>
       </View> : <TouchableOpacity onPress={() => setForm({ licenceBody: d?.licenceBody || 'Medical & Dental Council', licenceNo: d?.licenceNo || '', licenceExpiry: d?.licenceExpiry || '' })}><Text style={{ color: accent, fontWeight: '800', marginTop: 6 }}>{st === 'NOT_SUBMITTED' ? 'Submit licence' : 'Update'}</Text></TouchableOpacity>}
     </View>

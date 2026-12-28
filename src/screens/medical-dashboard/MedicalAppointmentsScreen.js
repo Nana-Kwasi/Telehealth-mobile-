@@ -1,4 +1,5 @@
 import { FollowUpOffer } from '../../components/FollowUpTimeMobile';
+import DateField from '../../components/provider/DateField';
 import { IconBubbleMobile, EmptyLineMobile } from '../../components/EmptyStateMobile';
 import { useState, useEffect, useCallback } from 'react';
 import {
@@ -1042,25 +1043,11 @@ const MedicalAppointmentsScreen = ({ navigation, route }) => {
             </View>
 
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 16 }}>
-              <Text style={styles.formLabel}>New Date (YYYY-MM-DD)</Text>
-              <TextInput
-                style={styles.formInput}
-                value={rescheduleDate}
-                onChangeText={setRescheduleDate}
-                placeholder="e.g., 2026-04-15"
-                placeholderTextColor={MedicalColors.textLight}
-                keyboardType="numbers-and-punctuation"
-              />
+              <Text style={styles.formLabel}>New date</Text>
+              <DateField style={{ marginBottom: 12 }} minimumDate={new Date()} value={rescheduleDate} onChange={setRescheduleDate} />
 
-              <Text style={styles.formLabel}>New Time (HH:MM)</Text>
-              <TextInput
-                style={styles.formInput}
-                value={rescheduleTime}
-                onChangeText={setRescheduleTime}
-                placeholder="e.g., 14:00"
-                placeholderTextColor={MedicalColors.textLight}
-                keyboardType="numbers-and-punctuation"
-              />
+              <Text style={styles.formLabel}>New time</Text>
+              <DateField style={{ marginBottom: 16 }} timeOnly value={rescheduleTime} onChange={setRescheduleTime} />
 
               {rescheduleError ? (
                 <View style={styles.errorBox}>

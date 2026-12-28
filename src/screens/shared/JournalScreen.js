@@ -1,4 +1,5 @@
 import EmptyStateMobile, { IconBubbleMobile } from '../../components/EmptyStateMobile';
+import DateField from '../../components/provider/DateField';
 import React, { useCallback, useEffect, useState } from 'react';
 import { ScrollView, View, Text, TextInput, TouchableOpacity, Image, Alert, Dimensions, StyleSheet } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
@@ -430,7 +431,7 @@ function EditorMobile({ initial, accent, onCancel, onSaved }) {
     <View style={s.card}>
       <Text style={s.title}>{initial.id ? 'Edit entry' : 'New entry'}</Text>
       {initial.prompt ? <Text style={[s.detail, { backgroundColor: green ? PALE : '#eef2ff', padding: green ? 12 : 8, borderRadius: green ? 12 : 8, color: green ? '#1d4a2c' : '#3730a3' }]}>{initial.prompt}</Text> : null}
-      <TextInput style={s.input} value={date} onChangeText={setDate} placeholder="Date YYYY-MM-DD" autoCapitalize="none" />
+      <DateField style={{ marginBottom: 12 }} value={date} onChange={setDate} />
       <View style={s.chips}>{AREAS.map(([k, l]) => <Chip key={k} label={l} accent={accent} on={area === k} onPress={() => setArea(k)} />)}</View>
       <Text style={[s.muted, { marginTop: 10 }]}>How do you feel?</Text>
       <View style={s.chips}>

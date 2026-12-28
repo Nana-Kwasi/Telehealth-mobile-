@@ -1,4 +1,5 @@
 import { IconBubbleMobile, EmptyLineMobile } from '../../components/EmptyStateMobile';
+import DateField from '../../components/provider/DateField';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import {
@@ -411,13 +412,7 @@ export default function TherapistNotesScreen({ profile, route, navigation }) {
         </View>
         <View style={styles.formGroup}>
           <Text style={styles.formLabel}>Session date</Text>
-          <TextInput
-            style={styles.formInput}
-            value={noteForm.sessionDate}
-            onChangeText={(v) => setNoteForm((p) => ({ ...p, sessionDate: v }))}
-            placeholder="YYYY-MM-DD"
-            placeholderTextColor={TherapistColors.textLight}
-          />
+          <DateField style={{ marginBottom: 12 }} accent="#2f7d43" value={noteForm.sessionDate} onChange={(v) => setNoteForm((p) => ({ ...p, sessionDate: v }))} />
         </View>
         {/* Fills the four SOAP fields below. Offered only for SOAP, because
             those are the fields the draft produces — on a discharge summary it

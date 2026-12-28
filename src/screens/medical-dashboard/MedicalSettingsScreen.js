@@ -1,4 +1,5 @@
 import QuestionnaireAnswersMobile from '../../components/QuestionnaireAnswersMobile';
+import DateField from '../../components/provider/DateField';
 import TwoFactorChannelPicker from '../../components/TwoFactorChannelPicker';
 import PhoneForSmsMobile from '../../components/PhoneForSmsMobile';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
@@ -484,11 +485,13 @@ export default function MedicalSettingsScreen({ navigation, variant = 'medical' 
               {[
                 { label: 'Full Name', key: 'name', placeholder: 'Your full name', autoCapitalize: 'words' },
                 { label: 'Phone Number', key: 'phone', placeholder: '+233 20 000 0000', keyboardType: 'phone-pad' },
-                { label: 'Date of Birth', key: 'dob', placeholder: 'YYYY-MM-DD' },
+                { label: 'Date of Birth', key: 'dob' },
               ].map(({ label, key, ...opts }) => (
                 <View key={key} style={s.fieldGroup}>
                   <Text style={s.label}>{label}</Text>
-                  <TextInput style={s.input} value={form[key]} onChangeText={v => setForm(f => ({ ...f, [key]: v }))} placeholderTextColor={C.textLight} {...opts} />
+                  {key === 'dob'
+                    ? <DateField style={{}} optional maximumDate={new Date()} placeholder="Choose date of birth" value={form.dob} onChange={v => setForm(f => ({ ...f, dob: v }))} />
+                    : <TextInput style={s.input} value={form[key]} onChangeText={v => setForm(f => ({ ...f, [key]: v }))} placeholderTextColor={C.textLight} {...opts} />}
                 </View>
               ))}
               <View style={s.fieldGroup}>

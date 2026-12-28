@@ -1,4 +1,5 @@
 import { EmptyLineMobile } from './EmptyStateMobile';
+import DateField from './provider/DateField';
 import React, { useCallback, useEffect, useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, Alert, ActivityIndicator, Linking, Switch } from 'react-native';
 import { api } from '../services/apiClient';
@@ -108,8 +109,8 @@ export function InsuranceCardsMobile({ accent = '#2563eb' }) {
           <TextInput style={s.input} autoCapitalize="characters" value={form.memberNo} onChangeText={v => setForm({ ...form, memberNo: v })} placeholder="As printed on your card" placeholderTextColor="#94a3b8" />
           <Text style={s.label}>Name on card (if different)</Text>
           <TextInput style={s.input} value={form.memberName} onChangeText={v => setForm({ ...form, memberName: v })} />
-          <Text style={s.label}>Date of birth (YYYY-MM-DD)</Text>
-          <TextInput style={s.input} value={form.dateOfBirth} onChangeText={v => setForm({ ...form, dateOfBirth: v })} placeholder="1990-03-02" placeholderTextColor="#94a3b8" />
+          <Text style={s.label}>Date of birth</Text>
+          <DateField style={{}} accent={accent} optional maximumDate={new Date()} value={form.dateOfBirth} onChange={v => setForm({ ...form, dateOfBirth: v })} />
           <View style={[s.consent, agreed && { borderColor: accent }]}>
             <Switch value={agreed} onValueChange={setAgreed} trackColor={{ true: accent }} />
             <Text style={s.consentText}><Text style={{ fontWeight: '800' }}>I agree to share my claim details with my insurer. </Text>{consent.text || 'NessaHub sends the insurer what they need to pay: service, medicines, amounts, provider and diagnosis code. You can withdraw at any time.'}</Text>

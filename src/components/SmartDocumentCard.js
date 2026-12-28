@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import DateField from './provider/DateField';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, ActivityIndicator, Switch } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as DocumentPicker from 'expo-document-picker';
@@ -115,8 +116,8 @@ export default function SmartDocumentCard({ patientId = null, onFiled, accent = 
 
           <Text style={styles.label}>Record name</Text>
           <TextInput style={styles.input} value={record.name} onChangeText={(t) => setRecord({ ...record, name: t })} />
-          <Text style={styles.label}>Date (YYYY-MM-DD)</Text>
-          <TextInput style={styles.input} value={record.date} onChangeText={(t) => setRecord({ ...record, date: t })} />
+          <Text style={styles.label}>Date</Text>
+          <DateField style={{}} value={record.date} onChange={(t) => setRecord({ ...record, date: t })} />
           <Text style={styles.label}>Notes</Text>
           <TextInput style={[styles.input, { minHeight: 70 }]} multiline textAlignVertical="top"
             value={record.notes} onChangeText={(t) => setRecord({ ...record, notes: t })} />

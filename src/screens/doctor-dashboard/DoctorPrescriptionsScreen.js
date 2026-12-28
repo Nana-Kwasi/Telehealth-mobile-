@@ -1,4 +1,5 @@
 import { IconBubbleMobile, EmptyLineMobile } from '../../components/EmptyStateMobile';
+import DateField from '../../components/provider/DateField';
 import { doseTimes, DOSE_TIME_FIELDS, retime } from '../../utils/doseTimes';
 import React, { useState, useCallback, useEffect, useMemo } from 'react';
 import { RxAdviceMobile, RxInsurancePickerMobile, attachRxCardMobile } from '../../components/ProviderInsuranceMobile';
@@ -1167,13 +1168,7 @@ export default function DoctorPrescriptionsScreen() {
               {/* Follow-up Date */}
               <View style={styles.fieldGroup}>
                 <Text style={styles.fieldLabel}>Follow-up Date</Text>
-                <TextInput
-                  style={styles.input}
-                  placeholder="YYYY-MM-DD"
-                  placeholderTextColor="#94a3b8"
-                  value={form.followUpDate}
-                  onChangeText={v => setForm(p => ({ ...p, followUpDate: v }))}
-                />
+                <DateField style={{ marginBottom: 12 }} accent="#0c4a6e" optional minimumDate={new Date()} value={form.followUpDate} onChange={v => setForm(p => ({ ...p, followUpDate: v }))} />
               </View>
 
               {/* E-pharmacy branch routing (optional); labels are branch-only */}
@@ -1616,8 +1611,7 @@ export default function DoctorPrescriptionsScreen() {
                       <View style={styles.medFieldRow}>
                         <TextInput style={[styles.input, { flex: 1 }]} placeholder="# Refills (0-5)" placeholderTextColor="#94a3b8" keyboardType="numeric"
                           value={med.refill?.count} onChangeText={v => updateMedNested(i, 'refill', 'count', Math.min(5, parseInt(v) || 0).toString())} />
-                        <TextInput style={[styles.input, { flex: 1.5 }]} placeholder="Expiry (YYYY-MM-DD)" placeholderTextColor="#94a3b8"
-                          value={med.refill?.expiryDate} onChangeText={v => updateMedNested(i, 'refill', 'expiryDate', v)} />
+                        <DateField style={{ flex: 1.5 }} accent="#0c4a6e" optional minimumDate={new Date()} placeholder="Expiry date" value={med.refill?.expiryDate} onChange={v => updateMedNested(i, 'refill', 'expiryDate', v)} />
                       </View>
                     )}
 

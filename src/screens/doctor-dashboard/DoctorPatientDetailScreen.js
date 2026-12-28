@@ -1,4 +1,5 @@
 import { IconBubbleMobile } from '../../components/EmptyStateMobile';
+import DateField from '../../components/provider/DateField';
 import { doseWhen } from '../../utils/doseTimes';
 import React, { useState, useEffect, useCallback } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
@@ -377,7 +378,7 @@ export default function DoctorPatientDetailScreen({ route, navigation }) {
   };
 
   const doReschedule = async () => {
-    if (!rescheduleDate.trim()) { Alert.alert('Validation', 'Please enter a date (YYYY-MM-DD).'); return; }
+    if (!rescheduleDate.trim()) { Alert.alert('Validation', 'Please enter a date.'); return; }
     setRescheduling(true);
     try {
       await api(`/api/v1/care/appointments/${rescheduleAppt.id}/reschedule`, {
@@ -1445,24 +1446,10 @@ export default function DoctorPatientDetailScreen({ route, navigation }) {
             <Text style={[styles.dischargeSub, { marginBottom: 12 }]}>
               Update the date and time for this appointment.
             </Text>
-            <Text style={styles.formLabel}>New Date (YYYY-MM-DD) *</Text>
-            <TextInput
-              style={[styles.formInput, { marginBottom: 12 }]}
-              placeholder="e.g. 2026-05-15"
-              placeholderTextColor="#94a3b8"
-              value={rescheduleDate}
-              onChangeText={setRescheduleDate}
-              keyboardType="numbers-and-punctuation"
-            />
-            <Text style={styles.formLabel}>New Time (HH:MM)</Text>
-            <TextInput
-              style={[styles.formInput, { marginBottom: 16 }]}
-              placeholder="e.g. 10:30"
-              placeholderTextColor="#94a3b8"
-              value={rescheduleTime}
-              onChangeText={setRescheduleTime}
-              keyboardType="numbers-and-punctuation"
-            />
+            <Text style={styles.formLabel}>New date *</Text>
+            <DateField style={{ marginBottom: 12 }} minimumDate={new Date()} value={rescheduleDate} onChange={setRescheduleDate} />
+            <Text style={styles.formLabel}>New time</Text>
+            <DateField style={{ marginBottom: 16 }} timeOnly value={rescheduleTime} onChange={setRescheduleTime} />
             <View style={{ flexDirection: 'row', gap: 10 }}>
               <TouchableOpacity style={[styles.saveBtn, { flex: 1, backgroundColor: '#f1f5f9' }]} onPress={() => setShowReschedule(false)}>
                 <Text style={[styles.saveBtnText, { color: '#64748b' }]}>Cancel</Text>

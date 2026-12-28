@@ -1,4 +1,5 @@
 import { IconBubbleMobile, EmptyLineMobile } from '../../components/EmptyStateMobile';
+import DateField from '../../components/provider/DateField';
 import React, { useState, useEffect } from 'react';
 import {
   View,
@@ -543,24 +544,12 @@ export default function DoctorAppointmentsScreen({ route, navigation }) {
               )}
 
               {/* Date */}
-              <Text style={styles.fieldLabel}>Date (YYYY-MM-DD) *</Text>
-              <TextInput
-                style={styles.input}
-                placeholder="e.g. 2025-04-20"
-                placeholderTextColor="#94a3b8"
-                value={bookDate}
-                onChangeText={setBookDate}
-              />
+              <Text style={styles.fieldLabel}>Date *</Text>
+              <DateField style={{ marginBottom: 12 }} minimumDate={new Date()} value={bookDate} onChange={setBookDate} />
 
               {/* Time */}
-              <Text style={styles.fieldLabel}>Time (HH:MM) *</Text>
-              <TextInput
-                style={styles.input}
-                placeholder="e.g. 09:30"
-                placeholderTextColor="#94a3b8"
-                value={bookForm.time}
-                onChangeText={v => setBookForm(p => ({ ...p, time: v }))}
-              />
+              <Text style={styles.fieldLabel}>Time *</Text>
+              <DateField style={{ marginBottom: 12 }} timeOnly value={bookForm.time} onChange={v => setBookForm(p => ({ ...p, time: v }))} />
 
               {/* Type */}
               <Text style={styles.fieldLabel}>Consultation Type</Text>

@@ -1,4 +1,5 @@
 import EmptyStateMobile, { IconBubbleMobile, IconHeadingMobile } from './EmptyStateMobile';
+import DateField from './provider/DateField';
 import React, { useEffect, useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity } from 'react-native';
 import { api } from '../services/apiClient';
@@ -144,7 +145,7 @@ export function TemplateFieldsMobile({ fields, answers, onChange, accent = '#4f4
             <Text style={s.strong}>{f.label}{f.required ? <Text style={{ color: '#b91c1c' }}> *</Text> : null}</Text>
             {f.type === 'short' && <TextInput style={s.input} value={v || ''} maxLength={300} onChangeText={(t) => set(f.id, t)} />}
             {f.type === 'long' && <TextInput style={[s.input, { minHeight: 90, textAlignVertical: 'top' }]} multiline value={v || ''} maxLength={5000} onChangeText={(t) => set(f.id, t)} />}
-            {f.type === 'date' && <TextInput style={s.input} placeholder="YYYY-MM-DD" value={v || ''} onChangeText={(t) => set(f.id, t)} />}
+            {f.type === 'date' && <DateField style={{}} optional value={v || ''} onChange={(t) => set(f.id, t)} />}
             {f.type === 'choice' && <View style={s.chips}>{f.options.map((o) => <Chip key={o} label={o} accent={accent} on={v === o} onPress={() => set(f.id, o)} />)}</View>}
             {f.type === 'multi' && (
               <View style={s.chips}>

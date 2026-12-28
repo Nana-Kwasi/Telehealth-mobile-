@@ -1,4 +1,5 @@
 import QuestionnaireAnswersMobile from '../../components/QuestionnaireAnswersMobile';
+import DateField from '../../components/provider/DateField';
 import { doseWhen } from '../../utils/doseTimes';
 import { IconBubbleMobile, EmptyLineMobile } from '../../components/EmptyStateMobile';
 import { usePlatformFeatures, featureOn, SCREEN_FEATURE } from '../../utils/platformFeatures';
@@ -953,13 +954,7 @@ export default function TherapistClientDetailScreen({ navigation, route }) {
                 <TextInput style={[styles.input, styles.textArea]} placeholder="Description" multiline value={goalForm.description} onChangeText={(t) => setGoalForm((p) => ({ ...p, description: t }))} />
                 {/* Target date and priority bring this form to parity with the web
                     therapist dashboard, which collected both while mobile did not. */}
-                <TextInput
-                  style={styles.input}
-                  placeholder="Target date (YYYY-MM-DD)"
-                  value={goalForm.targetDate}
-                  onChangeText={(t) => setGoalForm((p) => ({ ...p, targetDate: t }))}
-                  autoCapitalize="none"
-                />
+                <DateField style={{ marginBottom: 12 }} accent="#2f7d43" optional minimumDate={new Date()} placeholder="Target date" value={goalForm.targetDate} onChange={(t) => setGoalForm((p) => ({ ...p, targetDate: t }))} />
                 <View style={{ flexDirection: 'row', gap: 8 }}>
                   {['high', 'medium', 'low'].map((level) => {
                     const active = (goalForm.priority || 'medium') === level;

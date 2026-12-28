@@ -1,4 +1,5 @@
 import { EmptyLineMobile } from './EmptyStateMobile';
+import DateField from './provider/DateField';
 import React, { useState, useEffect, useCallback } from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, Share } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -83,11 +84,11 @@ export default function BillingAssistantCard({ accent = '#2a3ea8' }) {
         {form ? (
           <View>
             {[['provider', 'Insurer (e.g. NHIS)'], ['policyNumber', 'Policy / membership number'],
-              ['memberName', 'Member name on the card'], ['planName', 'Plan (optional)'],
-              ['validTo', 'Valid until (YYYY-MM-DD)']].map(([k, ph]) => (
+              ['memberName', 'Member name on the card'], ['planName', 'Plan (optional)']].map(([k, ph]) => (
               <TextInput key={k} style={styles.input} placeholder={ph} placeholderTextColor="#8a8f9e"
                 value={form[k]} onChangeText={(t) => setForm({ ...form, [k]: t })} />
             ))}
+            <DateField style={{ marginBottom: 10 }} accent={accent} optional placeholder="Valid until" value={form.validTo} onChange={(t) => setForm({ ...form, validTo: t })} />
             <View style={styles.row}>
               <TouchableOpacity style={[styles.primary, { backgroundColor: accent }]} onPress={submit}>
                 <Text style={styles.primaryText}>Submit for verification</Text>

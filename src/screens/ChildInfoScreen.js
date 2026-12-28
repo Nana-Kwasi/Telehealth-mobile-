@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import DateField from '../components/provider/DateField';
 import {
   View,
   Text,
@@ -193,15 +194,9 @@ const ChildInfoScreen = ({ navigation }) => {
             <Text style={styles.label}>
               Date of Birth <Text style={styles.required}>*</Text>
             </Text>
-            <TextInput
-              style={[styles.input, errors.dateOfBirth && styles.inputError]}
-              value={formData.dateOfBirth}
-              onChangeText={handleDateChange}
-              placeholder="YYYY-MM-DD"
-              placeholderTextColor={Colors.textLight}
-            />
+            <DateField style={{}} maximumDate={new Date()} placeholder="Choose date of birth" value={formData.dateOfBirth} onChange={handleDateChange} />
             <Text style={styles.hint}>
-              Format: YYYY-MM-DD (e.g., 2010-05-15). Child must be 13-18 years old.
+              Child must be 13-18 years old.
             </Text>
             {formData.age && (
               <Text style={styles.ageText}>Age: {formData.age} years old</Text>

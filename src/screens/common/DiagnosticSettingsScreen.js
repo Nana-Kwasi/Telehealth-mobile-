@@ -1,4 +1,5 @@
 import React, { useCallback, useState } from 'react';
+import DateField from '../../components/provider/DateField';
 import {
   View, Text, StyleSheet, ScrollView, TextInput, TouchableOpacity, Switch, Alert, ActivityIndicator, Share,
 } from 'react-native';
@@ -157,7 +158,7 @@ export default function DiagnosticSettingsScreen({ profile, type = 'lab', isBran
             <View style={s.card}>
               <Text style={s.cardTitle}>Licence & accreditation</Text>
               <Field label="Facility licence no. (e.g. HeFRA)" value={ops.licenceNo} placeholder={isBranch && parentOps.licenceNo ? `Parent: ${parentOps.licenceNo}` : ''} onChange={v => setOps({ ...ops, licenceNo: v })} />
-              <Field label="Licence expiry (YYYY-MM-DD)" value={ops.licenceExpiry} onChange={v => setOps({ ...ops, licenceExpiry: v })} />
+              <DateField style={{ marginBottom: 12 }} label="Licence expiry" optional value={ops.licenceExpiry} onChange={v => setOps({ ...ops, licenceExpiry: v })} />
               <Field label="Accreditation" value={ops.accreditation} placeholder={type === 'lab' ? 'e.g. ISO 15189, SLIPTA' : 'e.g. NRA permit'} onChange={v => setOps({ ...ops, accreditation: v })} />
               <Field label={type === 'lab' ? 'Lab manager / scientist in charge' : 'Lead radiologist'} value={ops.director} onChange={v => setOps({ ...ops, director: v })} />
               <Field label="Professional reg. no." value={ops.directorRegNo} onChange={v => setOps({ ...ops, directorRegNo: v })} />

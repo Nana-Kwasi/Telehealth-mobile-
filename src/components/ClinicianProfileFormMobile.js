@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import DateField from './provider/DateField';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { api } from '../services/apiClient';
@@ -86,7 +87,7 @@ export default function ClinicianProfileFormMobile({ kind, userId, accent = '#2f
       case 'number':
         return <TextInput style={inputStyle} keyboardType="numeric" value={String(v ?? '')} placeholder={f.placeholder} placeholderTextColor="#94a3b8" onChangeText={(t) => set(f.key, t.replace(/[^0-9.]/g, ''))} />;
       case 'date':
-        return <TextInput style={inputStyle} value={v} placeholder="YYYY-MM-DD" placeholderTextColor="#94a3b8" autoCapitalize="none" maxLength={10} onChangeText={(t) => set(f.key, t)} />;
+        return <DateField style={{}} optional value={v} onChange={(t) => set(f.key, t)} />;
       case 'select': {
         const opts = options(f);
         return (

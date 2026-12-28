@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import DateField from './provider/DateField';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, Modal, ScrollView, ActivityIndicator, Alert } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { api } from '../services/apiClient';
@@ -115,8 +116,8 @@ export function SessionReviewSheet({ id, visible, onClose, onSaved, accent = '#2
                 <TextInput style={s.input} value={rec.allergies} onChangeText={(v) => setRec({ ...rec, allergies: v })} placeholder="e.g. penicillin, peanuts" placeholderTextColor="#94a3b8" />
                 <Text style={s.small}>Medicines the patient is taking</Text>
                 <TextInput style={s.input} value={rec.medications} onChangeText={(v) => setRec({ ...rec, medications: v })} placeholder="e.g. amlodipine 5mg" placeholderTextColor="#94a3b8" />
-                <Text style={s.small}>Follow-up date (YYYY-MM-DD)</Text>
-                <TextInput style={s.input} value={rec.followUpDate} onChangeText={(v) => setRec({ ...rec, followUpDate: v })} placeholder="2026-10-26" placeholderTextColor="#94a3b8" />
+                <Text style={s.small}>Follow-up date</Text>
+                <DateField style={{}} optional minimumDate={new Date()} value={rec.followUpDate} onChange={(v) => setRec({ ...rec, followUpDate: v })} />
                 {rec.followUpDate ? <TextInput style={s.input} value={rec.followUpPrompt} onChangeText={(v) => setRec({ ...rec, followUpPrompt: v })} placeholder="Check-in question for the patient" placeholderTextColor="#94a3b8" /> : null}
               </View>
             ) : null}

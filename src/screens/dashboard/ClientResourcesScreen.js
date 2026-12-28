@@ -1,4 +1,5 @@
 import { IconBubbleMobile } from '../../components/EmptyStateMobile';
+import DateField from '../../components/provider/DateField';
 import React, { useState, useEffect } from 'react';
 import {
   View,
@@ -630,13 +631,14 @@ const ClientResourcesScreen = () => {
                         );
                       })}
                     </View>
+                  ) : field.type === 'date' ? (
+                    <DateField style={{}} optional value={worksheetResponses[index] || ''} onChange={(v) => setWorksheetResponses((prev) => ({ ...prev, [index]: v }))} />
                   ) : (
                     <TextInput
                       style={styles.fieldInput}
                       placeholder={
                         field.type === 'number' ? 'Enter a number…'
-                          : field.type === 'date' ? 'YYYY-MM-DD'
-                            : 'Your answer...'
+                          : 'Your answer...'
                       }
                       placeholderTextColor={Colors.textSecondary}
                       value={worksheetResponses[index] || ''}

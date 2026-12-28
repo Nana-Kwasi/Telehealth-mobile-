@@ -1,4 +1,5 @@
 import { IconBubbleMobile } from '../../components/EmptyStateMobile';
+import DateField from '../../components/provider/DateField';
 import React, { useState, useEffect } from 'react';
 import { LicenceCardMobile } from '../../components/ProviderInsuranceMobile';
 import {
@@ -502,32 +503,15 @@ export default function DoctorSettingsScreen() {
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
           <Text style={styles.sectionLabel}>Add Availability</Text>
 
-          <Field
-            label="Date (YYYY-MM-DD) *"
-            value={newSlot.date}
-            onChange={v => setNewSlot(p => ({ ...p, date: v }))}
-            placeholder="e.g. 2025-04-20"
-          />
+          <DateField style={{ marginBottom: 12 }} label="Date *" minimumDate={new Date()} value={newSlot.date} onChange={v => setNewSlot(p => ({ ...p, date: v }))} />
           <View style={styles.timeRow}>
             <View style={{ flex: 1 }}>
               <Text style={styles.fieldLabel}>Start Time</Text>
-              <TextInput
-                style={styles.input}
-                value={newSlot.startTime}
-                onChangeText={v => setNewSlot(p => ({ ...p, startTime: v }))}
-                placeholder="HH:MM"
-                placeholderTextColor="#94a3b8"
-              />
+              <DateField style={{}} timeOnly value={newSlot.startTime} onChange={v => setNewSlot(p => ({ ...p, startTime: v }))} />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={styles.fieldLabel}>End Time</Text>
-              <TextInput
-                style={styles.input}
-                value={newSlot.endTime}
-                onChangeText={v => setNewSlot(p => ({ ...p, endTime: v }))}
-                placeholder="HH:MM"
-                placeholderTextColor="#94a3b8"
-              />
+              <DateField style={{}} timeOnly value={newSlot.endTime} onChange={v => setNewSlot(p => ({ ...p, endTime: v }))} />
             </View>
           </View>
 
