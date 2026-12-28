@@ -17,7 +17,7 @@ import { api } from '../../services/apiClient';
  * Responses are anonymous, and the screen says so — a clinician reading a
  * sharp comment should not be guessing who wrote it.
  */
-export default function FeedbackResultsScreen() {
+export default function FeedbackResultsScreen({ route }) {
   const ground = useTherapistGround();
   const [rows, setRows]       = useState([]);
   const [loading, setLoading] = useState(true);
@@ -52,7 +52,7 @@ export default function FeedbackResultsScreen() {
           onRefresh={() => { setRefreshing(true); load(); }} />
       }
     >
-      <Text style={styles.h1}>Patient feedback</Text>
+      <Text style={styles.h1}>{route?.name === 'TherapistFeedback' ? 'Client feedback' : 'Patient feedback'}</Text>
       <Text style={styles.lead}>
         Results from platform feedback surveys. Responses are anonymous.
       </Text>

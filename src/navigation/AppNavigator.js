@@ -799,7 +799,7 @@ const TherapistDrawerNavigator = ({ profile }) => {
       <TherapistDrawer.Screen name="TherapistWellness" options={{ title: 'Wellness' }}>
         {(props) => <ProviderWellnessScreen {...props} audience="my_clients" peopleNoun="clients" />}
       </TherapistDrawer.Screen>
-      <TherapistDrawer.Screen name="TherapistFeedback" component={FeedbackResultsScreen} options={{ title: 'Patient feedback' }} />
+      <TherapistDrawer.Screen name="TherapistFeedback" component={FeedbackResultsScreen} options={{ title: 'Client feedback' }} />
       <TherapistDrawer.Screen name="TherapistPromotions" component={ProviderPromotionsScreen} options={{ title: 'Promotions' }} />
       <TherapistDrawer.Screen name="TherapistCheckIns" options={{ title: 'Check-ins' }}>
         {(props) => <ClinicianFollowUpsScreen {...props} role="THERAPIST" />}

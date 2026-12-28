@@ -1,5 +1,5 @@
 import { IconBubbleMobile, EmptyLineMobile } from '../../components/EmptyStateMobile';
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity, ScrollView, StyleSheet, Alert,
   ActivityIndicator, KeyboardAvoidingView, Platform,
@@ -23,9 +23,11 @@ export default function ReferralComposerScreen({ role = 'DOCTOR' }) {
   const [patients, setPatients] = useState([]);
   const [form, setForm] = useState({ patientId: '', specialty: '', reason: '' });
   const [packet, setPacket] = useState(null);
+  const scroller = useRef(null);
   const [checked, setChecked] = useState(false);
   const [proposed, setProposed] = useState(null);
   const [auditId, setAuditId] = useState(null);
+  const [draftId, setDraftId] = useState(null);
   const [busy, setBusy] = useState('');
   const [history, setHistory] = useState(null);
   const [received, setReceived] = useState(null);
@@ -80,7 +82,11 @@ export default function ReferralComposerScreen({ role = 'DOCTOR' }) {
 
   useEffect(() => { loadPatients(); }, [loadPatients]);
 
-  const set = (k, v) => setForm((f) => ({ ...f, [k]: v }));
+  const set = (k, v) => {
+    // The packet belongs to one person: never carry it over to someone else.
+    if (k === 'patientId' && String(v) !== String(form.patientId)) { setPacket(null); setAuditId(null); setChecked(false); setDraftId(null); }
+    setForm((f) => ({ ...f, [k]: v }));
+  };
 
   const assemble = async () => {
     setBusy('Assembling…');
@@ -106,6 +112,25 @@ export default function ReferralComposerScreen({ role = 'DOCTOR' }) {
     } finally { setBusy(''); }
   };
 
+  // Pick a saved draft up where it was left.
+  const resume = (r) => {
+    const p = {
+      clinicalSummary: r.clinical_summary || '', relevantHistory: r.relevant_history || '',
+      currentMedications: r.current_medications || '', relevantResults: r.relevant_results || '',
+    };
+    setForm({ patientId: r.patient_id, specialty: r.specialty || '', reason: r.reason || '' });
+    setPacket(p);
+    setProposed(r.ai_edited ? '' : JSON.stringify(p));
+    setAuditId(r.ai_audit_id || null);
+    setChecked(false);
+    setSendMode(r.recipient_email ? 'email' : 'clinician');
+    setRecipient(r.recipient_id ? { id: r.recipient_id, name: r.recipient_name } : null);
+    setRecipientEmail(r.recipient_email || '');
+    setRecipientName(r.recipient_email ? r.recipient_name || '' : '');
+    setDraftId(r.id);
+    scroller.current?.scrollTo?.({ y: 0, animated: true });
+  };
+
   const save = async (submit) => {
     setBusy(submit ? 'Submitting…' : 'Saving…');
     try {
@@ -118,6 +143,7 @@ export default function ReferralComposerScreen({ role = 'DOCTOR' }) {
           currentMedications: packet?.currentMedications || '',
           relevantResults: packet?.relevantResults || '',
           submit,
+          draftId,
           aiAssisted: Boolean(auditId),
           aiAuditId: auditId,
           checkedAgainstRecord: checked,
@@ -130,6 +156,13 @@ export default function ReferralComposerScreen({ role = 'DOCTOR' }) {
       const toWho = sendMode === 'clinician' ? recipient?.name : (recipientName.trim() || recipientEmail.trim());
       Alert.alert(res.status === 'submitted' ? 'Referral sent' : 'Saved',
         res.status === 'submitted' ? `Sent to ${toWho}. A copy is in your email.` : 'Saved as a draft.');
+      if (res.status === 'submitted') {
+        // Start clean: a second tap must not send the same referral again.
+        setForm({ patientId: '', specialty: '', reason: '' }); setPacket(null); setChecked(false); setProposed(null); setAuditId(null);
+        setRecipient(null); setRecipientEmail(''); setRecipientName(''); setSearch(''); setDraftId(null);
+      } else {
+        setDraftId(res.id);
+      }
       loadHistory();
     } catch (e) {
       Alert.alert('Not saved', e?.message || 'That could not be saved.');
@@ -162,7 +195,7 @@ export default function ReferralComposerScreen({ role = 'DOCTOR' }) {
   return (
     <ZCGround>
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-        <ScrollView showsVerticalScrollIndicator={false}
+        <ScrollView ref={scroller} showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
           automaticallyAdjustKeyboardInsets
@@ -374,7 +407,8 @@ export default function ReferralComposerScreen({ role = 'DOCTOR' }) {
               </View>
             ) : null}
             {listTab === 'sent' ? (history || []).map((r) => (
-              <View key={r.id} style={styles.row}>
+              <View key={r.id}>
+              <TouchableOpacity style={styles.row} onPress={() => setOpenId(openId === r.id ? null : r.id)}>
                 <View style={[styles.rowIcon, { backgroundColor: P.soft }]}><Ionicons name="share-social" size={16} color={P.accent} /></View>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.rowTitle} numberOfLines={1}>{r.patient_name || nameOf(r.patient_id)}{r.specialty ? ` → ${r.specialty}` : ''}</Text>
@@ -390,6 +424,24 @@ export default function ReferralComposerScreen({ role = 'DOCTOR' }) {
                     {new Date(r.submitted_at || r.created_at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}
                   </Text>
                 </View>
+              </TouchableOpacity>
+                {openId === r.id ? (
+                  <View style={styles.receivedBody}>
+                    {[['Reason', r.reason], ['Clinical summary', r.clinical_summary], ['Relevant history', r.relevant_history],
+                      ['Current medications', r.current_medications], ['Relevant results', r.relevant_results]]
+                      .filter(([, v]) => v).map(([k, v]) => (
+                        <View key={k} style={{ marginBottom: 8 }}>
+                          <Text style={[styles.receivedHead, { color: P.accent }]}>{k.toUpperCase()}</Text>
+                          <Text style={styles.receivedText}>{v}</Text>
+                        </View>
+                      ))}
+                    {r.status !== 'submitted' ? (
+                      <TouchableOpacity accessibilityRole="button" onPress={() => resume(r)} style={{ alignSelf: 'flex-start', backgroundColor: P.accent, borderRadius: 999, paddingHorizontal: 16, paddingVertical: 9 }}>
+                        <Text style={{ color: '#fff', fontWeight: '700', fontSize: 13 }}>Continue this draft</Text>
+                      </TouchableOpacity>
+                    ) : null}
+                  </View>
+                ) : null}
               </View>
             )) : (received || []).map((r) => (
               <View key={r.id}>
@@ -427,7 +479,7 @@ const PALETTES = {
   medical: { accent: '#1e6bb8', accent2: '#155a9c', soft: '#e8f1fb' },
 };
 // "Doctor · Cardiology", or just the role when no specialty is on the profile.
-const roleLine = (c) => [c.role === 'DOCTOR' ? 'Doctor' : 'Therapist', c.specialty].filter(Boolean).join(' · ');
+const roleLine = (c) => [c.role === 'DOCTOR' ? 'Doctor' : c.role ? 'Therapist' : '', c.specialty].filter(Boolean).join(' · ');
 
 const MEDICAL_SPECIALTIES = ['Cardiology', 'Dermatology', 'Endocrinology', 'Neurology', 'Orthopaedics', 'Psychiatry'];
 const THERAPY_SPECIALTIES = ['Psychiatry', 'Psychology', 'Couples therapy', 'Addiction services', 'Family therapy', 'GP'];
