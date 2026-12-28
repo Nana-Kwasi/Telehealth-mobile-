@@ -16,18 +16,19 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { api } from '../../services/apiClient';
+import { useThreadPreviews, previewLine } from '../../hooks/useChatPreviews';
 import { TherapistColors } from '../../constants/colors';
 import ChatThreadView from '../../components/chat/ChatThreadView';
 import { setPresenceOnline, setPresenceOffline, formatLastSeen, findOrCreateThread, sendThreadMessage, threadHasParticipant } from '../../utils/chatUtils';
 import TherapistStaffProfileModal from '../../components/therapist/TherapistStaffProfileModal';
 import { resolveFileUrl } from '../../utils/mediaUrl';
 
-export default function TherapistMessagesScreen({ profile }) {
+export default function TherapistMessagesScreen({ profile, navigation }) {
   const [therapists, setTherapists] = useState([]);
   const [selectedTherapist, setSelectedTherapist] = useState(null);
   const [messages, setMessages] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
-  const [listTab, setListTab] = useState('general');
+  const [listTab, setListTab] = useState('clients');
   const [menuTherapistId, setMenuTherapistId] = useState(null);
   const [profileModal, setProfileModal] = useState({ visible: false, user: null, mode: 'view' });
   const [loadingList, setLoadingList] = useState(true);
@@ -36,6 +37,14 @@ export default function TherapistMessagesScreen({ profile }) {
   const [myId, setMyId] = React.useState('');
   const [otherPresence, setOtherPresence] = useState({ online: false, lastSeen: null });
   const threadIdRef = useRef(null);
+  const { rows, refresh } = useThreadPreviews(myId);
+  useEffect(() => navigation?.addListener?.('focus', refresh), [navigation, refresh]);
+  const clientChats = rows.filter((r) => r.channel === 'therapy');
+  const staffChat = Object.fromEntries(rows.filter((r) => r.channel === 'staff').map((r) => [r.userId, r]));
+  const shownClients = clientChats.filter((c) => (c.name || '').toLowerCase().includes(searchQuery.toLowerCase()));
+  const unreadBadge = (n) => (n > 0 ? (
+    <View accessibilityLabel={`${n} unread`} style={styles.unread}><Text style={styles.unreadText}>{n}</Text></View>
+  ) : null);
 
   const isAdmin = profile?.role === 'admin' || profile?.type === 'Administrator' || profile?.isAdminTherapist === true;
 
@@ -200,14 +209,20 @@ export default function TherapistMessagesScreen({ profile }) {
         keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}
       >
       <View style={styles.listTop}>
-        <Text style={styles.listTitle}>Staff messages</Text>
+        <Text style={styles.listTitle}>Messages</Text>
         <View style={styles.tabRow}>
+          <TouchableOpacity
+            style={[styles.tab, listTab === 'clients' && styles.tabActive]}
+            onPress={() => setListTab('clients')}
+          >
+            <Text style={[styles.tabText, listTab === 'clients' && styles.tabTextActive]}>Clients {clientChats.length}</Text>
+          </TouchableOpacity>
           <TouchableOpacity
             style={[styles.tab, listTab === 'general' && styles.tabActive]}
             onPress={() => setListTab('general')}
           >
             <Text style={[styles.tabText, listTab === 'general' && styles.tabTextActive]}>
-              General {therapists.length}
+              Staff {therapists.length}
             </Text>
           </TouchableOpacity>
           <TouchableOpacity
@@ -221,7 +236,7 @@ export default function TherapistMessagesScreen({ profile }) {
           <Ionicons name="search-outline" size={18} color="#94a3b8" />
           <TextInput
             style={styles.searchInput}
-            placeholder="Search staff members…"
+            placeholder={listTab === 'clients' ? 'Search clients…' : 'Search staff members…'}
             placeholderTextColor="#94a3b8"
             value={searchQuery}
             onChangeText={setSearchQuery}
@@ -233,6 +248,41 @@ export default function TherapistMessagesScreen({ profile }) {
         <View style={styles.loadingWrap}>
           <ActivityIndicator size="large" color={TherapistColors.primary} />
         </View>
+      ) : listTab === 'clients' ? (
+        <FlatList showsVerticalScrollIndicator={false}
+          data={shownClients}
+          keyExtractor={(c) => c.userId}
+          contentContainerStyle={styles.staffList}
+          ListEmptyComponent={(
+            <View style={styles.emptyState}>
+              <View style={{ marginBottom: 8 }}><IconBubbleMobile icon="People" tone="teal" size={35} /></View>
+              <Text style={styles.emptyTitle}>No clients found</Text>
+              <Text style={styles.emptySub}>Clients assigned to you will appear here</Text>
+            </View>
+          )}
+          renderItem={({ item: c }) => (
+            <TouchableOpacity
+              style={styles.staffRow}
+              onPress={() => navigation.navigate('TherapistClientChat', { clientId: c.userId, clientName: c.name })}
+              activeOpacity={0.85}
+            >
+              {c.avatarUrl ? (
+                <Image source={{ uri: resolveFileUrl(c.avatarUrl) }} style={styles.staffAvatar} />
+              ) : (
+                <View style={styles.staffAvatarPlaceholder}>
+                  <Text style={styles.staffAvatarText}>{(c.name || '?')[0].toUpperCase()}</Text>
+                </View>
+              )}
+              <View style={{ flex: 1 }}>
+                <Text style={styles.staffName} numberOfLines={1}>{c.name}</Text>
+                <Text style={[styles.staffPreview, c.unread > 0 && { color: '#0f172a', fontWeight: '700' }]} numberOfLines={1}>
+                  {c.timestamp ? previewLine(c, myId) : 'Tap to start chatting'}
+                </Text>
+              </View>
+              {unreadBadge(c.unread)}
+            </TouchableOpacity>
+          )}
+        />
       ) : listTab === 'archive' ? (
         <View style={styles.emptyState}>
           <IonBubble name="archive-outline" tone="slate" size={35} />
@@ -264,8 +314,11 @@ export default function TherapistMessagesScreen({ profile }) {
               )}
               <View style={{ flex: 1 }}>
                 <Text style={styles.staffName} numberOfLines={1}>{therapist.name}</Text>
-                <Text style={styles.staffPreview}>Tap to start chatting</Text>
+                <Text style={styles.staffPreview} numberOfLines={1}>
+                  {staffChat[therapist.id]?.timestamp ? previewLine(staffChat[therapist.id], myId) : 'Tap to start chatting'}
+                </Text>
               </View>
+              {unreadBadge(staffChat[therapist.id]?.unread)}
               <TouchableOpacity
                 style={styles.moreBtn}
                 onPress={() => setMenuTherapistId(menuTherapistId === therapist.id ? null : therapist.id)}
@@ -361,6 +414,8 @@ const styles = StyleSheet.create({
   },
   staffAvatarText: { fontSize: 18, fontWeight: '800', color: '#0d0d0d' },
   staffName: { fontSize: 15, fontWeight: '700', color: '#0d0d0d' },
+  unread: { minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, marginRight: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: '#15803d' },
+  unreadText: { color: '#fff', fontSize: 12, fontWeight: '700' },
   staffPreview: { fontSize: 12, color: '#3d3d3d', marginTop: 2 },
   moreBtn: { padding: 4 },
   dropdown: {

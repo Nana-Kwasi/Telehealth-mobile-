@@ -20,6 +20,26 @@ export default function useChatPreviews(userId) {
   return { previews, refresh };
 }
 
+/** The same for therapy and staff chats; a therapist's clients are listed even before the first message. */
+export function useThreadPreviews(userId) {
+  const [rows, setRows] = useState([]);
+  const refresh = useCallback(() => api('/api/v1/care/chats/previews')
+    .then((r) => setRows(Array.isArray(r) ? r : []))
+    .catch(() => {}), []);
+  useEffect(() => {
+    if (!userId) return undefined;
+    refresh();
+    const timer = setInterval(refresh, 15000);
+    return () => clearInterval(timer);
+  }, [userId, refresh]);
+  return { rows, refresh };
+}
+
+/** Having a conversation open is reading it: clears the count and stops the "unread message" email. */
+export function markReadWith(userId) {
+  return api(`/api/v1/care/chats/with/${userId}/read`, { method: 'POST', body: {} }).catch(() => {});
+}
+
 /** One line for the list: "You: …", the text, or what kind of file it was. */
 export function previewLine(last, myId) {
   if (!last) return '';
