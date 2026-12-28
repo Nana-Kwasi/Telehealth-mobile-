@@ -23,7 +23,7 @@ import {
 import { useCoupleSignOutHeader } from '../../hooks/useCoupleSignOutHeader';
 import { api } from '../../services/apiClient';
 import { updateFlow } from '../../services/medpsychFlow';
-import { COUPLE_STORAGE_KEYS } from '../../constants/coupleTherapyConfig';
+import { COUPLE_STORAGE_KEYS, INVITE_BASE_URL } from '../../constants/coupleTherapyConfig';
 
 export default function CoupleWaitingPartnerScreen({ navigation, route }) {
   useCoupleSignOutHeader(navigation);
@@ -33,6 +33,7 @@ export default function CoupleWaitingPartnerScreen({ navigation, route }) {
   const [draftToken, setDraftToken] = useState(route.params?.draftToken || null);
   const [draft, setDraft] = useState(null);
   const isDraft = Boolean(draftToken) && !coupleId;
+  const isPartnerB = isDraft && route.params?.partnerRole === 'partnerB';
   const [couple, setCouple] = useState(null);
   const [otherPartnerName, setOtherPartnerName] = useState('');
   const [inviteUrl, setInviteUrl] = useState(route.params?.inviteUrl || '');
@@ -140,10 +141,6 @@ export default function CoupleWaitingPartnerScreen({ navigation, route }) {
     }
   };
 
-  const onShare = async () => {
-    if (!inviteUrl) return;
-    await Share.share({ message: `Join me for couple therapy on NessaHub: ${inviteUrl}` });
-  };
 
   if (loading && !couple && !draft) {
     return (
@@ -153,6 +150,31 @@ export default function CoupleWaitingPartnerScreen({ navigation, route }) {
     );
   }
 
+  // The invited partner is finished here: the other one books and pays.
+  if (isPartnerB) {
+    const inviter = draft?.invitedByName || 'Your partner';
+    const booked = String(draft?.status || '').toLowerCase() === 'committed';
+    return (
+      <View style={styles.container}>
+        <View style={styles.banner}>
+          <Text style={styles.bannerTitle}>{booked ? 'Your account is ready' : 'You are all set'}</Text>
+          <Text style={styles.bannerText}>
+            {booked
+              ? 'Your first session is booked. Sign in with your email and the password you chose.'
+              : `Your private intake is complete. ${inviter} will now choose a therapist and book the first session. Your account opens as soon as that is paid for, and we will email you.`}
+          </Text>
+        </View>
+        {syncWarning ? <Text style={styles.warnText}>{syncWarning}</Text> : null}
+        {booked ? (
+          <TouchableOpacity style={styles.primaryBtn} onPress={() => navigation.navigate('Login')}>
+            <Text style={styles.primaryBtnText}>Sign in</Text>
+          </TouchableOpacity>
+        ) : null}
+      </View>
+    );
+  }
+
+  const shareUrl = inviteUrl || (isDraft && !draft?.partnerBAccepted ? `${INVITE_BASE_URL}?token=${encodeURIComponent(draftToken)}` : '');
   const bDone = isDraft ? Boolean(draft?.partnerBIntakeComplete) : couple?.partnerB?.intakeComplete;
   const partnerBName =
     otherPartnerName || (isDraft ? draft?.partnerBName : couple?.partnerB?.name) || 'your partner';
@@ -170,7 +192,7 @@ export default function CoupleWaitingPartnerScreen({ navigation, route }) {
         </View>
       ) : null}
       <View style={styles.banner}>
-        <Text style={styles.bannerTitle}>Waiting for {partnerBName}</Text>
+        <Text style={styles.bannerTitle}>{bDone ? 'You are both ready' : `Waiting for ${partnerBName}`}</Text>
         <Text style={styles.bannerText}>
           Your intake is complete. {bDone ? `${partnerBName} has finished too.` : `${partnerBName} still needs to create their account and complete their private intake.`}
         </Text>
@@ -193,17 +215,19 @@ export default function CoupleWaitingPartnerScreen({ navigation, route }) {
         </Text>
       </View>
 
-      {inviteUrl ? (
+      {shareUrl ? (
         <View style={styles.card}>
           <Text style={styles.cardTitle}>Partner invitation</Text>
-          <Text style={styles.link} selectable>{inviteUrl}</Text>
+          <Text style={styles.link} selectable>{shareUrl}</Text>
           <View style={styles.row}>
-            <TouchableOpacity style={styles.secondaryBtn} onPress={onShare}>
+            <TouchableOpacity style={styles.secondaryBtn} onPress={() => Share.share({ message: `Join me for couple therapy on NessaHub: ${shareUrl}` })}>
               <Text style={styles.secondaryBtnText}>Share link</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={styles.secondaryBtn} onPress={onResend} disabled={resending}>
-              <Text style={styles.secondaryBtnText}>{resending ? 'Sending…' : 'Resend email'}</Text>
-            </TouchableOpacity>
+            {isDraft ? null : (
+              <TouchableOpacity style={styles.secondaryBtn} onPress={onResend} disabled={resending}>
+                <Text style={styles.secondaryBtnText}>{resending ? 'Sending…' : 'Resend email'}</Text>
+              </TouchableOpacity>
+            )}
           </View>
         </View>
       ) : null}

@@ -114,6 +114,14 @@ export default function CoupleIntakeScreen({ navigation, route }) {
       // straight back out of a sign-up they are halfway through.
       if (isDraft) {
         setActivePartnerKey(initialRole === 'partnerB' ? 'partnerB' : 'partnerA');
+        // They typed these a moment ago; do not ask twice.
+        const knownName = (await AsyncStorage.getItem(COUPLE_STORAGE_KEYS.myPartnerName)) || '';
+        const knownEmail = initialRole === 'partnerB' ? '' : (await AsyncStorage.getItem(COUPLE_STORAGE_KEYS.myRegistrationEmail)) || '';
+        setForm((f) => ({
+          ...f,
+          ...(knownName && !f.fullName ? { fullName: knownName } : {}),
+          ...(knownEmail && !f.email ? { email: knownEmail } : {}),
+        }));
         setLoading(false);
         return;
       }
@@ -261,7 +269,7 @@ export default function CoupleIntakeScreen({ navigation, route }) {
 
         // Partner B is always done here — A is the one who books and pays.
         if (activePartnerKey !== 'partnerA') {
-          navigation.replace('CoupleWaitingPartner', { draftToken });
+          navigation.replace('CoupleWaitingPartner', { draftToken, partnerRole: activePartnerKey });
           return;
         }
 
@@ -270,7 +278,7 @@ export default function CoupleIntakeScreen({ navigation, route }) {
         // the commit then refused it — the card charged, no accounts created.
         // The server decides this; the client never assumes it.
         if (!res?.readyToPay) {
-          navigation.replace('CoupleWaitingPartner', { draftToken });
+          navigation.replace('CoupleWaitingPartner', { draftToken, partnerRole: activePartnerKey });
           return;
         }
 
