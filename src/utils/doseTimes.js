@@ -37,3 +37,9 @@ export function doseTimes(med) {
 
 /** Fields that decide the times; changing one works them out again. */
 export const DOSE_TIME_FIELDS = ['frequency', 'dosage', 'specialInstructions'];
+
+/** The times and any extra instruction, for the one-line summary of a medicine. */
+export function doseWhen(med) {
+  const times = Array.isArray(med?.schedule) ? med.schedule.join(', ') : '';
+  return [times, med?.specialInstructions].filter(Boolean).join(' · ');
+}

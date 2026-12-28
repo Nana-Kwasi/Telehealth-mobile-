@@ -1,4 +1,5 @@
 import { logPharmacyChange } from '../../services/pharmacyActivity';
+import { doseWhen } from '../../utils/doseTimes';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput,
@@ -359,7 +360,7 @@ export default function PharmacyRxOpsScreen({ profile, mode = 'branch' }) {
               <View style={styles.drugIcon}><Ionicons name="medkit-outline" size={18} color={C.primary} /></View>
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={styles.drugName}>{med.name}{med.strength ? ` ${med.strength}` : ''}</Text>
-                <Text style={styles.drugSub}>{[med.drugForm, med.dosage, med.frequency, med.quantity ? `Qty ${med.quantity}` : null].filter(Boolean).join(' · ') || '—'}</Text>
+                <Text style={styles.drugSub}>{[med.drugForm, med.dosage, med.frequency, doseWhen(med), med.quantity ? `Qty ${med.quantity}` : null].filter(Boolean).join(' · ') || '—'}</Text>
               </View>
               <View style={[styles.pill, { backgroundColor: `${ds.color}1A` }]}><Text style={[styles.pillText, { color: ds.color }]}>{ds.label}</Text></View>
             </View>

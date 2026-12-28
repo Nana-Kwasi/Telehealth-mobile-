@@ -201,7 +201,7 @@ function Journal({ accent = '#4f46e5' }) {
   }
   if (editing) {
     return (
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
+      <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={{ padding: 16, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
         <EditorMobile initial={editing} accent={accent} onCancel={() => setEditing(null)} onSaved={saved} />
       </ScrollView>
     );
@@ -209,7 +209,7 @@ function Journal({ accent = '#4f46e5' }) {
 
   const chartW = Dimensions.get('window').width - 60;
   return (
-    <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
+    <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={{ padding: 16, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
       <View style={s.card}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <IconBubbleMobile icon="MentalHealth" tone={tone} size={24} />

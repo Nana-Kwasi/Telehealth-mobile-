@@ -1,4 +1,5 @@
 import QuestionnaireAnswersMobile from '../../components/QuestionnaireAnswersMobile';
+import { doseWhen } from '../../utils/doseTimes';
 import { IconBubbleMobile, EmptyLineMobile } from '../../components/EmptyStateMobile';
 import { usePlatformFeatures, featureOn, SCREEN_FEATURE } from '../../utils/platformFeatures';
 import React, { useState, useEffect } from 'react';
@@ -1043,7 +1044,7 @@ export default function TherapistClientDetailScreen({ navigation, route }) {
                 {(viewingRx.medications || []).map((m, i) => (
                   <View key={i} style={[docStyles.noteCard, { marginTop: 8, marginBottom: 0 }]}>
                     <Text style={docStyles.noteTitle}>{m.name || 'Medication'}{m.strength ? ` (${m.strength})` : ''}</Text>
-                    <Text style={docStyles.noteContent}>{[m.dosage, m.frequency, m.duration].filter(Boolean).join(' · ') || '—'}</Text>
+                    <Text style={docStyles.noteContent}>{[m.dosage, m.frequency, doseWhen(m), m.duration].filter(Boolean).join(' · ') || '—'}</Text>
                     {m.alternativeSuggested ? (
                       <Text style={{ marginTop: 4, fontSize: 12, color: m.drugStatus === 'approved_replacement' ? '#16a34a' : '#7c3aed', fontWeight: '700' }}>
                         🔁 {m.alternativeSuggested} · {m.drugStatus === 'approved_replacement'

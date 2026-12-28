@@ -1,4 +1,5 @@
 import { IconBubbleMobile } from '../../components/EmptyStateMobile';
+import { doseWhen } from '../../utils/doseTimes';
 import React, { useState, useEffect, useCallback } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import {
@@ -1166,7 +1167,7 @@ export default function DoctorPatientDetailScreen({ route, navigation }) {
                 {(viewingRx.medications || []).map((m, i) => (
                   <View key={i} style={[styles.noteCard, { marginTop: 8, marginBottom: 0 }]}>
                     <Text style={styles.noteTitle}>{m.name || 'Medication'}{m.strength ? ` (${m.strength})` : ''}</Text>
-                    <Text style={styles.noteContent}>{[m.dosage, m.frequency, m.duration].filter(Boolean).join(' · ') || '—'}</Text>
+                    <Text style={styles.noteContent}>{[m.dosage, m.frequency, doseWhen(m), m.duration].filter(Boolean).join(' · ') || '—'}</Text>
                     {m.alternativeSuggested ? (
                       <Text style={{ marginTop: 4, fontSize: 12, color: m.drugStatus === 'approved_replacement' ? '#16a34a' : '#7c3aed', fontWeight: '700' }}>
                         🔁 {m.alternativeSuggested} · {m.drugStatus === 'approved_replacement'

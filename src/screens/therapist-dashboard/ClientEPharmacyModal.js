@@ -252,7 +252,7 @@ export default function ClientEPharmacyModal({ visible, onClose, therapistId }) 
             </TouchableOpacity>
           </View>
 
-          <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+          <ScrollView automaticallyAdjustKeyboardInsets showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
 
             {/* Source toggle */}
             <View style={eph.modeRow}>

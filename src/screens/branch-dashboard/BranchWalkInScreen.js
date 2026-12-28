@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { doseWhen } from '../../utils/doseTimes';
 import {
   View, Text, StyleSheet, TextInput, TouchableOpacity,
   ActivityIndicator, Alert, ScrollView, Modal,
@@ -176,7 +177,7 @@ export default function BranchWalkInScreen({ profile }) {
               <View key={i} style={styles.medRow}>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.medName}>{med.name}{med.strength ? ` (${med.strength})` : ''}</Text>
-                  <Text style={styles.medDetail}>{[med.drugForm, med.dosage, med.frequency].filter(Boolean).join(' · ')}</Text>
+                  <Text style={styles.medDetail}>{[med.drugForm, med.dosage, med.frequency, doseWhen(med)].filter(Boolean).join(' · ')}</Text>
                   {med.alternativeSuggested && (
                     <Text style={styles.altText}>🔁 Alt: {med.alternativeSuggested}{med.drugStatus === 'approved_replacement' ? ' ✅' : ''}</Text>
                   )}

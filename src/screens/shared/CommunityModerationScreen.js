@@ -68,7 +68,7 @@ export default function CommunityModerationScreen({ accent = '#4f46e5' }) {
   const waiting = queue ? queue.held.length + queue.reports.length : 0;
 
   return (
-    <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
+    <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={{ padding: 16, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
       {msg ? <Text style={[s.ok, { marginBottom: 8 }]}>{msg}</Text> : null}
       {error ? <Text style={[s.err, { marginBottom: 8 }]}>{error}</Text> : null}
       {open ? (

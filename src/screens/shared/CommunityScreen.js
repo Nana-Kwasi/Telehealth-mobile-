@@ -42,7 +42,7 @@ export default function CommunityScreen({ accent = '#4f46e5', side = null }) {
 
   if (!me || !groups) return <View style={{ padding: 16 }}><Text style={s.muted}>{error || 'Loading…'}</Text></View>;
   return (
-    <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
+    <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={{ padding: 16, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
       {open ? <GroupMobile group={open} me={me} accent={accent} draft={draft} clearDraft={() => setDraft('')} onBack={() => { setOpen(null); load(); }} />
         : (
           <>

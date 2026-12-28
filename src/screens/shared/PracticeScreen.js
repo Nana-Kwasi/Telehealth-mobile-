@@ -39,7 +39,7 @@ export default function PracticeScreen({ role = 'THERAPIST', accent = '#2f7d43' 
   speakingToDoctor = role === 'DOCTOR';
   const clientsPath = role === 'DOCTOR' ? '/api/v1/doctors/me/patients' : '/api/v1/therapy-management/clients';
   return (
-    <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+    <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={{ padding: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
       <Goals accent={accent} />
       <Waitlist clientsPath={clientsPath} accent={accent} />
       <TimeOff accent={accent} />

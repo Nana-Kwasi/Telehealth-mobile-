@@ -1,4 +1,5 @@
 import { logPharmacyChange } from '../../services/pharmacyActivity';
+import { doseWhen } from '../../utils/doseTimes';
 import React, { useState } from 'react';
 import {
   View, Text, StyleSheet, TextInput, TouchableOpacity,
@@ -183,7 +184,7 @@ export default function PharmacyWalkInScreen({ profile }) {
               <View key={i} style={styles.medRow}>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.medName}>{med.name}{med.strength ? ` (${med.strength})` : ''}</Text>
-                  <Text style={styles.medDetail}>{[med.drugForm, med.dosage, med.frequency].filter(Boolean).join(' · ')}</Text>
+                  <Text style={styles.medDetail}>{[med.drugForm, med.dosage, med.frequency, doseWhen(med)].filter(Boolean).join(' · ')}</Text>
                   {med.alternativeSuggested && (
                     <Text style={styles.altText}>🔁 Alt: {med.alternativeSuggested}{med.drugStatus === 'approved_replacement' ? ' ✅' : ''}</Text>
                   )}
