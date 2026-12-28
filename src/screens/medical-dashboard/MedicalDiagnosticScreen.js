@@ -89,7 +89,7 @@ export default function MedicalDiagnosticScreen({ navigation }) {
         ) : null}
         <View style={styles.locationRow}>
           <Ionicons name="location-outline" size={14} color={C.textSecondary} />
-          <Text style={styles.locationText}>{item.branchName || item.centerName || '—'}</Text>
+          <Text style={styles.locationText}>{item.branchName || item.centerName || 'Place not set'}</Text>
         </View>
         {item.address && (
           <Text style={styles.addressText}>{item.address}</Text>

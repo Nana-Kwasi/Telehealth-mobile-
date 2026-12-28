@@ -279,7 +279,7 @@ const ClientScheduleScreen = ({ navigation, route }) => {
       date: `${when.getFullYear()}-${pad(when.getMonth() + 1)}-${pad(when.getDate())}`,
       time: `${pad(when.getHours())}:${pad(when.getMinutes())}`,
       duration: String(appt.durationMinutes || 30),
-      notes: appt.notes || '',
+      notes: (appt.notes || '').replace(/^\[[a-z-]+\]\s*/i, ''), // the visit type is stored in front
     });
     setEditingSession(appt);
     setMessage({ type: '', text: '' });

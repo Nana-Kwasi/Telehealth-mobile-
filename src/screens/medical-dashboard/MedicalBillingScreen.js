@@ -51,6 +51,9 @@ const MedicalBillingScreen = () => {
   const signOf = (i) => (i.status === 'paid' ? 1 : i.status === 'refunded' ? -1 : 0);
   const totalBilled = invoices.reduce((sum, i) => sum + signOf(i) * (Number(i.amount_cents || 0) / 100), 0);
 
+  // The payment for one visit; a free visit has none.
+  const paidFor = (visitId) => invoices.find((i) => i.booking_id === visitId);
+
   if (isLoading) {
     return (
       <View style={styles.loading}>
@@ -68,16 +71,16 @@ const MedicalBillingScreen = () => {
       keyboardShouldPersistTaps="handled"
     >
       {/* Payments, with the refund policy applied before asking. */}
-      <PaymentsAndRefunds accent={MedicalColors.primary} />
+      <PaymentsAndRefunds accent={MedicalColors.primary} style={{ margin: 0, marginBottom: 12 }} />
       {/* Invoices, insurance verification and claims. */}
-      <View style={{ paddingHorizontal: 16, paddingTop: 12 }}>
+      <View>
         <BillingAssistantCard accent={MedicalColors.primary} />
       </View>
       {/* Stats Row */}
       <View style={styles.statsRow}>
         <View style={[styles.statCard, { borderTopColor: MedicalColors.primary }]}>
           <Ionicons name="card-outline" size={22} color={MedicalColors.primary} />
-          <Text style={styles.statAmount}>GHS {totalBilled.toFixed(2)}</Text>
+          <Text style={styles.statAmount} numberOfLines={1} adjustsFontSizeToFit>GHS {totalBilled.toFixed(2)}</Text>
           <Text style={styles.statLabel}>Total Billed</Text>
         </View>
         <View style={[styles.statCard, { borderTopColor: MedicalColors.success }]}>
@@ -117,10 +120,14 @@ const MedicalBillingScreen = () => {
                 </Text>
               </View>
               <View style={styles.invoiceRight}>
-                <Text style={styles.invoiceAmount}>GHS {a.consultationFee || '0.00'}</Text>
-                <View style={styles.paidBadge}>
-                  <Text style={styles.paidBadgeText}>Paid</Text>
-                </View>
+                {paidFor(a.id) ? (
+                  <>
+                    <Text style={styles.invoiceAmount}>GHS {(Number(paidFor(a.id).amount_cents || 0) / 100).toFixed(2)}</Text>
+                    <View style={styles.paidBadge}>
+                      <Text style={styles.paidBadgeText}>{paidFor(a.id).fully_refunded ? 'Refunded' : 'Paid'}</Text>
+                    </View>
+                  </>
+                ) : <Text style={styles.invoiceMeta}>No charge</Text>}
               </View>
             </View>
           ))

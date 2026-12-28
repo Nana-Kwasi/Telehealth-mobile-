@@ -128,10 +128,10 @@ const MedicalHistoryScreen = () => {
                     <Text style={styles.metaText}>{(appt.consultationType || 'video').charAt(0).toUpperCase() + (appt.consultationType || 'video').slice(1)}</Text>
                   </View>
                 </View>
-                {appt.notes ? (
+                {appt.notes?.replace(/^\[[a-z-]+\]\s*/i, '') ? (
                   <View style={styles.notesSection}>
                     <Text style={styles.notesLabel}>Notes</Text>
-                    <Text style={styles.notesText}>{appt.notes}</Text>
+                    <Text style={styles.notesText}>{appt.notes.replace(/^\[[a-z-]+\]\s*/i, '')}</Text>
                   </View>
                 ) : null}
               </View>
