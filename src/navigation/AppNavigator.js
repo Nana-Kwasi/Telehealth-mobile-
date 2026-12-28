@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { NavigationContainer, useFocusEffect, useNavigation, getFocusedRouteNameFromRoute } from '@react-navigation/native';
+import { guardScreen } from '../components/ScreenGuard';
 import * as Notifications from 'expo-notifications';
 import { createStackNavigator } from '@react-navigation/stack';
 import { createDrawerNavigator } from '@react-navigation/drawer';
@@ -283,6 +284,7 @@ const LoadingScreen = () => (
 // ── Pharmacy Drawer ──
 const PharmacyDrawerNavigator = ({ profile }) => (
   <PharmacyDrawer.Navigator
+    screenLayout={guardScreen}
     drawerContent={(props) => <PharmacyDrawerContent {...props} profile={profile} isBranch={false} />}
     screenOptions={{
         // One line puts the bell on every screen in this navigator. It was
@@ -347,6 +349,7 @@ const PharmacyDrawerNavigator = ({ profile }) => (
 // ── Branch Drawer ──
 const BranchDrawerNavigator = ({ profile }) => (
   <BranchDrawer.Navigator
+    screenLayout={guardScreen}
     drawerContent={(props) => <PharmacyDrawerContent {...props} profile={profile} isBranch={true} />}
     screenOptions={{
         // One line puts the bell on every screen in this navigator. It was
@@ -405,6 +408,7 @@ const BranchDrawerNavigator = ({ profile }) => (
 // ── Lab Drawer ──
 const LabDrawerNavigator = ({ profile }) => (
   <LabDrawer.Navigator
+    screenLayout={guardScreen}
     drawerContent={(props) => <LabDrawerContent {...props} profile={profile} isBranch={false} />}
     screenOptions={{
         // One line puts the bell on every screen in this navigator. It was
@@ -466,6 +470,7 @@ const LabDrawerNavigator = ({ profile }) => (
 // ── Lab Branch Drawer ──
 const LabBranchDrawerNavigator = ({ profile }) => (
   <LabBranchDrawer.Navigator
+    screenLayout={guardScreen}
     drawerContent={(props) => <LabDrawerContent {...props} profile={profile} isBranch={true} />}
     screenOptions={{
         // One line puts the bell on every screen in this navigator. It was
@@ -521,6 +526,7 @@ const LabBranchDrawerNavigator = ({ profile }) => (
 // ── Scan Drawer ──
 const ScanDrawerNavigator = ({ profile }) => (
   <ScanDrawer.Navigator
+    screenLayout={guardScreen}
     drawerContent={(props) => <ScanDrawerContent {...props} profile={profile} isBranch={false} />}
     screenOptions={{
         // One line puts the bell on every screen in this navigator. It was
@@ -582,6 +588,7 @@ const ScanDrawerNavigator = ({ profile }) => (
 // ── Scan Branch Drawer ──
 const ScanBranchDrawerNavigator = ({ profile }) => (
   <ScanBranchDrawer.Navigator
+    screenLayout={guardScreen}
     drawerContent={(props) => <ScanDrawerContent {...props} profile={profile} isBranch={true} />}
     screenOptions={{
         // One line puts the bell on every screen in this navigator. It was
@@ -638,6 +645,7 @@ const ScanBranchDrawerNavigator = ({ profile }) => (
 const DoctorDrawerNavigator = ({ profile }) => {
   return (
     <DoctorDrawer.Navigator
+      screenLayout={guardScreen}
       drawerContent={(props) => <DoctorDrawerContent {...props} profile={profile} />}
       screenOptions={{
         // One line puts the bell on every screen in this navigator. It was
@@ -714,6 +722,7 @@ const DoctorDrawerNavigator = ({ profile }) => {
 const TherapistDrawerNavigator = ({ profile }) => {
   return (
     <TherapistDrawer.Navigator
+      screenLayout={guardScreen}
       drawerContent={(props) => <TherapistDrawerContent {...props} profile={profile} />}
       // ZenCare, centrally: theming the navigator converts every header, the
       // drawer and the card background for every therapy screen inside it at
@@ -874,6 +883,7 @@ const TherapyDrawerNavigator = ({ profile }) => {
     <ServiceChooserGate profile={profile} current="therapy">
     <GreenContext.Provider value>
     <TherapyDrawer.Navigator
+      screenLayout={guardScreen}
       drawerContent={(props) => <CustomDrawerContent {...props} profile={profile} />}
       screenOptions={{
         // One line puts the bell on every screen in this navigator. It was
@@ -961,6 +971,7 @@ const MedicalDrawerNavigator = ({ profile }) => {
   return (
     <ServiceChooserGate profile={profile} current="medical">
     <MedicalDrawer.Navigator
+      screenLayout={guardScreen}
       drawerContent={(props) => <MedicalDrawerContent {...props} profile={profile} />}
       screenOptions={{
         // One line puts the bell on every screen in this navigator. It was
@@ -1277,6 +1288,7 @@ const AppNavigator = () => {
         }}
       />
       <Stack.Navigator
+        screenLayout={guardScreen}
         screenOptions={{
           headerStyle: { backgroundColor: Colors.primary },
           headerTintColor: Colors.surface,

@@ -1,5 +1,5 @@
 import { EmptyLineMobile } from '../../components/EmptyStateMobile';
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity, ScrollView, StyleSheet, Alert,
   ActivityIndicator, KeyboardAvoidingView, Platform,
@@ -33,6 +33,9 @@ export default function CarePlanComposerScreen({ role = 'DOCTOR' }) {
   const [summary, setSummary] = useState('');
   const [proposed, setProposed] = useState(null);
   const [auditId, setAuditId] = useState(null);
+  const [draftId, setDraftId] = useState(null);
+  const [plans, setPlans] = useState([]);
+  const scroller = useRef(null);
   const [busy, setBusy] = useState('');
   const [topic, setTopic] = useState('');
   const [explainNote, setExplainNote] = useState('');
@@ -111,6 +114,31 @@ export default function CarePlanComposerScreen({ role = 'DOCTOR' }) {
     }
   };
 
+  const loadPlans = async () => {
+    try { const rows = await api('/api/v1/care-plans'); setPlans(Array.isArray(rows) ? rows : []); } catch { setPlans([]); }
+  };
+  useEffect(() => { loadPlans(); }, []);
+
+  const startNew = () => {
+    setPatientId(''); setInstructions(''); setPlan(null); setSummary(''); setProposed(null);
+    setAuditId(null); setDraftId(null); setTopic(''); setExplainNote('');
+  };
+
+  // The plan belongs to one person: never carry it over to someone else.
+  const choosePatient = (id) => {
+    if (patientId && String(id) !== String(patientId)) { setPlan(null); setSummary(''); setProposed(null); setAuditId(null); setDraftId(null); }
+    setPatientId(id);
+  };
+
+  const resume = (r) => {
+    let p = {};
+    try { p = JSON.parse(r.plan_json || '{}') || {}; } catch { p = {}; }
+    setPatientId(r.patient_id); setInstructions(r.source_instructions || ''); setPlan(p);
+    setSummary(r.patient_summary || ''); setProposed(r.ai_edited ? '' : JSON.stringify(p));
+    setAuditId(r.ai_audit_id || null); setDraftId(r.id); setExplainNote('');
+    scroller.current?.scrollTo?.({ y: 0, animated: true });
+  };
+
   const save = async (approve) => {
     if (!patientId) { Alert.alert(Who, `Choose the ${who} this plan is for.`); return; }
     setBusy(approve ? 'Approving…' : 'Saving…');
@@ -125,6 +153,7 @@ export default function CarePlanComposerScreen({ role = 'DOCTOR' }) {
           patientSummary: summary,
           visibleToPatient: approve,
           approve,
+          draftId,
           aiAssisted: Boolean(auditId),
           aiAuditId: auditId,
           aiEdited: auditId ? JSON.stringify(current) !== proposed : null,
@@ -136,6 +165,9 @@ export default function CarePlanComposerScreen({ role = 'DOCTOR' }) {
           ? `The ${who} can now see their plan.`
           : `Saved as a draft. The ${who} cannot see it yet.`,
       );
+      // Start clean after approving, so a second tap cannot share it twice.
+      if (res.status === 'active') startNew(); else setDraftId(res.id);
+      loadPlans();
     } catch (e) {
       Alert.alert('Not saved', e?.message || 'That could not be saved.');
     } finally {
@@ -162,7 +194,7 @@ export default function CarePlanComposerScreen({ role = 'DOCTOR' }) {
   return (
     <ZCGround>
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-        <ScrollView showsVerticalScrollIndicator={false}
+        <ScrollView ref={scroller} showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
           automaticallyAdjustKeyboardInsets
@@ -182,7 +214,7 @@ export default function CarePlanComposerScreen({ role = 'DOCTOR' }) {
                 <TouchableOpacity
                   key={p.id}
                   style={[styles.chip, patientId === p.id && [styles.chipActive, g.fill]]}
-                  onPress={() => setPatientId(p.id)}
+                  onPress={() => choosePatient(p.id)}
                 >
                   <Text style={[styles.chipText, patientId === p.id && styles.chipTextActive]}>
                     {p.name}
@@ -330,6 +362,26 @@ export default function CarePlanComposerScreen({ role = 'DOCTOR' }) {
           ) : null}
 
           {busy ? <ActivityIndicator color={ZC.accent} style={{ marginTop: 8 }} /> : null}
+
+          {plans.length ? (
+            <View style={[styles.card, glassStyle]}>
+              <GlassFill />
+              <Text style={zcStyles.label}>Your plans</Text>
+              {plans.map((r) => (
+                <View key={r.id} style={styles.planRow}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.planName}>{r.patient_name || patients.find((p) => p.id === r.patient_id)?.name || Who}</Text>
+                    <Text style={styles.hint} numberOfLines={2}>{r.patient_summary || r.source_instructions}</Text>
+                  </View>
+                  {r.is_draft ? (
+                    <TouchableOpacity accessibilityRole="button" onPress={() => resume(r)} style={[styles.chip, styles.chipActive, g.fill]}>
+                      <Text style={styles.chipTextActive}>Continue</Text>
+                    </TouchableOpacity>
+                  ) : <Text style={styles.hint}>Shared</Text>}
+                </View>
+              ))}
+            </View>
+          ) : null}
         </ScrollView>
       </KeyboardAvoidingView>
     </ZCGround>
@@ -344,6 +396,8 @@ function dedupe(list) {
 }
 
 const styles = StyleSheet.create({
+  planRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, borderTopWidth: 1, borderTopColor: '#e4e7ee' },
+  planName: { fontSize: 14, fontWeight: '700', color: '#15173a' },
   flex: { flex: 1 },
   content: { padding: 20, paddingBottom: 40, gap: 12 },
   title: { marginTop: 12 },
