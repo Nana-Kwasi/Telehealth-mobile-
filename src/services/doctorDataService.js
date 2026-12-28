@@ -67,12 +67,32 @@ export async function fetchDoctorProfile(doctorId) {
   }
 }
 
+/**
+ * The server keeps startsAt/endsAt as moments; screens show a day with a start
+ * and an end. Same conversion as the website.
+ */
+export function toDaySlot(slot) {
+  const two = (n) => String(n).padStart(2, '0');
+  const at = (v) => { const d = v ? new Date(v) : null; return d && !Number.isNaN(d.getTime()) ? d : null; };
+  const from = at(slot?.startsAt), to = at(slot?.endsAt);
+  const hhmm = (d) => (d ? `${two(d.getHours())}:${two(d.getMinutes())}` : '');
+  const start = slot?.startTime || hhmm(from);
+  return {
+    ...slot,
+    date: slot?.date || (from ? `${from.getFullYear()}-${two(from.getMonth() + 1)}-${two(from.getDate())}` : ''),
+    startTime: start,
+    endTime: slot?.endTime || hhmm(to),
+    slots: slot?.slots || (start ? [start] : []),
+    booked: slot?.booked || (slot?.slotStatus === 'booked' && start ? [start] : []),
+  };
+}
+
 // ── Doctor availability ────────────────────────────────────────────────────────
 export async function fetchDoctorAvailability(doctorId, startDate = null) {
   try {
     const qs = startDate ? `?from=${startDate}` : '';
     const data = await api(`/api/v1/care/doctors/${doctorId}/availability${qs}`);
-    return Array.isArray(data) ? data : (data?.slots || []);
+    return (Array.isArray(data) ? data : (data?.slots || [])).map(toDaySlot);
   } catch (error) {
     console.error('Error fetching doctor availability:', error);
     return [];

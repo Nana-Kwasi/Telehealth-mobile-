@@ -20,6 +20,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { api, getStoredUserId, uploadFile } from '../../services/apiClient';
+import { toDaySlot } from '../../services/doctorDataService';
 import { DoctorColors } from '../../constants/colors';
 import useAddressAutofillMobile from '../../hooks/useAddressAutofillMobile';
 import { resolveFileUrl } from '../../utils/mediaUrl';
@@ -113,7 +114,7 @@ export default function DoctorSettingsScreen() {
         });
       }
       const avail = await api(`/api/v1/care/doctors/${uid}/availability?all=true`).catch(() => []);
-      setAvailSlots((avail || []).sort((a, b) => (a.date || '').localeCompare(b.date || '')));
+      setAvailSlots((Array.isArray(avail) ? avail : []).map(toDaySlot).filter((x) => !x.endsAt || new Date(x.endsAt) > new Date()).sort((a, b) => (a.date || '').localeCompare(b.date || '')));
     } catch (err) {
       console.error('DoctorSettings load error:', err);
     } finally {
@@ -192,26 +193,19 @@ export default function DoctorSettingsScreen() {
     if (newSlot.startTime >= newSlot.endTime) { Alert.alert('Validation', 'End time must be after start time.'); return; }
     setSavingAvail(true);
     try {
-      // Build 30-min slots between start and end
-      const slots = [];
-      let [h, m] = newSlot.startTime.split(':').map(Number);
-      const [eh, em] = newSlot.endTime.split(':').map(Number);
-      while (h < eh || (h === eh && m < em)) {
-        slots.push(`${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`);
-        m += 30;
-        if (m >= 60) { h += 1; m -= 60; }
-      }
-
       const uid = await getStoredUserId();
       const created = await api(`/api/v1/care/doctors/${uid}/availability`, {
         method: 'POST',
-        body: { doctorName: doctorName || form.name, date: newSlot.date, startTime: newSlot.startTime, endTime: newSlot.endTime, slots, booked: [] },
+        body: {
+          startsAt: new Date(`${newSlot.date}T${newSlot.startTime}:00`).toISOString(),
+          endsAt: new Date(`${newSlot.date}T${newSlot.endTime}:00`).toISOString(),
+        },
       });
-      setAvailSlots(prev => [...prev, { id: created?.id || Date.now().toString(), ...newSlot, slots, booked: [] }].sort((a, b) => (a.date || '').localeCompare(b.date || '')));
+      setAvailSlots(prev => [...prev, toDaySlot(created)].sort((a, b) => (a.date || '').localeCompare(b.date || '')));
       setNewSlot({ date: '', startTime: '09:00', endTime: '17:00' });
       showSuccess('Availability added.');
     } catch (err) {
-      Alert.alert('Error', 'Could not add availability.');
+      Alert.alert('Not added', err?.message || 'Could not add availability. Please try again.');
     } finally {
       setSavingAvail(false);
     }
@@ -535,14 +529,15 @@ export default function DoctorSettingsScreen() {
             </View>
           ) : (
             availSlots.map(slot => {
-              const available = (slot.slots || []).length - (slot.booked || []).length;
+              const nice = (t) => new Date(`${slot.date}T${t || '00:00'}:00`);
+              const clock = (t) => nice(t).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
               return (
                 <View key={slot.id} style={styles.slotRow}>
                   <View style={{ flex: 1 }}>
-                    <Text style={styles.slotDate}>{slot.date}</Text>
-                    <Text style={styles.slotTime}>{slot.startTime} – {slot.endTime}</Text>
+                    <Text style={styles.slotDate}>{nice().toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}</Text>
+                    <Text style={styles.slotTime}>{clock(slot.startTime)} – {clock(slot.endTime)}</Text>
                     <Text style={styles.slotInfo}>
-                      {available} / {(slot.slots || []).length} slots · {(slot.booked || []).length} booked
+                      {(slot.booked || []).length ? 'Booked' : 'Open for booking'}
                     </Text>
                   </View>
                   <TouchableOpacity onPress={() => removeAvailability(slot.id)} style={styles.removeBtn}>
