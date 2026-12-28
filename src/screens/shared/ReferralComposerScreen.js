@@ -369,7 +369,6 @@ export default function ReferralComposerScreen({ role = 'DOCTOR' }) {
             {(listTab === 'sent' ? history : received) === null ? <ActivityIndicator color={P.accent} /> : null}
             {(listTab === 'sent' ? history : received)?.length === 0 ? (
               <View style={styles.empty}>
-                <View style={[styles.emptyIcon, { backgroundColor: P.soft }]}><Ionicons name="share-social-outline" size={24} color={P.accent} /></View>
                 <><View style={{ alignItems: 'center', marginBottom: 8 }}><IconBubbleMobile icon="Hospital" tone="blue" size={30} /></View><Text style={styles.emptyTitle}>{listTab === 'sent' ? 'No referrals yet' : 'Nothing referred to you yet'}</Text></>
                 <Text style={styles.hint}>{listTab === 'sent' ? 'Referrals you save or submit appear here.' : `When a colleague refers a ${who} to you, it appears here.`}</Text>
               </View>

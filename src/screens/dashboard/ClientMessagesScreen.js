@@ -202,7 +202,6 @@ const ClientMessagesScreen = ({ navigation }) => {
   if (!assignedTherapist) {
     return (
       <View style={[styles.container, styles.centerContent]}>
-        <Ionicons name="person-remove-outline" size={64} color={Colors.textSecondary} />
         <><View style={{ alignItems: 'center', marginBottom: 8 }}><IconBubbleMobile icon="Doctor" tone="blue" size={30} /></View><Text style={styles.emptyText}>No therapist assigned</Text></>
         <Text style={styles.emptySubtext}>Please contact support to get assigned to a therapist</Text>
       </View>

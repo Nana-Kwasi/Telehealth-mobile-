@@ -443,7 +443,6 @@ const ClientBillingScreen = ({ navigation }) => {
           {/* Billing History List */}
           {filteredHistory.length === 0 ? (
             <View style={styles.emptyState}>
-              <Ionicons name="document-text-outline" size={64} color={Colors.textSecondary} />
               <><View style={{ alignItems: 'center', marginBottom: 8 }}><IconBubbleMobile icon="MoneyBag" tone="amber" size={30} /></View><Text style={styles.emptyText}>No billing history found</Text></>
               <EmptyLineMobile icon="MoneyBag" tone="amber" style={styles.emptySubtext}>
                 {searchTerm || statusFilter !== 'all' || dateFilter !== 'all'
