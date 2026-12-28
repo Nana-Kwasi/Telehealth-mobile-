@@ -403,7 +403,7 @@ const MedicalHomeScreen = ({ navigation }) => {
   };
 
   const upcomingAppointments = appointments.filter(
-    (a) => a.status !== 'completed' && a.status !== 'cancelled'
+    (a) => a.status !== 'completed' && a.status !== 'cancelled' && (!a.date || a.date >= new Date().toISOString().slice(0, 10))
   );
   const completedCount = appointments.filter((a) => a.status === 'completed').length;
 

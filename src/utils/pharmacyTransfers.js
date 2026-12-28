@@ -83,3 +83,20 @@ export function collectAt(med, rx) {
   if (status === 'delivered' || med?.pickupDeliveredAt || !med?.transferBranchName || !['transferred', 'available'].includes(med.drugStatus)) return '';
   return [med.transferBranchName, med.transferBranchAddress].filter(Boolean).join(', ');
 }
+
+/** True when every medicine has been handed over, even if the pharmacy has not closed the prescription yet. */
+export function allCollected(rx) {
+  const meds = Array.isArray(rx?.medications) ? rx.medications : [];
+  return meds.some((m) => m?.pickupDeliveredAt) && meds.every((m) => m?.pickupDeliveredAt || m?.drugStatus === 'not_available');
+}
+
+/** What the patient reads under "Collect at a pharmacy" when some medicines moved or are already collected; '' otherwise. */
+export function pickupLine(rx) {
+  if (allCollected(rx)) return 'You have collected this prescription.';
+  const meds = Array.isArray(rx?.medications) ? rx.medications : [];
+  const moved = [...new Set(meds.map((m) => collectAt(m, rx)).filter(Boolean))];
+  if (!moved.length) return '';
+  const homeHas = meds.some((m) => !m?.pickupDeliveredAt && !collectAt(m, rx) && m?.drugStatus !== 'not_available');
+  const home = rx?.branchName || rx?.pharmacyName;
+  return `Show this code at ${[...(homeHas && home ? [home] : []), ...moved].join(' and at ')}.`;
+}

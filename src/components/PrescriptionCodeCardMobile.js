@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { View, Text, TouchableOpacity, Alert, ActivityIndicator, StyleSheet } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 import { api } from '../services/apiClient';
+import { pickupLine, allCollected } from '../utils/pharmacyTransfers';
 
 /**
  * The QR code and 8-digit code a patient shows at a pharmacy, plus what has been
@@ -28,7 +29,7 @@ export default function PrescriptionCodeCardMobile({ prescription, canManage = f
   const [busy, setBusy] = useState(false);
   const [smsInfo, setSmsInfo] = useState(null);
   const lifecycle = rx.lifecycleStatus || 'ISSUED';
-  const closed = ['DISPENSED', 'CANCELLED', 'EXPIRED'].includes(lifecycle) || !!rx.deliveredAt;
+  const closed = ['DISPENSED', 'CANCELLED', 'EXPIRED'].includes(lifecycle) || !!rx.deliveredAt || (!canManage && allCollected(rx));
 
   const load = useCallback(async () => {
     if (!rx.id) return;
@@ -80,18 +81,18 @@ export default function PrescriptionCodeCardMobile({ prescription, canManage = f
     } },
   ]);
 
-  const where = rx.openToAll && !rx.pharmacyId && !rx.branchId
+  const where = (!canManage && pickupLine(rx)) || (rx.openToAll && !rx.pharmacyId && !rx.branchId
     ? 'Open to all NessaHub pharmacies. Show this code at any of them.'
     : rx.openToAll
       ? `Being prepared by ${rx.branchName || rx.pharmacyName || 'a pharmacy'}.`
-      : (rx.branchName || rx.pharmacyName) ? `Sent to ${rx.branchName || rx.pharmacyName}. Show this code there.` : 'Not sent to a pharmacy yet.';
+      : (rx.branchName || rx.pharmacyName) ? `Sent to ${rx.branchName || rx.pharmacyName}. Show this code there.` : 'Not sent to a pharmacy yet.');
   const shown = dispensings.filter(d => d.quantity != null || d.pickedUp);
 
   return (
     <View style={s.card}>
       <View style={s.head}>
         <Text style={s.title}>Collect at a pharmacy</Text>
-        <Text style={[s.pill, closed && s.pillClosed]}>{LIFECYCLE_LABEL[lifecycle] || lifecycle}</Text>
+        <Text style={[s.pill, closed && s.pillClosed]}>{!canManage && allCollected(rx) ? 'Collected' : LIFECYCLE_LABEL[lifecycle] || lifecycle}</Text>
       </View>
       <Text style={s.sub}>{where}</Text>
       {error ? <Text style={s.error}>{error}</Text> : null}

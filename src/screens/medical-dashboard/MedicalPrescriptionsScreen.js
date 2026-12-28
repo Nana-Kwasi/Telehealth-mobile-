@@ -1,5 +1,5 @@
 import { IconBubbleMobile } from '../../components/EmptyStateMobile';
-import { collectAt } from '../../utils/pharmacyTransfers';
+import { collectAt, allCollected } from '../../utils/pharmacyTransfers';
 import { plainWhen, plainFrequency } from '../../utils/doseTimes';
 import React, { useState, useEffect } from 'react';
 import {
@@ -323,6 +323,7 @@ const MedicalPrescriptionsScreen = () => {
 };
 
 const DRUG_STATUS_META = {
+  collected:             { icon: '✅', label: 'Collected', color: '#475569', bg: '#f1f5f9' },
   pending:               { icon: '⏳', label: 'Pending',        color: '#d97706', bg: '#fffbeb' },
   available:             { icon: '✅', label: 'Available',      color: '#16a34a', bg: '#f0fdf4' },
   not_available:         { icon: '❌', label: 'Not Available',  color: '#dc2626', bg: '#fff1f2' },
@@ -348,7 +349,7 @@ function RxCard({ rx, onTick, onOpen, onTransferDecision, transferActionKey }) {
     ? rx.medications
     : [{ name: rx.medication || rx.medicationName || 'Prescription', dosage: rx.dosage, frequency: rx.frequency, duration: rx.duration }];
   const isDone = rx.status === 'completed';
-  const pm = rx.pharmacyStatus ? (PHARMACY_STATUS_META[rx.pharmacyStatus] || null) : null;
+  const pm = allCollected(rx) ? { label: 'Collected', color: '#475569', bg: '#f8fafc' } : rx.pharmacyStatus ? (PHARMACY_STATUS_META[rx.pharmacyStatus] || null) : null;
   const hasDrugStatuses = meds.some(m => m.drugStatus);
 
   return (
@@ -381,14 +382,14 @@ function RxCard({ rx, onTick, onOpen, onTransferDecision, transferActionKey }) {
       {pm && (
         <View style={[styles.pharmacyBanner, { backgroundColor: pm.bg }]}>
           <Text style={[styles.pharmacyBannerText, { color: pm.color }]}>{pm.label}</Text>
-          {rx.prescriptionRef && rx.pharmacyStatus === 'ready' && (
+          {rx.prescriptionRef && rx.pharmacyStatus === 'ready' && !allCollected(rx) && (
             <Text style={[styles.pharmacyBannerRef, { color: pm.color }]}>Code: {rx.prescriptionRef}</Text>
           )}
         </View>
       )}
 
       {meds.map((m, i) => {
-        const ds = m.drugStatus ? (DRUG_STATUS_META[m.drugStatus] || null) : null;
+        const ds = m.drugStatus ? (DRUG_STATUS_META[m.pickupDeliveredAt ? 'collected' : m.drugStatus] || null) : null;
         return (
           <View key={i} style={styles.rxDetails}>
             {i > 0 && <Text style={[styles.rxDetailLabel, { marginBottom: 4 }]}>{m.name}</Text>}

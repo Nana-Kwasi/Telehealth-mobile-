@@ -1,5 +1,5 @@
 import { IconBubbleMobile } from '../../components/EmptyStateMobile';
-import { collectAt } from '../../utils/pharmacyTransfers';
+import { collectAt, allCollected } from '../../utils/pharmacyTransfers';
 import { plainWhen, plainFrequency } from '../../utils/doseTimes';
 import React, { useState, useEffect } from 'react';
 import {
@@ -15,6 +15,7 @@ import { useGreen, toGreen, greenTokens } from '../../constants/therapyGreen';
 import { parseCoords, attachDistance, formatDistanceKm } from '../../utils/homeCareGeo';
 
 const DRUG_STATUS_META = {
+  collected:             { icon: '✅', label: 'Collected', color: '#475569' },
   pending:               { icon: '⏳', label: 'Pending',       color: '#d97706' },
   available:             { icon: '✅', label: 'Available',     color: '#16a34a' },
   not_available:         { icon: '❌', label: 'Not Available', color: '#dc2626' },
@@ -250,7 +251,7 @@ export default function EPharmacyScreen() {
               <Text style={styles.emptySub}>When your doctor sends a prescription to a pharmacy, it will appear here with live status.</Text>
             </View>
           ) : prescriptions.map(rx => {
-            const pm = rx.pharmacyStatus ? (RX_STATUS_META[rx.pharmacyStatus] || null) : null;
+            const pm = allCollected(rx) ? { label: 'Collected', color: '#475569', bg: '#f8fafc' } : rx.pharmacyStatus ? (RX_STATUS_META[rx.pharmacyStatus] || null) : null;
             const meds = rx.medications || [];
             return (
               <View key={rx.id} style={styles.rxCard}>
@@ -282,7 +283,7 @@ export default function EPharmacyScreen() {
                   {/* Drug pills */}
                   <View style={styles.pillRow}>
                     {meds.map((m, i) => {
-                      const ds = DRUG_STATUS_META[m.drugStatus] || DRUG_STATUS_META.pending;
+                      const ds = DRUG_STATUS_META[m.pickupDeliveredAt ? 'collected' : m.drugStatus] || DRUG_STATUS_META.pending;
                       return (
                         <Text key={i} style={[styles.pill, { color: ds.color, backgroundColor: ds.color + '18' }]}>
                           {ds.icon} {m.name}
@@ -463,7 +464,7 @@ export default function EPharmacyScreen() {
                 <Text style={styles.rxDiag}>{viewingRx.diagnosis || '—'} · {viewingRx.date || ''}</Text>
                 {viewingRx.prescriptionRef ? <Text style={styles.refCode}>{viewingRx.prescriptionRef}</Text> : null}
                 {(viewingRx.medications || []).map((m, i) => {
-                  const ds = DRUG_STATUS_META[m.drugStatus] || DRUG_STATUS_META.pending;
+                  const ds = DRUG_STATUS_META[m.pickupDeliveredAt ? 'collected' : m.drugStatus] || DRUG_STATUS_META.pending;
                   return (
                     <View key={i} style={styles.medRow}>
                       <View style={{ flex: 1 }}>

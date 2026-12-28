@@ -275,7 +275,7 @@ export default function DoctorPatientDetailScreen({ route, navigation }) {
   // Stats
   const totalVisits = appointments.length;
   const completedCount = appointments.filter(a => a.status === 'completed').length;
-  const upcomingCount = appointments.filter(a => a.date >= TODAY && a.status !== 'cancelled').length;
+  const upcomingCount = appointments.filter(a => a.date >= TODAY && !['cancelled', 'completed'].includes(a.status)).length;
 
   // Save Note
   const saveNote = async () => {
