@@ -76,3 +76,10 @@ export function callTimeLabel(scheduledTime) {
 
   return diff >= 0 ? `in ${span}` : `${span} ago`;
 }
+
+/** A session still to come or still open to join: it only drops off once joining has closed. */
+export function isStillToCome(s) {
+  const when = s?.scheduledTime || s?.scheduledAt || s?.startsAt;
+  if (!when) return false;
+  return !callState(when, s.status, s.durationMinutes || s.duration).past;
+}

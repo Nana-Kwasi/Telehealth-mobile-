@@ -1,3 +1,4 @@
+import { isStillToCome } from '../../utils/callState';
 import useReloadOnReturn from '../../hooks/useReloadOnReturn';
 import { IconBubbleMobile, EmptyLineMobile } from '../../components/EmptyStateMobile';
 import React, { useState, useEffect, useMemo } from 'react';
@@ -299,7 +300,7 @@ const TherapistHomeScreen = ({ navigation, profile }) => {
       const calls = await api(`/api/v1/scheduled-calls?therapistId=${therapistId}`).catch(() => []);
       const now = new Date();
       const upcoming = (Array.isArray(calls) ? calls : [])
-        .filter(c => !isCancelled(c) && startOf(c) >= now)
+        .filter(c => !isCancelled(c) && isStillToCome(c))
         .sort((a, b) => startOf(a) - startOf(b))
         .slice(0, 5);
       setUpcomingAppointments(upcoming);

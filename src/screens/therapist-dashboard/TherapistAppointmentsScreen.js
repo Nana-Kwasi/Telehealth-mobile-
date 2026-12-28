@@ -1,3 +1,4 @@
+import { isStillToCome } from '../../utils/callState';
 import { IconBubbleMobile } from '../../components/EmptyStateMobile';
 // ─── TherapistAppointmentsScreen ─────────────────────────────────────────────
 // The therapist's side of scheduled calls, mirroring the medical patient's
@@ -104,7 +105,7 @@ export default function TherapistAppointmentsScreen({ navigation }) {
         return list.filter(isPendingRequest);
       case 'upcoming':
         return list
-          .filter((c) => !isPendingRequest(c) && !isDead(c) && (callDate(c)?.getTime() || 0) >= now)
+          .filter((c) => !isPendingRequest(c) && !isDead(c) && isStillToCome(c))
           .sort((a, b) => (callDate(a)?.getTime() || 0) - (callDate(b)?.getTime() || 0));
       case 'past':
         return list.filter((c) => !isPendingRequest(c) && (callDate(c)?.getTime() || 0) < now);
