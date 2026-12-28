@@ -559,13 +559,13 @@ const LoginScreen = ({ navigation, route }) => {
               <View style={styles.inputContainer}>
                 <View style={styles.labelRow}>
                   <View style={styles.iconCircle}><Ionicons name="mail" size={17} color={GREEN} /></View>
-                  <Text style={styles.label}>Email or Username</Text>
+                  <Text style={styles.label}>Email</Text>
                 </View>
                 <TextInput
                   style={styles.input}
-                  placeholder="Enter your email or username"
+                  placeholder="Enter your email"
                   placeholderTextColor="#5b6470"
-                  accessibilityLabel="Email or Username"
+                  accessibilityLabel="Email"
                   value={identifier}
                   onChangeText={setIdentifier}
                   autoCapitalize="none"

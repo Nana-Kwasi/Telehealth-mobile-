@@ -283,7 +283,7 @@ const ClientHomeScreen = ({ navigation }) => {
       const allCalls = Array.isArray(allCallsData) ? allCallsData : [];
       setAllScheduledCalls(allCalls);
       const completedCount = allCalls.filter(c => (c.status || '').toLowerCase() === 'completed').length;
-      const upcomingCount = allCalls.filter(c => ['scheduled', 'pending', 'confirmed'].includes((c.status || '').toLowerCase())).length;
+      const upcomingCount = allCalls.filter(c => (isBookedSession(c.status) || String(c.status || '').toLowerCase() === 'pending') && isStillToCome(c)).length;
       // Sessions COMPLETED, not notes written. Counting notes made this tile read 1
       // while the web dashboard read 0 for the same client — a therapist writing two
       // notes about one session is not two sessions.
@@ -319,7 +319,8 @@ const ClientHomeScreen = ({ navigation }) => {
         const t = call.scheduledTime?.toDate?.() || call.scheduledTime;
         if (t) {
           const d = new Date(t);
-          datesSet.add(localYmd(d));
+          // A cancelled session is not a day with a session: it reads as free, like the website.
+          if (!['cancelled', 'canceled', 'declined', 'rejected'].includes((call.status || '').toLowerCase())) datesSet.add(localYmd(d));
           const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
           const status = (call.status || '').toLowerCase();
           if (monthCounts[key]) {
