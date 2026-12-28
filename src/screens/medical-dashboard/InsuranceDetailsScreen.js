@@ -109,8 +109,8 @@ const InsuranceDetailsScreen = () => {
       {/* Section: Plan Info */}
       <Text style={styles.sectionTitle}>Plan Information</Text>
       <View style={styles.card}>
-        {field('Insurance Provider *', 'provider', { placeholder: 'e.g., Blue Cross Blue Shield' })}
-        {field('Plan Type', 'planType', { placeholder: 'e.g., HMO, PPO, EPO' })}
+        {field('Insurance Provider *', 'provider', { placeholder: 'e.g. NHIS, Acacia, Glico' })}
+        {field('Plan Type', 'planType', { placeholder: 'e.g. Individual, Family, Corporate' })}
         {field('Policy Number', 'policyNumber', { placeholder: 'e.g., XYZ123456' })}
         {field('Group Number', 'groupNumber', { placeholder: 'e.g., GRP987654' })}
         {field('Member ID', 'memberId', { placeholder: 'e.g., MBR000123' })}
