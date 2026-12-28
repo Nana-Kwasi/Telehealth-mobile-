@@ -847,7 +847,7 @@ const TherapistHomeScreen = ({ navigation, profile }) => {
                 <View style={styles.apptInfo}>
                   <Text style={styles.apptClientName}>{appt.clientName || 'Client'}</Text>
                   <Text style={styles.apptType}>
-                    {appt.sessionType || appt.callType || 'Individual'} · {appt.durationMinutes || appt.duration || 50} min
+                    {appt.sessionType || appt.callType || sessionKind(appt)} · {appt.durationMinutes || appt.duration || 50} min
                   </Text>
                 </View>
                 {status === 'scheduled' ? (
@@ -894,7 +894,7 @@ const TherapistHomeScreen = ({ navigation, profile }) => {
                 <Text style={styles.upcomingDateTime}>
                   {formatDateShort(appt.scheduledTime)} · {formatTime12(appt.scheduledTime)}
                 </Text>
-                <Text style={styles.upcomingType}>{appt.sessionType || 'Individual'}</Text>
+                <Text style={styles.upcomingType}>{appt.sessionType || sessionKind(appt)}</Text>
               </View>
               <View
                 style={[
@@ -1248,6 +1248,8 @@ const TherapistHomeScreen = ({ navigation, profile }) => {
     </LinearGradient>
   );
 };
+
+const sessionKind = (appt) => (/couple/i.test(appt?.title || '') ? 'Couple' : 'Individual');
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: 'transparent'},
