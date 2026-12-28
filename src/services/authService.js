@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { clearDrafts } from '../utils/drafts';
 import { api, storeSession, clearSession, STORAGE_KEYS, getStoredToken, getStoredUserId } from './apiClient';
 import { registerForPushNotifications, unregisterPushNotifications } from './notificationService';
 import { isBiometricLoginEnabled, enableBiometricLogin, disableBiometricLogin } from './biometricAuth';
@@ -221,6 +222,7 @@ export async function logUserLogout(userId, userRole, profile) {
 }
 
 export async function performLogout({ userId, role, profile, clearCoupleKeys = false } = {}) {
+  clearDrafts();
   // The next person to sign in on this phone is asked which dashboard to open.
   try { (await import('../utils/careServices')).resetAccountServicesCache(); } catch { /* ignore */ }
   // Withdraw this device's push token BEFORE the session is cleared — the call

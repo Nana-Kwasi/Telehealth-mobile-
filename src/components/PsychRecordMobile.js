@@ -2,6 +2,7 @@ import EmptyStateMobile, { IconBubbleMobile } from './EmptyStateMobile';
 import React, { useCallback, useEffect, useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, ActivityIndicator, Linking } from 'react-native';
 import { api } from '../services/apiClient';
+import { useDraft, hasDraft, dropDraft } from '../utils/drafts';
 
 /*
  * The structured psychiatry record on mobile. Same endpoints and rules as web:
@@ -98,10 +99,10 @@ export function TimelineMobile({ clientId, onAddNote, accent = '#4f46e5' }) {
 export function MseMobile({ clientId, onSaved, accent = '#4f46e5' }) {
   const [def] = useLoad('/api/v1/clinical-record/mse/definition');
   const [list, error, load] = useLoad(`${base(clientId)}/mse`);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(() => hasDraft(`mse:${clientId}:`));
   const [viewing, setViewing] = useState(null);
   if (!def || !list) return <Loading error={error} />;
-  if (open) return <MseFormMobile def={def} clientId={clientId} accent={accent} onCancel={() => setOpen(false)} onSaved={() => { setOpen(false); load(); onSaved && onSaved(); }} />;
+  if (open) return <MseFormMobile def={def} clientId={clientId} accent={accent} onCancel={() => { dropDraft(`mse:${clientId}:`); setOpen(false); }} onSaved={() => { dropDraft(`mse:${clientId}:`); setOpen(false); load(); onSaved && onSaved(); }} />;
   return (
     <View style={s.card}>
       <View style={s.head}><Text style={s.title}>Mental status exams</Text><Btn label="New exam" accent={accent} onPress={() => setOpen(true)} /></View>
@@ -122,8 +123,9 @@ export function MseMobile({ clientId, onSaved, accent = '#4f46e5' }) {
 }
 
 function MseFormMobile({ def, clientId, accent, onCancel, onSaved }) {
-  const [f, setF] = useState({});
-  const [risk, setRisk] = useState('');
+  const [f, setF] = useDraft(`mse:${clientId}:f`, {});
+  const [risk, setRisk] = useDraft(`mse:${clientId}:risk`, '');
+  const missing = [...def.domains.filter((d) => d.required && !(f[d.key]?.selected || []).length).map((d) => d.label), ...(risk ? [] : ['Overall risk level'])];
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const toggle = (d, o) => setF((p) => {
@@ -148,9 +150,10 @@ function MseFormMobile({ def, clientId, accent, onCancel, onSaved }) {
         </View>
       ))}
       <Text style={s.strong}>Overall risk level *</Text>
-      <View style={s.chips}>{def.riskLevels.map((r) => <Chip key={r} label={r} accent={accent} on={risk === r} onPress={() => setRisk(r)} />)}</View>
+      <View style={s.chips}>{def.riskLevels.map((r) => <Chip key={r} label={r.charAt(0).toUpperCase() + r.slice(1)} accent={accent} on={risk === r} onPress={() => setRisk(r)} />)}</View>
       {error ? <Text style={s.err}>{error}</Text> : null}
-      <View style={s.actions}><Link label="Cancel" accent={accent} onPress={onCancel} /><Btn label={busy ? 'Saving…' : 'Save exam'} accent={accent} disabled={busy || !risk} onPress={save} /></View>
+      {missing.length ? <Text style={s.muted}>Still needed to save: {missing.join(', ')}.</Text> : null}
+      <View style={s.actions}><Link label="Cancel" accent={accent} onPress={onCancel} /><Btn label={busy ? 'Saving…' : 'Save exam'} accent={accent} disabled={busy || missing.length > 0} onPress={save} /></View>
     </View>
   );
 }
@@ -164,7 +167,7 @@ export function DiagnosisPlanMobile({ clientId, onSaved, accent = '#4f46e5' }) {
   const [desc, setDesc] = useState('');
   const [primary, setPrimary] = useState(false);
   const [error, setError] = useState('');
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState(() => hasDraft(`plan:${clientId}:`));
 
   const add = async () => {
     setError('');
@@ -207,7 +210,7 @@ export function DiagnosisPlanMobile({ clientId, onSaved, accent = '#4f46e5' }) {
         {error ? <Text style={s.err}>{error}</Text> : null}
       </View>
 
-      {editing ? <PlanFormMobile clientId={clientId} current={cur} accent={accent} onCancel={() => setEditing(false)} onSaved={() => { setEditing(false); loadPlan(); onSaved && onSaved(); }} /> : (
+      {editing ? <PlanFormMobile clientId={clientId} current={cur} accent={accent} onCancel={() => { dropDraft(`plan:${clientId}:`); setEditing(false); }} onSaved={() => { dropDraft(`plan:${clientId}:`); setEditing(false); loadPlan(); onSaved && onSaved(); }} /> : (
         <View style={s.card}>
           <View style={s.head}><Text style={s.title}>Treatment plan{cur ? ` · v${cur.version}` : ''}</Text><Btn label={cur ? 'Update' : 'Write plan'} accent={accent} onPress={() => setEditing(true)} /></View>
           {!cur ? <EmptyStateMobile compact icon="PrescriptionDocument" tone="teal" title="No treatment plan yet" /> : (
@@ -236,10 +239,10 @@ export function DiagnosisPlanMobile({ clientId, onSaved, accent = '#4f46e5' }) {
 const emptyGoal = () => ({ goal: '', objectives: '', interventions: '', targetDate: '', status: 'open' });
 
 function PlanFormMobile({ clientId, current, accent, onCancel, onSaved }) {
-  const [problem, setProblem] = useState(current?.presenting_problem || '');
-  const [goals, setGoals] = useState(current?.goals?.length ? current.goals.map((g) => ({ ...emptyGoal(), ...g, targetDate: g.targetDate || '' })) : [emptyGoal()]);
-  const [frequency, setFrequency] = useState(current?.frequency || '');
-  const [reviewDate, setReviewDate] = useState('');
+  const [problem, setProblem] = useDraft(`plan:${clientId}:problem`, current?.presenting_problem || '');
+  const [goals, setGoals] = useDraft(`plan:${clientId}:goals`, current?.goals?.length ? current.goals.map((g) => ({ ...emptyGoal(), ...g, targetDate: g.targetDate || '' })) : [emptyGoal()]);
+  const [frequency, setFrequency] = useDraft(`plan:${clientId}:freq`, current?.frequency || '');
+  const [reviewDate, setReviewDate] = useDraft(`plan:${clientId}:review`, '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const setGoal = (i, k, v) => setGoals((gs) => gs.map((g, j) => (j === i ? { ...g, [k]: v } : g)));
@@ -278,8 +281,8 @@ function PlanFormMobile({ clientId, current, accent, onCancel, onSaved }) {
 
 export function PrivateNotesMobile({ clientId, accent = '#4f46e5' }) {
   const [notes, error, load] = useLoad(`${base(clientId)}/private-notes`);
-  const [text, setText] = useState('');
-  const [editing, setEditing] = useState(null);
+  const [text, setText] = useDraft(`private:${clientId}:text`, '');
+  const [editing, setEditing] = useDraft(`private:${clientId}:editing`, null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const save = async () => {
