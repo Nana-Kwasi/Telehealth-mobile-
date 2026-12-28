@@ -27,6 +27,11 @@ const EVENT_LABELS = {
   PRESCRIPTION_DELIVERED_WALKIN: 'Prescription delivered to a walk-in patient',
   ALTERNATIVE_SUGGESTED: 'Alternative medicine suggested',
   DRUG_STATUS_UPDATED: 'Medicine status changed',
+  TRANSFER_REQUESTED_TO_PATIENT: 'Transfer: patient asked',
+  TRANSFER_RECEIVED: 'Transferred medicine received',
+  TRANSFER_NOT_RECEIVED: 'Transferred medicine not received',
+  LINE_PICKUP_DELIVERED: 'Medicine collected',
+  PHARMACY_CLINICAL_NOTE_ADDED: 'Note sent to the prescriber',
 };
 const plainWords = (v) => String(v || '').replace(/_/g, ' ').toLowerCase().replace(/^\w/, c => c.toUpperCase());
 

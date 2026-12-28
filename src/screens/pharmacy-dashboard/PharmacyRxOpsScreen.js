@@ -1,3 +1,4 @@
+import { logPharmacyChange } from '../../services/pharmacyActivity';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput,
@@ -90,15 +91,16 @@ export default function PharmacyRxOpsScreen({ profile, mode = 'branch' }) {
   useFocusEffect(useCallback(() => { load(); }, [load]));
   useEffect(() => { navigation.setOptions?.({ title: 'Prescription Operations' }); }, [navigation]);
 
-  const persistMeds = async (nextMeds, extra = {}) => {
+  const persistMeds = async (nextMeds, action) => {
     setSaving(true);
     try {
       const pharmacyStatus = deriveRxStockStatus(nextMeds);
       await api(`/api/v1/medical/prescriptions/${rxId}`, {
         method: 'PATCH',
-        body: { medications: nextMeds, pharmacyStatus, ...extra },
+        body: { medications: nextMeds, pharmacyStatus },
       });
-      setRx(prev => ({ ...prev, medications: nextMeds, pharmacyStatus, ...extra }));
+      logPharmacyChange({ rx, profile, isParent, action, toStatus: pharmacyStatus });
+      setRx(prev => ({ ...prev, medications: nextMeds, pharmacyStatus }));
     } catch {
       Alert.alert('Error', 'Could not save. Please try again.');
     } finally {
@@ -116,7 +118,7 @@ export default function PharmacyRxOpsScreen({ profile, mode = 'branch' }) {
 
   const setDrugStatus = (i, status, extra = {}) => {
     const next = meds.map((m, idx) => (idx === i ? { ...m, drugStatus: status, ...extra } : m));
-    persistMeds(next);
+    persistMeds(next, 'DRUG_STATUS_UPDATED');
   };
 
   const suggestAlternative = (i) => {
@@ -130,7 +132,7 @@ export default function PharmacyRxOpsScreen({ profile, mode = 'branch' }) {
       alternativeRationale: rationale || null,
       alternativeSuggestedByBranchName: actorName,
     } : m));
-    persistMeds(next);
+    persistMeds(next, 'ALTERNATIVE_SUGGESTED');
     setAltDraft(prev => ({ ...prev, [i]: '' }));
     setAltRationaleDraft(prev => ({ ...prev, [i]: '' }));
   };
@@ -155,7 +157,7 @@ export default function PharmacyRxOpsScreen({ profile, mode = 'branch' }) {
         }],
       };
     });
-    persistMeds(next);
+    persistMeds(next, 'PHARMACY_CLINICAL_NOTE_ADDED');
     setNoteDraft(prev => ({ ...prev, [i]: '' }));
   };
 
@@ -190,24 +192,7 @@ export default function PharmacyRxOpsScreen({ profile, mode = 'branch' }) {
       transferBranchAddress: null,
       transferOutcome: null,
     } : m));
-    persistMeds(next);
-    // Tell the patient there is something to approve.
-    api('/api/v1/patient-notifications', {
-      method: 'POST',
-      body: {
-        patientId: rx?.patientId || null,
-        type: 'TRANSFER_APPROVAL_REQUEST',
-        channel: 'in_app',
-        title: 'Pharmacy transfer request',
-        message: `${med?.name || 'A medicine'} is unavailable at ${actorName}. Confirm transfer to ${toBranch.branchName || 'another branch'}?`,
-        read: false,
-        rxId: rx?.id || null,
-        prescriptionRef: rx?.prescriptionRef || null,
-        medIndex: i,
-        transferRequestBranchId: toBranch.id,
-        transferRequestBranchName: toBranch.branchName || '',
-      },
-    }).catch(() => { /* best-effort — the request itself is already persisted */ });
+    persistMeds(next, 'TRANSFER_REQUESTED_TO_PATIENT');
     setBranchPickerFor(null);
     Alert.alert(
       'Transfer requested',
@@ -237,7 +222,7 @@ export default function PharmacyRxOpsScreen({ profile, mode = 'branch' }) {
           transferFailedByBranchId: actorId || null,
           transferFailedByBranchName: actorName,
         }) : m));
-    persistMeds(next);
+    persistMeds(next, received ? 'TRANSFER_RECEIVED' : 'TRANSFER_NOT_RECEIVED');
   };
 
   const markLinePickup = (i) => {
@@ -249,7 +234,7 @@ export default function PharmacyRxOpsScreen({ profile, mode = 'branch' }) {
       pickupDeliveredByBranchId: actorId || null,
       pickupDeliveredByBranchName: actorName,
     } : m));
-    persistMeds(next);
+    persistMeds(next, 'LINE_PICKUP_DELIVERED');
   };
 
   const finalizeDelivery = async () => {
@@ -277,6 +262,7 @@ export default function PharmacyRxOpsScreen({ profile, mode = 'branch' }) {
           dispenseExceptionDetail: hasException ? exceptionNote.trim() : null,
         },
       });
+      logPharmacyChange({ rx, profile, isParent, action: 'PRESCRIPTION_DELIVERED', toStatus: 'delivered' });
       setRx(prev => ({ ...prev, pharmacyStatus: 'delivered' }));
       Alert.alert('Delivered', 'This prescription is now closed and locked.');
     } catch {
@@ -483,8 +469,8 @@ export default function PharmacyRxOpsScreen({ profile, mode = 'branch' }) {
                   </View>
                 )}
 
-                <TouchableOpacity disabled={!canManage || pendingDoctor} onPress={() => setMoreOpen(o => ({ ...o, [i]: o[i] === 'alt' ? null : 'alt' }))}
-                  style={[styles.actionRow, (!canManage || pendingDoctor) && styles.dim]}>
+                <TouchableOpacity disabled={!canManage || pendingDoctor || !!med.pickupDeliveredAt} onPress={() => setMoreOpen(o => ({ ...o, [i]: o[i] === 'alt' ? null : 'alt' }))}
+                  style={[styles.actionRow, (!canManage || pendingDoctor || !!med.pickupDeliveredAt) && styles.dim]}>
                   <Ionicons name="repeat-outline" size={18} color="#6d28d9" />
                   <View style={{ flex: 1 }}>
                     <Text style={styles.actionTitle}>Suggest an alternative</Text>

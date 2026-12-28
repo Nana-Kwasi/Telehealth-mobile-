@@ -1,3 +1,4 @@
+import { logPharmacyChange } from '../../services/pharmacyActivity';
 import React, { useState } from 'react';
 import {
   View, Text, StyleSheet, TextInput, TouchableOpacity,
@@ -99,6 +100,7 @@ export default function PharmacyWalkInScreen({ profile }) {
     setMarking(true);
     try {
       await api(`/api/v1/medical/prescriptions/${rx.id}`, { method: 'PATCH', body: { pharmacyStatus: 'delivered' } });
+      logPharmacyChange({ rx, profile, isParent: !profile?.branchName, action: 'PRESCRIPTION_DELIVERED', toStatus: 'delivered' });
       setRx(prev => ({ ...prev, pharmacyStatus: 'delivered' }));
       Alert.alert('Done', 'Prescription marked as delivered.');
     } catch { Alert.alert('Error', 'Could not mark as delivered.'); }

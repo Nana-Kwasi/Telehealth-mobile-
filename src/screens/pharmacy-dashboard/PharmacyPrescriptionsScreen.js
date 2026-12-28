@@ -1,3 +1,4 @@
+import { logPharmacyChange } from '../../services/pharmacyActivity';
 import { IconBubbleMobile } from '../../components/EmptyStateMobile';
 import React, { useState, useEffect, useMemo } from 'react';
 import {
@@ -121,6 +122,7 @@ export default function PharmacyPrescriptionsScreen({ profile }) {
       else if (statuses.some(s => s === 'not_available' || s === 'alternative_suggested')) rxStatus = 'partially_fulfilled';
 
       await api(`/api/v1/medical/prescriptions/${rx.id}`, { method: 'PATCH', body: { medications: updatedMeds, pharmacyStatus: rxStatus } });
+      logPharmacyChange({ rx, profile, isParent: true, action: 'DRUG_STATUS_UPDATED', toStatus: rxStatus });
       const updated = { ...rx, medications: updatedMeds, pharmacyStatus: rxStatus };
       setPrescriptions(prev => prev.map(r => r.id === rx.id ? updated : r));
       if (selected?.id === rx.id) setSelected(updated);
@@ -139,6 +141,7 @@ export default function PharmacyPrescriptionsScreen({ profile }) {
         i === medIndex ? { ...m, drugStatus: 'alternative_suggested', alternativeSuggested: altText.trim() } : m
       );
       await api(`/api/v1/medical/prescriptions/${rx.id}`, { method: 'PATCH', body: { medications: updatedMeds, pharmacyStatus: 'partially_fulfilled' } });
+      logPharmacyChange({ rx, profile, isParent: true, action: 'ALTERNATIVE_SUGGESTED', toStatus: 'partially_fulfilled' });
       const updated = { ...rx, medications: updatedMeds, pharmacyStatus: 'partially_fulfilled' };
       setPrescriptions(prev => prev.map(r => r.id === rx.id ? updated : r));
       if (selected?.id === rx.id) setSelected(updated);
@@ -159,6 +162,7 @@ export default function PharmacyPrescriptionsScreen({ profile }) {
     setSaving(true);
     try {
       await api(`/api/v1/medical/prescriptions/${rx.id}`, { method: 'PATCH', body: { pharmacyStatus: 'delivered' } });
+      logPharmacyChange({ rx, profile, isParent: true, action: 'PRESCRIPTION_DELIVERED', toStatus: 'delivered' });
       const updated = { ...rx, pharmacyStatus: 'delivered' };
       setPrescriptions(prev => prev.map(r => r.id === rx.id ? updated : r));
       setSelected(updated);
