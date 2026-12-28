@@ -209,7 +209,7 @@ export default function MedicalSettingsScreen({ navigation, variant = 'medical' 
   const handleChangePassword = async () => {
     const { current, next, confirm } = pwdForm;
     if (!current || !next || !confirm) { Alert.alert('Error', 'Please fill all fields.'); return; }
-    if (next.length < 6) { Alert.alert('Error', 'New password must be at least 6 characters.'); return; }
+    if (next.length < 8) { Alert.alert('Error', 'New password must be at least 8 characters.'); return; }
     if (next !== confirm) { Alert.alert('Error', 'New passwords do not match.'); return; }
     setChangingPwd(true);
     try {

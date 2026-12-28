@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'react';
 import { StyleSheet } from 'react-native';
+import { NavigationRouteContext } from '@react-navigation/native';
 import { ZC, zcStyles } from './zencare';
 
 /**
@@ -39,6 +40,10 @@ export const greenTokens = (tokens) => Object.fromEntries(Object.entries(tokens)
 export const ZC_GREEN = greenTokens(ZC);
 export const zcGreenStyles = toGreen(zcStyles);
 
-/** True inside a shared page that is being shown to a therapy client. */
+/** True inside a shared page that is being shown to a therapy client or a therapist. */
 export const GreenContext = createContext(false);
-export const useGreen = () => useContext(GreenContext);
+export const useGreen = () => {
+  const forClient = useContext(GreenContext);
+  const route = useContext(NavigationRouteContext);
+  return forClient || String(route?.name || '').startsWith('Therapist');
+};

@@ -23,7 +23,7 @@ import {
  * no switch at all.
  */
 export default function NotificationPreferencesScreen({ route }) {
-  const green = route?.name === 'TherapyNotificationPrefs';
+  const green = route?.name === 'TherapyNotificationPrefs' || route?.name === 'TherapistNotificationPrefs';
   const styles = green ? greenStyles : baseStyles;
   const ZC = green ? ZC_GREEN : BASE_ZC;
   const zcStyles = green ? zcGreenStyles : baseZcStyles;

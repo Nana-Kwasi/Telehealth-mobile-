@@ -1,3 +1,4 @@
+import useReloadOnReturn from '../../hooks/useReloadOnReturn';
 import { IconBubbleMobile, EmptyLineMobile } from '../../components/EmptyStateMobile';
 import React, { useState, useEffect, useMemo } from 'react';
 import {
@@ -195,10 +196,12 @@ const TherapistHomeScreen = ({ navigation, profile }) => {
     });
   }, [profile?.role, profile?.isAdminTherapist]);
 
-  const loadDashboardData = async (uid) => {
+  useReloadOnReturn(() => loadDashboardData(null, true));
+
+  const loadDashboardData = async (uid, quiet = false) => {
     const therapistId = uid || myId;
     if (!therapistId) return;
-    setIsLoading(true);
+    if (!quiet) setIsLoading(true);
     const view = profile?.role === 'admin' || profile?.isAdminTherapist === true || therapistProfile?.role === 'admin';
     await Promise.allSettled([
       loadTherapistProfile(therapistId),

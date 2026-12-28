@@ -400,13 +400,13 @@ const TherapistSettingsScreen = ({ navigation }) => {
           <ClinicianProfileFormMobile kind="therapist" userId={therapistId} accent={TherapistColors.primary} />
         )}
 
-        {activeSection === 'security' && <SecuritySettingsSection accent={TherapistColors.primary} />}
+        {activeSection === 'security' && <SecuritySettingsSection accent={TherapistColors.primary} style={{ marginHorizontal: 0 }} />}
         {activeSection === 'security' && (
           <View style={styles.sectionCard}>
             <Text style={styles.sectionCardTitle}>Login email</Text>
             <Text style={styles.fieldHint}>
-              Current: <Text style={styles.fieldHintStrong}>{loginEmail || '—'}</Text>. Changing this
-              updates Firebase Authentication and your therapist profile.
+              Current: <Text style={styles.fieldHintStrong}>{loginEmail || '—'}</Text>. You will use the new
+              email the next time you sign in.
             </Text>
             {emailErr ? (
               <View style={styles.alertErr}>
@@ -457,7 +457,7 @@ const TherapistSettingsScreen = ({ navigation }) => {
 
             <View style={styles.subsection}>
               <Text style={styles.sectionCardTitle}>Change password</Text>
-              <Text style={styles.fieldHint}>Enter your current password, then choose a new one (min. 6 characters).</Text>
+              <Text style={styles.fieldHint}>Enter your current password, then choose a new one (min. 8 characters).</Text>
               {passwordErr ? (
                 <View style={styles.alertErr}>
                   <Text style={styles.alertErrText}>{passwordErr}</Text>
@@ -487,7 +487,7 @@ const TherapistSettingsScreen = ({ navigation }) => {
                   secureTextEntry
                   value={newPassword}
                   onChangeText={setNewPassword}
-                  placeholder="At least 6 characters"
+                  placeholder="At least 8 characters"
                   placeholderTextColor={TherapistColors.textLight}
                   autoComplete="new-password"
                 />

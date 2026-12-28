@@ -53,7 +53,7 @@ export default function CoupleInitiationScreen({ navigation }) {
     if (!partnerAEmail.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(partnerAEmail)) {
       return 'Enter a valid email for yourself';
     }
-    if (!password || password.length < 6) return 'Password must be at least 6 characters';
+    if (!password || password.length < 8) return 'Password must be at least 8 characters';
     if (password !== confirmPassword) return 'Passwords do not match';
     if (!partnerBName.trim()) return "Enter your partner's full name";
     if (!partnerBEmail.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(partnerBEmail)) {
@@ -163,7 +163,7 @@ export default function CoupleInitiationScreen({ navigation }) {
         />
         <TextInput
           style={styles.input}
-          placeholder="Create password (min 6 characters)"
+          placeholder="Create password (min 8 characters)"
           value={password}
           onChangeText={setPassword}
           secureTextEntry

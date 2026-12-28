@@ -1,3 +1,4 @@
+import useReloadOnReturn from '../../hooks/useReloadOnReturn';
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { View, Text, ScrollView, ActivityIndicator, RefreshControl } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
@@ -79,6 +80,7 @@ export default function PharmacyHomeScreen({ profile }) {
     } finally { setLoading(false); setRefreshing(false); }
   }, [orgId]);
   useEffect(() => { load(); }, [load]);
+  useReloadOnReturn(load);
 
   const branchName = useCallback((rx) => rx.branchName || branches.find(b => b.id === rx.branchId)?.branchName || 'Unassigned', [branches]);
 

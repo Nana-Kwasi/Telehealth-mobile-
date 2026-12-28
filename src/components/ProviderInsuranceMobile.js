@@ -1,3 +1,4 @@
+import useTherapistGround from '../hooks/useTherapistGround';
 import { IconBubbleMobile } from './EmptyStateMobile';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { View, Text, StyleSheet, FlatList, TouchableOpacity, TextInput, Modal, ScrollView, Alert, ActivityIndicator, RefreshControl } from 'react-native';
@@ -321,6 +322,7 @@ const s = StyleSheet.create({
  * Common/RxInsuranceCard.
  */
 export function RxInsurancePickerMobile({ patientId, value, onChange, accent = '#1e6bb8' }) {
+  const person = useTherapistGround() ? 'client' : 'patient';
   const [cards, setCards] = useState(null);
   useEffect(() => {
     setCards(null);
@@ -335,7 +337,7 @@ export function RxInsurancePickerMobile({ patientId, value, onChange, accent = '
   return (
     <View style={{ borderWidth: 1.5, borderColor: '#bae6fd', backgroundColor: '#f0f9ff', borderRadius: 12, padding: 12, marginBottom: 12, gap: 6 }}>
       <Text style={[s.title, { color: '#075985' }]}>🛡️ Who pays for this prescription?</Text>
-      <Text style={s.meta}>The patient gets a cost estimate by SMS; the pharmacy sees the card already selected.</Text>
+      <Text style={s.meta}>The {person} gets a cost estimate by SMS; the pharmacy sees the card already selected.</Text>
       {cards.map(c => (
         <TouchableOpacity key={c.id} onPress={() => onChange(c.id)} style={[s.choice, value === c.id && { borderColor: accent, backgroundColor: '#fff' }]}>
           <Text style={s.title}>{value === c.id ? '● ' : '○ '}{c.insurerName}</Text><Text style={s.meta}>{c.planName || 'Plan'} · {c.memberNo}</Text>
@@ -346,13 +348,13 @@ export function RxInsurancePickerMobile({ patientId, value, onChange, accent = '
   );
 }
 
-export async function attachRxCardMobile(rxId, cardId) {
+export async function attachRxCardMobile(rxId, cardId, person = 'patient') {
   if (!rxId || !cardId) return;
   try {
     const est = await api(`${I}/prescriptions/${rxId}/card`, { method: 'POST', body: { cardId } });
     const lines = (est?.lines || []).map(l => `• ${l.name}: ${String(l.tier || '').toLowerCase()}${l.requiresPreauth ? ' (needs approval)' : ''}`).join('\n');
     Alert.alert(`Insured · ${est?.insurerName || ''}`, est?.available
-      ? `Estimate sent to the patient:\nInsurer pays about ${money(est.insurerTotal)}\nPatient pays about ${money(est.patientTotal)}${lines ? `\n\n${lines}` : ''}`
+      ? `Estimate sent to the ${person}:\nInsurer pays about ${money(est.insurerTotal)}\n${person === 'client' ? 'Client' : 'Patient'} pays about ${money(est.patientTotal)}${lines ? `\n\n${lines}` : ''}`
       : `${est?.note || 'No estimate available — the pharmacy will check cover.'}${lines ? `\n\n${lines}` : ''}`);
   } catch (e) { Alert.alert('Insurance', e?.message || 'Could not attach the insurance card.'); }
 }

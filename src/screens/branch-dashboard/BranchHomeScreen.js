@@ -1,3 +1,4 @@
+import useReloadOnReturn from '../../hooks/useReloadOnReturn';
 import React, { useState, useEffect } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, ActivityIndicator,
@@ -15,6 +16,7 @@ export default function BranchHomeScreen({ profile, navigation }) {
   const [refreshing, setRefreshing] = useState(false);
 
   useEffect(() => { loadStats(); }, []);
+  useReloadOnReturn(() => loadStats());
 
   const loadStats = async () => {
     try {

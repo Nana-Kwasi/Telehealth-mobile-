@@ -302,8 +302,8 @@ const SignUpScreen = ({ route, navigation }) => {
       return;
     }
 
-    if (mode === 'create' && password.length < 6) {
-      setError('Password must be at least 6 characters');
+    if (mode === 'create' && password.length < 8) {
+      setError('Password must be at least 8 characters');
       return;
     }
 
@@ -488,7 +488,7 @@ const SignUpScreen = ({ route, navigation }) => {
             <Text style={styles.label}>Password</Text>
             <TextInput
               style={styles.input}
-              placeholder={mode === 'login' ? 'Your NessaHub password' : 'Create a password (min 6 characters)'}
+              placeholder={mode === 'login' ? 'Your NessaHub password' : 'Create a password (min 8 characters)'}
               placeholderTextColor={Colors.textLight}
               value={password}
               onChangeText={setPassword}

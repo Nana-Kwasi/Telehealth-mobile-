@@ -22,7 +22,7 @@ import {
  * One component rather than four copies: the 2FA state lives on the user row
  * and the biometric token in the device keychain, and neither is role-specific.
  */
-export default function SecuritySettingsSection({ accent = '#1e6bb8', onChangePassword }) {
+export default function SecuritySettingsSection({ accent = '#1e6bb8', onChangePassword, style }) {
   const [twoFactor, setTwoFactor] = useState(false);
   const [biometric, setBiometric] = useState(false);
   const [capability, setCapability] = useState({ available: false, label: 'Biometrics' });
@@ -93,14 +93,14 @@ export default function SecuritySettingsSection({ accent = '#1e6bb8', onChangePa
 
   if (loading) {
     return (
-      <View style={styles.card}>
+      <View style={[styles.card, style]}>
         <ActivityIndicator color={accent} />
       </View>
     );
   }
 
   return (
-    <View style={styles.card}>
+    <View style={[styles.card, style]}>
       <Text style={styles.title}>Sign-in security</Text>
 
       <View style={styles.row}>

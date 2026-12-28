@@ -32,7 +32,8 @@ function generatePrescriptionRef() {
   for (let i = 0; i < 8; i++) ref += chars[Math.floor(Math.random() * chars.length)];
   return ref;
 }
-import { DoctorColors } from '../../constants/colors';
+import { DoctorColors as BaseColors } from '../../constants/colors';
+import { greenTokens } from '../../constants/therapyGreen';
 import PrescriptionAssistCard from '../../components/PrescriptionAssistCard';
 import PrescriptionCodeCardMobile from '../../components/PrescriptionCodeCardMobile';
 import { enrichPatientNames } from '../../utils/doctorUtils';
@@ -40,6 +41,9 @@ import { hasPendingDoctorNote, isRxDelivered } from '../../utils/pharmacyRxNotes
 import * as Print from 'expo-print';
 import { parseCoords, attachDistance, formatDistanceKm } from '../../utils/homeCareGeo';
 import * as Sharing from 'expo-sharing';
+
+// Same form as the doctor's, in the therapist green.
+const DoctorColors = greenTokens(BaseColors);
 
 // Same status filters as web DoctorPrescriptions.js.
 const STATUS_FILTERS = ['all', 'active', 'completed', 'cancelled', 'expired'];
@@ -486,7 +490,7 @@ export default function TherapistPrescriptionsScreen() {
             ...(requestId ? { requestId, safetyAcknowledged: ack === true } : {}) },
         });
         // Insured e-prescription: link the card; the patient is sent the estimate.
-        if (rxCardId && newRx?.id) attachRxCardMobile(newRx.id, rxCardId);
+        if (rxCardId && newRx?.id) attachRxCardMobile(newRx.id, rxCardId, 'client');
         api('/api/v1/patient-timeline', {
           method: 'POST',
           body: {
@@ -643,7 +647,7 @@ export default function TherapistPrescriptionsScreen() {
   const shareRx = async (rx) => {
     const meds = rx.medications?.length ? rx.medications : rx.medication ? [{ name: rx.medication, dosage: rx.dosage, frequency: rx.frequency, duration: rx.duration }] : [];
     const e = escHtml;
-    const html = `<html><head><style>body{font-family:Arial,sans-serif;padding:2rem;max-width:700px;margin:auto}h1{color:#1e6bb8;border-bottom:2px solid #1e6bb8;padding-bottom:0.5rem}table{width:100%;border-collapse:collapse;margin:1rem 0}th,td{border:1px solid #ddd;padding:0.5rem;text-align:left;font-size:12px}th{background:#f0f6fc}.footer{margin-top:2rem;border-top:1px solid #ddd;padding-top:1rem;font-size:0.85rem;color:#666}.ref-box{background:#f0f9ff;border:2px solid #0ea5e9;border-radius:8px;padding:0.75rem 1rem;margin:1rem 0}.ref-label{font-size:0.75rem;color:#0369a1;font-weight:700;text-transform:uppercase}.ref-code{font-size:1.5rem;font-weight:900;color:#0c4a6e;letter-spacing:0.1em}</style></head><body>`
+    const html = `<html><head><style>body{font-family:Arial,sans-serif;padding:2rem;max-width:700px;margin:auto}h1{color:#2f7d43;border-bottom:2px solid #1e6bb8;padding-bottom:0.5rem}table{width:100%;border-collapse:collapse;margin:1rem 0}th,td{border:1px solid #ddd;padding:0.5rem;text-align:left;font-size:12px}th{background:#f0f6fc}.footer{margin-top:2rem;border-top:1px solid #ddd;padding-top:1rem;font-size:0.85rem;color:#666}.ref-box{background:#f0f9ff;border:2px solid #0ea5e9;border-radius:8px;padding:0.75rem 1rem;margin:1rem 0}.ref-label{font-size:0.75rem;color:#0369a1;font-weight:700;text-transform:uppercase}.ref-code{font-size:1.5rem;font-weight:900;color:#0c4a6e;letter-spacing:0.1em}</style></head><body>`
       + `<h1>Psychiatric Prescription</h1><p><strong>Psychiatrist:</strong> ${e(doctorProfile?.name || rx.doctorName || 'Psychiatrist')}</p><p><strong>Client:</strong> ${e(rx.patientName || 'Client')}</p><p><strong>Date:</strong> ${e(rx.date || '')}</p><p><strong>Diagnosis:</strong> ${e(rx.diagnosis || '—')}</p>`
       + `${rx.prescriptionRef ? `<div class="ref-box"><div class="ref-label">Prescription Reference</div><div class="ref-code">${e(rx.prescriptionRef)}</div></div>` : ''}${rx.branchName ? `<p><strong>Branch:</strong> ${e(rx.branchName)}</p>` : ''}`
       + `<h3>Medications</h3><table><thead><tr><th>Medication</th><th>Strength</th><th>Dosage</th><th>Frequency</th><th>Direction</th><th>Duration</th></tr></thead><tbody>${meds.map(m => `<tr><td>${e(m.name || '')}</td><td>${e(m.strength || '—')}</td><td>${e(m.dosage || '—')}</td><td>${e(m.frequency || '—')}</td><td>${e(m.direction || '—')}</td><td>${e(m.duration ? `${m.duration} ${m.durationUnit || ''}` : '—')}</td></tr>`).join('')}</tbody></table>`
@@ -655,7 +659,7 @@ export default function TherapistPrescriptionsScreen() {
   };
 
   const STATUS_META = {
-    active:    { bg: '#eff6ff', border: '#bfdbfe', text: '#1d4ed8', label: 'Active' },
+    active:    { bg: '#eef8f0', border: '#cfe8d6', text: '#2f7d43', label: 'Active' },
     completed: { bg: '#f0fdf4', border: '#bbf7d0', text: '#16a34a', label: 'Completed' },
     cancelled: { bg: '#fff1f2', border: '#fecdd3', text: '#be123c', label: 'Cancelled' },
     expired:   { bg: '#f8fafc', border: '#cbd5e1', text: '#475569', label: 'Expired' },
@@ -670,7 +674,7 @@ export default function TherapistPrescriptionsScreen() {
     transferred:           { icon: '↔️', label: 'Transferred', color: '#0369a1', bg: '#e0f2fe' },
   };
   const PHARMACY_STATUS_META = {
-    sent: { label: 'Sent to Pharmacy', color: '#1d4ed8', bg: '#eff6ff' },
+    sent: { label: 'Sent to Pharmacy', color: '#2f7d43', bg: '#eef8f0' },
     accepted: { label: 'Processing', color: '#d97706', bg: '#fffbeb' },
     partially_fulfilled: { label: 'Partially Filled', color: '#d97706', bg: '#fffbeb' },
     ready: { label: 'Ready for Pickup', color: '#16a34a', bg: '#f0fdf4' },
@@ -776,13 +780,13 @@ export default function TherapistPrescriptionsScreen() {
         </View>
         {hasUnavailable && (
           <TouchableOpacity
-            style={[styles.altBtn, { marginTop: 8, alignSelf: 'flex-start', backgroundColor: '#eff6ff', borderColor: '#bfdbfe', paddingVertical: 5, paddingHorizontal: 10, borderRadius: 14 }]}
+            style={[styles.altBtn, { marginTop: 8, alignSelf: 'flex-start', backgroundColor: '#eef8f0', borderColor: '#cfe8d6', paddingVertical: 5, paddingHorizontal: 10, borderRadius: 14 }]}
             onPress={() => {
               setReassignRx(item);
               setReassignBranchId('');
             }}
           >
-            <Text style={[styles.altBtnText, { color: '#1d4ed8', fontSize: 12 }]}>Reassign</Text>
+            <Text style={[styles.altBtnText, { color: '#2f7d43', fontSize: 12 }]}>Reassign</Text>
           </TouchableOpacity>
         )}
         <Text style={{ marginTop: 6, fontSize: 11, color: '#94a3b8', textAlign: 'right' }}>Tap card for full details</Text>
@@ -1074,7 +1078,7 @@ export default function TherapistPrescriptionsScreen() {
                     .map(row => (
                     <TouchableOpacity
                       key={`${row.pharmacyId}-${row.branchId}`}
-                      style={[styles.altMedCard, { borderColor: reassignBranchId === row.branchId ? '#93c5fd' : '#e2e8f0', backgroundColor: reassignBranchId === row.branchId ? '#eff6ff' : '#fff' }]}
+                      style={[styles.altMedCard, { borderColor: reassignBranchId === row.branchId ? '#7fc095' : '#e2e8f0', backgroundColor: reassignBranchId === row.branchId ? '#eef8f0' : '#fff' }]}
                       onPress={() => setReassignBranchId(row.branchId)}
                     >
                       <Text style={styles.altOriginalName}>{row.branchName || 'Branch'}</Text>
@@ -1741,10 +1745,10 @@ const styles = StyleSheet.create({
   rxFooter: { flexDirection: 'row', gap: 16 },
   rxDate: { fontSize: 12, color: DoctorColors.textSecondary },
   statusBadgeActive: {
-    backgroundColor: '#eff6ff', paddingHorizontal: 8, paddingVertical: 3,
-    borderRadius: 20, borderWidth: 1, borderColor: '#bfdbfe',
+    backgroundColor: '#eef8f0', paddingHorizontal: 8, paddingVertical: 3,
+    borderRadius: 20, borderWidth: 1, borderColor: '#cfe8d6',
   },
-  statusBadgeActiveText: { fontSize: 11, fontWeight: '700', color: '#1d4ed8' },
+  statusBadgeActiveText: { fontSize: 11, fontWeight: '700', color: '#2f7d43' },
   empty: { alignItems: 'center', paddingTop: 60, gap: 8 },
   emptyText: { fontSize: 15, color: '#94a3b8' },
   // Modal

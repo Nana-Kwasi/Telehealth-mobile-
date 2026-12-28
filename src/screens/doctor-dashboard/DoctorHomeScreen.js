@@ -1,3 +1,4 @@
+import useReloadOnReturn from '../../hooks/useReloadOnReturn';
 import { visitDate } from '../../utils/visitDate';
 import { IconBubbleMobile } from '../../components/EmptyStateMobile';
 import React, { useState, useEffect, useMemo } from 'react';
@@ -119,6 +120,7 @@ export default function DoctorHomeScreen({ navigation }) {
   const [calMonth, setCalMonth] = useState(new Date().getMonth());
 
   useEffect(() => { loadData(); }, []);
+  useReloadOnReturn(() => loadData());
 
   useEffect(() => {
     if (!showEPharmacyModal) return;

@@ -1,3 +1,4 @@
+import useTherapistGround from '../hooks/useTherapistGround';
 import { EmptyLineMobile } from './EmptyStateMobile';
 import React, { useState, useEffect, useRef } from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native';
@@ -19,6 +20,7 @@ const TONE = {
 };
 
 export default function PrescriptionAssistCard({ patientId, medications = [], allergies = [], onAddOrders, accent = '#1e6bb8' }) {
+  const person = useTherapistGround() ? 'client' : 'patient';
   const [instructions, setInstructions] = useState('');
   const [draft, setDraft] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -65,7 +67,7 @@ export default function PrescriptionAssistCard({ patientId, medications = [], al
         <Text style={styles.title}>Prescription assistant</Text>
       </View>
       <Text style={styles.muted}>Drafts from your words; checks against the pharmacy formulary.</Text>
-      {!patientId ? <Text style={styles.muted}>Choose the patient first so their medicines and allergies are checked.</Text> : null}
+      {!patientId ? <Text style={styles.muted}>Choose the {person} first so their medicines and allergies are checked.</Text> : null}
       <TextInput style={styles.input} multiline textAlignVertical="top" value={instructions} onChangeText={setInstructions}
         placeholder="e.g. Amoxicillin 500mg 1 cap TDS x 5 days" placeholderTextColor="#8a8f9e" />
       <TouchableOpacity style={[styles.btn, { backgroundColor: accent }, (busy || instructions.trim().length < 4) && styles.off]}

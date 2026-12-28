@@ -1,3 +1,4 @@
+import useReloadOnReturn from '../../hooks/useReloadOnReturn';
 import { usePlatformFeatures, featureOn, SCREEN_FEATURE } from '../../utils/platformFeatures';
 import { isBookedSession } from '../../utils/sessionStatus';
 import React, { useState, useEffect, useRef } from 'react';
@@ -232,9 +233,11 @@ const ClientHomeScreen = ({ navigation }) => {
     };
   }, []);
 
-  const loadDashboardData = async () => {
+  useReloadOnReturn(() => loadDashboardData(true));
+
+  const loadDashboardData = async (quiet = false) => {
     try {
-      setIsLoading(true);
+      if (!quiet) setIsLoading(true);
       let client = getCachedClientData();
       if (!client) client = await fetchClientData();
       setClientData(client);

@@ -171,7 +171,7 @@ export default function DoctorSettingsScreen() {
   const handleChangePassword = async () => {
     const { current, next, confirm } = pwdForm;
     if (!current || !next || !confirm) { Alert.alert('Error', 'Please fill all password fields.'); return; }
-    if (next.length < 6) { Alert.alert('Error', 'New password must be at least 6 characters.'); return; }
+    if (next.length < 8) { Alert.alert('Error', 'New password must be at least 8 characters.'); return; }
     if (next !== confirm) { Alert.alert('Error', 'New passwords do not match.'); return; }
     setChangingPwd(true);
     try {
@@ -441,7 +441,7 @@ export default function DoctorSettingsScreen() {
                 </View>
                 {[
                   { key: 'current', label: 'Current Password', placeholder: 'Enter current password' },
-                  { key: 'next',    label: 'New Password',     placeholder: 'At least 6 characters' },
+                  { key: 'next',    label: 'New Password',     placeholder: 'At least 8 characters' },
                   { key: 'confirm', label: 'Confirm New Password', placeholder: 'Repeat new password' },
                 ].map(f => (
                   <View key={f.key} style={{ marginBottom: 12 }}>
