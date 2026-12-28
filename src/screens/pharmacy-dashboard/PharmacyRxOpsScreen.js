@@ -282,7 +282,7 @@ export default function PharmacyRxOpsScreen({ profile, mode = 'branch' }) {
 
   const RX_META = {
     sent: ['Incoming', '#1d4ed8', '#eff6ff'], accepted: ['Processing', '#b45309', '#fffbeb'],
-    partially_fulfilled: ['Partly ready', '#b45309', '#fffbeb'], ready: ['Ready for pickup', '#15803d', '#f0fdf4'],
+    partially_fulfilled: ['In progress', '#b45309', '#fffbeb'], ready: ['Ready for pickup', '#15803d', '#f0fdf4'],
     delivered: ['Delivered', '#475569', '#f1f5f9'], open: ['Open to all', '#0369a1', '#e0f2fe'],
   };
   const [rxLabel, rxColor, rxBg] = RX_META[rx.pharmacyStatus] || RX_META.sent;

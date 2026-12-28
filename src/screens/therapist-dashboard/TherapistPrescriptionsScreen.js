@@ -744,7 +744,7 @@ export default function TherapistPrescriptionsScreen() {
                     </Text>
                   ) : (m.drugStatus === 'transferred' && m.transferBranchName) ? (
                     <Text style={{ fontSize: 11, color: '#0369a1', fontWeight: '600', marginTop: 2 }}>
-                      This drug ({m.name}) is transfered to branch ({m.transferBranchName}{m.transferBranchAddress ? `, ${m.transferBranchAddress}` : ''}).
+                      {m.name || 'This medicine'} was moved to {m.transferBranchName}{m.transferBranchAddress ? `, ${m.transferBranchAddress}` : ''}.
                     </Text>
                   ) : (m.drugStatus === 'alternative_suggested' && m.alternativeSuggested) ? (
                     <Text style={{ fontSize: 11, color: '#7c3aed', fontWeight: '600', marginTop: 2 }}>
@@ -987,7 +987,7 @@ export default function TherapistPrescriptionsScreen() {
                     ) : null}
                     {m.drugStatus === 'transferred' && m.transferBranchName ? (
                       <Text style={{ marginTop: 4, fontSize: 12, color: '#0369a1', fontWeight: '700' }}>
-                        This drug ({m.name || 'Drug'}) is transfered to branch ({m.transferBranchName}{m.transferBranchAddress ? `, ${m.transferBranchAddress}` : ''}).
+                        {m.name || 'This medicine'} was moved to {m.transferBranchName}{m.transferBranchAddress ? `, ${m.transferBranchAddress}` : ''}.
                       </Text>
                     ) : null}
                     {(Array.isArray(m.pharmacyNotes) ? m.pharmacyNotes : []).map((n, ni) => {

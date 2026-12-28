@@ -539,7 +539,7 @@ const MedicalHomeScreen = ({ navigation }) => {
       )}
 
       {/* Until their phone is verified (only while SMS is set up). */}
-      <PhoneVerifyBannerMobile />
+      <View style={styles.fullBleed}><PhoneVerifyBannerMobile /></View>
       <ClaimConfirmationsMobile />
 
       {/* Quick Stats */}
@@ -709,6 +709,8 @@ const MedicalHomeScreen = ({ navigation }) => {
               }}
               width={SCREEN_WIDTH - 32}
               height={180}
+              fromZero
+              segments={Math.min(4, Math.max(1, ...monthlyData.data))}
               chartConfig={{
                 backgroundColor: MedicalColors.surface,
                 backgroundGradientFrom: MedicalColors.surface,
@@ -1523,7 +1525,7 @@ const styles = StyleSheet.create({
   },
   calGrid: { flexDirection: 'row', flexWrap: 'wrap' },
   calDay: {
-    width: '14.28%', aspectRatio: 1,
+    width: '14.28%', height: Math.floor((SCREEN_WIDTH - 62) / 7) - 4,
     alignItems: 'center', justifyContent: 'center', borderRadius: 8,
   },
   calDayToday: { borderWidth: 1, borderColor: MedicalColors.primary },
@@ -1727,7 +1729,7 @@ const styles = StyleSheet.create({
   /* Daily check-in history card */
   checkInCard: {
     backgroundColor: '#fff', borderRadius: 14, borderWidth: 1, borderColor: '#e2e8f0',
-    marginHorizontal: 16, marginBottom: 12, paddingHorizontal: 14, paddingVertical: 12,
+    marginBottom: 12, paddingHorizontal: 14, paddingVertical: 12,
   },
   checkInHeader: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8 },
   checkInTitle: { flex: 1, fontSize: 14, fontWeight: '800', color: '#0f172a' },

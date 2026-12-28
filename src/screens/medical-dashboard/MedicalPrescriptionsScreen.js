@@ -292,7 +292,7 @@ const MedicalPrescriptionsScreen = () => {
                     ) : null}
                     {m.drugStatus === 'transferred' && m.transferBranchName ? (
                       <Text style={[styles.altApproved, { color: '#0369a1' }]}>
-                        This drug ({m.name || 'Drug'}) is transfered to branch ({m.transferBranchName}{m.transferBranchAddress ? `, ${m.transferBranchAddress}` : ''}).
+                        Collect {m.name || 'this medicine'} at {m.transferBranchName}{m.transferBranchAddress ? `, ${m.transferBranchAddress}` : ''}.
                       </Text>
                     ) : null}
                     {/* Pharmacy notes reach the patient only once the doctor has approved them. */}
@@ -409,7 +409,7 @@ function RxCard({ rx, onTick, onOpen, onTransferDecision, transferActionKey }) {
             )}
             {m.drugStatus === 'transferred' && m.transferBranchName && (
               <Text style={[styles.altApproved, { color: '#0369a1' }]}>
-                This drug ({m.name || 'Drug'}) is transfered to branch ({m.transferBranchName}{m.transferBranchAddress ? `, ${m.transferBranchAddress}` : ''}).
+                Collect {m.name || 'this medicine'} at {m.transferBranchName}{m.transferBranchAddress ? `, ${m.transferBranchAddress}` : ''}.
               </Text>
             )}
             {m.transferRequestStatus === 'superseded' && (

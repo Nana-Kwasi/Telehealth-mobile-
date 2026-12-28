@@ -608,7 +608,7 @@ export default function TherapistClientDetailScreen({ navigation, route }) {
                   ) : null}
                   {transferredMed ? (
                     <Text style={[docStyles.rxApprovedAlt, { color: '#0369a1' }]}>
-                      This drug ({transferredMed.name || 'Drug'}) is transfered to branch ({transferredMed.transferBranchName}{transferredMed.transferBranchAddress ? `, ${transferredMed.transferBranchAddress}` : ''}).
+                      {transferredMed.name || 'This medicine'} was moved to {transferredMed.transferBranchName}{transferredMed.transferBranchAddress ? `, ${transferredMed.transferBranchAddress}` : ''}.
                     </Text>
                   ) : null}
                   {rx.instructions ? <Text style={docStyles.rxInstructions}>{rx.instructions}</Text> : null}
@@ -1055,7 +1055,7 @@ export default function TherapistClientDetailScreen({ navigation, route }) {
                     ) : null}
                     {m.drugStatus === 'transferred' && m.transferBranchName ? (
                       <Text style={{ marginTop: 4, fontSize: 12, color: '#0369a1', fontWeight: '700' }}>
-                        This drug ({m.name || 'Drug'}) is transfered to branch ({m.transferBranchName}{m.transferBranchAddress ? `, ${m.transferBranchAddress}` : ''}).
+                        {m.name || 'This medicine'} was moved to {m.transferBranchName}{m.transferBranchAddress ? `, ${m.transferBranchAddress}` : ''}.
                       </Text>
                     ) : null}
                   </View>

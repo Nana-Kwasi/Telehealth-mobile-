@@ -119,7 +119,7 @@ const TONES = {
 const styles = StyleSheet.create({
   card: {
     backgroundColor: '#ffffff', borderWidth: 1, borderColor: '#e4e7ee',
-    borderRadius: 18, padding: 16, marginHorizontal: 4, marginBottom: 14,
+    borderRadius: 18, padding: 16, marginBottom: 14,
   },
   head: { flexDirection: 'row', alignItems: 'flex-start', gap: 11 },
   icon: {

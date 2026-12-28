@@ -20,12 +20,13 @@ const DRUG_STATUS_META = {
   alternative_suggested: { icon: '🔁', label: 'Alt. Suggested',color: '#7c3aed' },
   approved_replacement:  { icon: '✅', label: 'Approved Alt.', color: '#16a34a' },
   transfer_requested:    { icon: '🕒', label: 'Awaiting Consent', color: '#0f766e' },
+  transferred:           { icon: '↔️', label: 'Transferred', color: '#0369a1' },
 };
 
 const RX_STATUS_META = {
   sent:                { label: 'Sent to Pharmacy', color: '#1d4ed8', bg: '#eff6ff' },
   accepted:            { label: 'Processing',       color: '#d97706', bg: '#fffbeb' },
-  partially_fulfilled: { label: 'Partial',          color: '#d97706', bg: '#fffbeb' },
+  partially_fulfilled: { label: 'In progress',          color: '#d97706', bg: '#fffbeb' },
   ready:               { label: 'Ready for Pickup', color: '#16a34a', bg: '#f0fdf4' },
   delivered:           { label: 'Delivered',        color: '#475569', bg: '#f8fafc' },
 };
@@ -223,7 +224,7 @@ export default function EPharmacyScreen() {
       <View style={styles.tabRow}>
         {[{ key: 'prescriptions', label: '💊 Prescriptions' }, { key: 'myPharmacies', label: '⭐ Mine' }, { key: 'pharmacies', label: '🏪 Browse' }].map(t => (
           <TouchableOpacity key={t.key} style={[styles.tab, tab === t.key && styles.tabActive]} onPress={() => setTab(t.key)}>
-            <Text style={[styles.tabText, tab === t.key && styles.tabTextActive]}>{t.label}</Text>
+            <Text style={[styles.tabText, tab === t.key && styles.tabTextActive]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{t.label}</Text>
           </TouchableOpacity>
         ))}
       </View>
@@ -314,6 +315,13 @@ export default function EPharmacyScreen() {
                         </View>
                       </View>
                     ))}
+                  {meds.filter((m) => m.drugStatus === 'transferred' && m.transferBranchName).map((m, i) => (
+                    <View key={`${rx.id}-moved-${i}`} style={styles.transferConsentCard}>
+                      <Text style={styles.transferConsentText}>
+                        Collect {m.name || 'this medicine'} at {m.transferBranchName}{m.transferBranchAddress ? `, ${m.transferBranchAddress}` : ''}.
+                      </Text>
+                    </View>
+                  ))}
                   <Text style={styles.expandHint}>Tap for full details</Text>
                 </TouchableOpacity>
               </View>
@@ -470,7 +478,7 @@ export default function EPharmacyScreen() {
                         ) : null}
                         {m.drugStatus === 'transferred' && m.transferBranchName ? (
                           <Text style={[styles.altText, { color: '#0369a1' }]}>
-                            This drug ({m.name || 'Drug'}) is transfered to branch ({m.transferBranchName}{m.transferBranchAddress ? `, ${m.transferBranchAddress}` : ''}).
+                            Collect {m.name || 'this medicine'} at {m.transferBranchName}{m.transferBranchAddress ? `, ${m.transferBranchAddress}` : ''}.
                           </Text>
                         ) : null}
                         {m.drugStatus === 'transfer_requested' && m.transferRequestStatus === 'pending_patient' ? (

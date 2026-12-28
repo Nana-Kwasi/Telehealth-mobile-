@@ -19,7 +19,7 @@ import {
 const MS_DAY = 86400000;
 const MS_48H = 48 * 3600000;
 
-const STATUS_LABEL = { sent: 'Incoming', accepted: 'Accepted', partially_fulfilled: 'Partial', ready: 'Ready', delivered: 'Delivered' };
+const STATUS_LABEL = { sent: 'Incoming', accepted: 'Accepted', partially_fulfilled: 'In progress', ready: 'Ready', delivered: 'Delivered' };
 const ATTENTION = {
   incoming: { label: 'Incoming', color: '#a16207' },
   overdue_pickup: { label: 'Pickup overdue', color: '#b45309' },
@@ -48,6 +48,12 @@ function classify(rx) {
     if (Date.now() - last > MS_48H) return { kind: 'stuck', score: 200 + (Date.now() - last) / MS_DAY };
   }
   return null;
+}
+
+// For counts nobody wants, a fall is the good news.
+function lowerIsBetter(d) {
+  const swap = { '#15803d': '#b91c1c', '#b91c1c': '#15803d' };
+  return { ...d, color: swap[d.color] || d.color };
 }
 
 function delta(cur, prev) {
@@ -155,7 +161,7 @@ export default function PharmacyHomeScreen({ profile }) {
   const deltas = [
     ['New prescriptions', delta(period.newCur, period.newPrev)],
     ['Marked delivered', delta(period.doneCur, period.donePrev)],
-    ['Active branches with no activity', delta(period.idleCur, period.idlePrev)],
+    ['Active branches with no activity', lowerIsBetter(delta(period.idleCur, period.idlePrev))],
   ];
 
   return (
@@ -167,7 +173,10 @@ export default function PharmacyHomeScreen({ profile }) {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} tintColor={C.primary} />}
       >
         <PageHeader title="Dashboard overview" subtitle={`${profile?.pharmacyName || 'Your pharmacy'} — all branches`} />
-        <LocationSummaryCardMobile profile={profile} onEdit={() => go('PharmacySettings')} />
+        {/* The card has its own side margins; this page already has some. */}
+        <View style={{ marginHorizontal: -16 }}>
+          <LocationSummaryCardMobile profile={profile} onEdit={() => go('PharmacySettings')} />
+        </View>
 
         {loading ? <ActivityIndicator color={C.primary} style={{ marginTop: 32 }} /> : (
           <>

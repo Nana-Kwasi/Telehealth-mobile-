@@ -62,7 +62,7 @@ const DRUG_STATUS = {
 const RX_STATUS = {
   sent:                { label: 'Sent',     color: '#1d4ed8', bg: '#eff6ff' },
   accepted:            { label: 'Accepted', color: '#16a34a', bg: '#f0fdf4' },
-  partially_fulfilled: { label: 'Partial',  color: '#d97706', bg: '#fffbeb' },
+  partially_fulfilled: { label: 'In progress',  color: '#d97706', bg: '#fffbeb' },
   ready:               { label: 'Ready',    color: '#16a34a', bg: '#f0fdf4' },
   delivered:           { label: 'Delivered',color: '#475569', bg: '#f8fafc' },
 };
