@@ -185,10 +185,11 @@ export const TherapistColors = {
  * of being rewritten.
  */
 export const TherapyColors = {
-  primary: '#5046bd',
-  secondary: '#7870e8',
-  accent: '#5046bd',
-  background: '#eceaf2',
+  primary: '#2f7d43',
+  primaryLight: '#d8efdd',
+  secondary: '#4fa565',
+  accent: '#2f7d43',
+  background: '#f5f5f5',
   surface: '#ffffff',
   // Same inversion as TherapistColors above — dark ink on a light ground.
   text: '#101010',
@@ -200,11 +201,11 @@ export const TherapyColors = {
   error: '#8c322d',
   info: '#2f5d7d',
   border: 'rgba(16,16,16,0.10)',
-  shadow: 'rgba(38, 34, 70, 0.10)',
+  shadow: 'rgba(23, 64, 42, 0.10)',
   overlay: 'rgba(13, 13, 13, 0.45)',
   // Session-type accents, differentiated by hue but all dark enough to sit as
   // text or a chip label on the light ground.
-  individual: '#5046bd',
+  individual: '#2f7d43',
   couples: '#2f6d9e',
   teen: '#0f5628',
 };

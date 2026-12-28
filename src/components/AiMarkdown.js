@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { ZC } from '../constants/zencare';
+import { GREEN, useGreen } from '../constants/therapyGreen';
 
 /**
  * Render the small slice of Markdown the assistant actually produces.
@@ -16,6 +17,7 @@ import { ZC } from '../constants/zencare';
  * showing its syntax, which is the failure people actually notice.
  */
 export default function AiMarkdown({ text, color = ZC.ink, size = 15 }) {
+  const accent = useGreen() ? GREEN : ZC.accent;
   if (!text) return null;
 
   const blocks = [];
@@ -69,7 +71,7 @@ export default function AiMarkdown({ text, color = ZC.ink, size = 15 }) {
               styles.heading,
               { fontSize: b.level <= 2 ? size + 3 : size + 1, color },
             ]}>
-              {inline(b.text, size, color)}
+              {inline(b.text, size, color, accent)}
             </Text>
           );
         }
@@ -77,9 +79,9 @@ export default function AiMarkdown({ text, color = ZC.ink, size = 15 }) {
         if (b.type === 'bullet') {
           return (
             <View key={b.key} style={styles.row}>
-              <Text style={[styles.dot, { color: ZC.accent }]}>•</Text>
+              <Text style={[styles.dot, { color: accent }]}>•</Text>
               <Text style={[styles.rowBody, { fontSize: size, color }]}>
-                {inline(b.text, size, color)}
+                {inline(b.text, size, color, accent)}
               </Text>
             </View>
           );
@@ -88,9 +90,9 @@ export default function AiMarkdown({ text, color = ZC.ink, size = 15 }) {
         if (b.type === 'numbered') {
           return (
             <View key={b.key} style={styles.row}>
-              <Text style={[styles.num, { color: ZC.accent, fontSize: size - 1 }]}>{b.n}.</Text>
+              <Text style={[styles.num, { color: accent, fontSize: size - 1 }]}>{b.n}.</Text>
               <Text style={[styles.rowBody, { fontSize: size, color }]}>
-                {inline(b.text, size, color)}
+                {inline(b.text, size, color, accent)}
               </Text>
             </View>
           );
@@ -98,7 +100,7 @@ export default function AiMarkdown({ text, color = ZC.ink, size = 15 }) {
 
         return (
           <Text key={b.key} style={[styles.body, { fontSize: size, color }]}>
-            {inline(b.text, size, color)}
+            {inline(b.text, size, color, accent)}
           </Text>
         );
       })}
@@ -112,7 +114,7 @@ export default function AiMarkdown({ text, color = ZC.ink, size = 15 }) {
  * Split on the markers rather than replacing them, so an unmatched ** is
  * rendered as literal text instead of swallowing the rest of the paragraph.
  */
-function inline(text, size, color) {
+function inline(text, size, color, accent) {
   const parts = String(text).split(/(\*\*[^*]+\*\*|`[^`]+`)/g).filter(Boolean);
   return parts.map((part, i) => {
     if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
@@ -124,7 +126,7 @@ function inline(text, size, color) {
     }
     if (part.startsWith('`') && part.endsWith('`') && part.length > 2) {
       return (
-        <Text key={i} style={{ fontFamily: 'Courier', fontSize: size - 1, color: ZC.accent }}>
+        <Text key={i} style={{ fontFamily: 'Courier', fontSize: size - 1, color: accent }}>
           {part.slice(1, -1)}
         </Text>
       );

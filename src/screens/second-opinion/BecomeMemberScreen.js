@@ -3,7 +3,7 @@ import { View, Text, TouchableOpacity, ScrollView, StyleSheet, Alert } from 'rea
 import { Ionicons } from '@expo/vector-icons';
 import ZCGround from '../../components/ZCGround';
 import GlassFill, { glassStyle } from '../../components/GlassFill';
-import { ZC, zcStyles } from '../../constants/zencare';
+import { ZC_GREEN as ZC, zcGreenStyles as zcStyles } from '../../constants/therapyGreen';
 import { api, getStoredUserId, getStoredEmail } from '../../services/apiClient';
 import { payForBooking } from '../../services/paystack';
 
@@ -100,7 +100,7 @@ export default function BecomeMemberScreen({ navigation }) {
   };
 
   return (
-    <ZCGround>
+    <ZCGround plain>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
         <Text style={[zcStyles.display, styles.title]}>Continue your care with us</Text>
         <Text style={zcStyles.body}>

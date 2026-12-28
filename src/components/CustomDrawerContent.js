@@ -217,7 +217,7 @@ const CustomDrawerContent = ({ navigation, profile, state }) => {
       </View>
 
       <ImageBackground
-        source={require('../../assets/zc-drawer.jpg')}
+        source={require('../../assets/therapy-drawer.jpg')}
         resizeMode="cover"
         imageStyle={styles.heroImage}
         style={styles.hero}
@@ -240,7 +240,7 @@ const CustomDrawerContent = ({ navigation, profile, state }) => {
       </ImageBackground>
 
       <ScrollView showsVerticalScrollIndicator={false} style={styles.menuContainer}>
-        <ServiceSwitchRow navigation={navigation} profile={profile} current="therapy" color="#5046bd" />
+        <ServiceSwitchRow navigation={navigation} profile={profile} current="therapy" color={Colors.primary} />
         {visibleItems.filter((i) => featureOn(features, SCREEN_FEATURE[i.screen])).map((item) => (
           <TouchableOpacity
             key={item.name}
@@ -255,7 +255,7 @@ const CustomDrawerContent = ({ navigation, profile, state }) => {
               <Ionicons
                 name={item.icon}
                 size={20}
-                color={activeRoute === item.screen ? '#ffffff' : '#5046bd'}
+                color={activeRoute === item.screen ? '#ffffff' : Colors.primary}
               />
             </View>
             <Text style={[styles.menuText, activeRoute === item.screen && styles.menuTextActive]}>
@@ -278,22 +278,22 @@ const CustomDrawerContent = ({ navigation, profile, state }) => {
 
 const styles = StyleSheet.create({
   menuTextActive: {
-    color: '#3f3796',
+    color: '#1d4a2c',
     fontWeight: '800',
   },
   iconWrapActive: {
-    backgroundColor: '#5046bd',
+    backgroundColor: Colors.primary,
   },
   iconWrap: {
     width: 38,
     height: 38,
     borderRadius: 11,
-    backgroundColor: 'rgba(80,70,189,0.10)',
+    backgroundColor: 'rgba(47,125,67,0.10)',
     justifyContent: 'center',
     alignItems: 'center',
   },
   menuItemActive: {
-    backgroundColor: 'rgba(80,70,189,0.09)',
+    backgroundColor: 'rgba(47,125,67,0.09)',
   },
   userMeta: {
     flex: 1,
@@ -307,7 +307,7 @@ const styles = StyleSheet.create({
   },
   logoSubtitle: {
     fontSize: 11.5,
-    color: '#6f6a9c',
+    color: '#4d6b58',
     fontWeight: '600',
     marginTop: 2,
   },
@@ -323,7 +323,7 @@ const styles = StyleSheet.create({
   logoText: {
     fontSize: 21,
     fontWeight: '800',
-    color: '#3f3796',
+    color: '#1d4a2c',
     letterSpacing: -0.4,
   },
   userInfo: {
@@ -342,7 +342,7 @@ const styles = StyleSheet.create({
     width: 54,
     height: 54,
     borderRadius: 27,
-    backgroundColor: 'rgba(80,70,189,0.14)',
+    backgroundColor: 'rgba(47,125,67,0.14)',
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 2,
@@ -351,7 +351,7 @@ const styles = StyleSheet.create({
   avatarText: {
     fontSize: 21,
     fontWeight: '800',
-    color: '#3f3796',
+    color: '#1d4a2c',
   },
   userName: {
     fontSize: 16,

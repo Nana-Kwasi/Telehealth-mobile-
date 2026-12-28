@@ -7,8 +7,9 @@ import { Ionicons } from '@expo/vector-icons';
 // Plain ground, the same as My Journal (no artwork behind the cards).
 const PlainGround = ({ children }) => <View style={{ flex: 1 }}>{children}</View>;
 import GlassFill, { glassStyle } from '../../components/GlassFill';
-import { ZC, zcStyles } from '../../constants/zencare';
+import { ZC as BASE_ZC, zcStyles as baseZcStyles } from '../../constants/zencare';
 import { api } from '../../services/apiClient';
+import { ZC_GREEN, toGreen, zcGreenStyles } from '../../constants/therapyGreen';
 
 /**
  * Search a record, and read it in order.
@@ -21,6 +22,10 @@ import { api } from '../../services/apiClient';
  * says so rather than showing a reassuring paragraph about an empty record.
  */
 export default function RecordExplorerScreen({ route, title = 'My records', side = null }) {
+  const green = side === 'therapy';
+  const styles = green ? greenStyles : baseStyles;
+  const ZC = green ? ZC_GREEN : BASE_ZC;
+  const zcStyles = green ? zcGreenStyles : baseZcStyles;
   const subjectId = route?.params?.subjectId || null;
 
   const [query, setQuery] = useState('');
@@ -30,6 +35,10 @@ export default function RecordExplorerScreen({ route, title = 'My records', side
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
+
+  // Therapy client: a search shows only its own results, not the whole record around them.
+  const searching = green && (busy || !!result);
+  const clearSearch = () => { setResult(null); setQuery(''); };
 
   const loadTimeline = useCallback(async () => {
     try {
@@ -83,12 +92,16 @@ export default function RecordExplorerScreen({ route, title = 'My records', side
           <RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); loadTimeline(); }} tintColor={ZC.accent} />
         }
       >
+        {searching ? null : (
+          <>
         <View style={zcStyles.badge}><Text style={zcStyles.badgeText}>Records</Text></View>
         <Text style={[zcStyles.display, styles.title]}>{title}</Text>
         <Text style={[zcStyles.body, styles.lead]}>
           Everything on file, in order. Search it in your own words — the answer
           comes from the record, never from the assistant's memory.
         </Text>
+          </>
+        )}
 
         <View style={[styles.searchRow, glassStyle]}>
           <GlassFill />
@@ -123,16 +136,18 @@ export default function RecordExplorerScreen({ route, title = 'My records', side
                 : `Nothing for “${result.query}”`}
             </Text>
             {result.summary ? <Text style={styles.summary}>{result.summary}{"\n"}AI summary of the entries below. Check it against them.</Text> : null}
-            {(result.entries || []).map((e, i) => <Row key={i} entry={e} />)}
-            {result.matched ? (
-              <TouchableOpacity style={styles.clear} onPress={() => { setResult(null); setQuery(''); }}>
-                <Text style={styles.clearText}>Back to the full timeline</Text>
+            {(result.entries || []).map((e, i) => <Row key={i} entry={green && e.at ? { ...e, title: `${e.title} · ${fmtDay(e.at)}` } : e} />)}
+            {result.matched || green ? (
+              <TouchableOpacity style={styles.clear} onPress={clearSearch}>
+                <Text style={styles.clearText}>{green ? 'Back to all records' : 'Back to the full timeline'}</Text>
               </TouchableOpacity>
             ) : null}
           </View>
         ) : null}
 
-        {!result && timeline ? (
+        {searching && busy ? <ActivityIndicator color={ZC.accent} style={{ marginTop: 24 }} accessibilityLabel="Searching" /> : null}
+
+        {!result && !searching && timeline ? (
           timeline.total === 0 ? (
             <View style={[styles.card, glassStyle]}>
               <GlassFill />
@@ -159,6 +174,7 @@ export default function RecordExplorerScreen({ route, title = 'My records', side
 }
 
 function Row({ entry }) {
+  const styles = baseStyles;
   const tone = KINDS[entry.kind] || KINDS.event;
   return (
     <View style={styles.row}>
@@ -193,7 +209,7 @@ function fmtDay(iso) {
     d.toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
 }
 
-const styles = StyleSheet.create({
+const baseStyles = StyleSheet.create({
   centered: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   content: { padding: 20, paddingBottom: 40, gap: 12 },
   title: { marginTop: 12 },
@@ -203,24 +219,24 @@ const styles = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', gap: 8,
     borderRadius: 14, paddingHorizontal: 12, paddingVertical: 8,
   },
-  search: { flex: 1, minWidth: 0, fontSize: 13.5, color: ZC.ink, paddingVertical: 4 },
+  search: { flex: 1, minWidth: 0, fontSize: 13.5, color: BASE_ZC.ink, paddingVertical: 4 },
   go: {
     paddingVertical: 7, paddingHorizontal: 12, borderRadius: 999,
-    backgroundColor: ZC.accent,
+    backgroundColor: BASE_ZC.accent,
   },
   goText: { fontSize: 12, fontWeight: '700', color: '#ffffff' },
   off: { opacity: 0.5 },
 
   card: { borderRadius: 20, padding: 18 },
-  cardTitle: { fontSize: 14.5, fontWeight: '800', color: ZC.ink, marginBottom: 10 },
+  cardTitle: { fontSize: 14.5, fontWeight: '800', color: BASE_ZC.ink, marginBottom: 10 },
   summary: {
-    fontSize: 13, lineHeight: 20, color: ZC.ink2,
+    fontSize: 13, lineHeight: 20, color: BASE_ZC.ink2,
     backgroundColor: 'rgba(15,20,36,0.04)', borderRadius: 12,
     padding: 11, marginBottom: 12,
   },
 
   day: { marginBottom: 12 },
-  dayLabel: { fontSize: 11.5, fontWeight: '700', color: ZC.ink3, marginBottom: 6 },
+  dayLabel: { fontSize: 11.5, fontWeight: '700', color: BASE_ZC.ink3, marginBottom: 6 },
   dayItems: { borderLeftWidth: 2, borderLeftColor: 'rgba(15,20,36,0.08)', paddingLeft: 12 },
 
   row: { flexDirection: 'row', gap: 9, alignItems: 'flex-start', marginBottom: 9 },
@@ -229,14 +245,15 @@ const styles = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center',
   },
   rowBody: { flex: 1, minWidth: 0 },
-  rowTitle: { fontSize: 13, fontWeight: '700', color: ZC.ink },
-  rowText: { fontSize: 12, lineHeight: 17, color: ZC.ink2, marginTop: 1 },
+  rowTitle: { fontSize: 13, fontWeight: '700', color: BASE_ZC.ink },
+  rowText: { fontSize: 12, lineHeight: 17, color: BASE_ZC.ink2, marginTop: 1 },
 
   clear: {
     marginTop: 4, alignSelf: 'flex-start', paddingVertical: 8, paddingHorizontal: 12,
     borderRadius: 999, borderWidth: 1, borderColor: 'rgba(15,20,36,0.14)',
   },
-  clearText: { fontSize: 12, fontWeight: '650', color: ZC.ink2 },
+  clearText: { fontSize: 12, fontWeight: '650', color: BASE_ZC.ink2 },
   error: { fontSize: 12.5, color: '#8f1d17' },
-  empty: { fontSize: 13, color: ZC.ink3 },
+  empty: { fontSize: 13, color: BASE_ZC.ink3 },
 });
+const greenStyles = toGreen(baseStyles);

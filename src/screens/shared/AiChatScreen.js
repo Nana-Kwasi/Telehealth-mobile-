@@ -7,7 +7,8 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import AiMarkdown from '../../components/AiMarkdown';
-import { ZC } from '../../constants/zencare';
+import { ZC as BASE_ZC } from '../../constants/zencare';
+import { GreenContext, useGreen, ZC_GREEN, toGreen } from '../../constants/therapyGreen';
 import { api } from '../../services/apiClient';
 import { streamAssist } from '../../services/aiStream';
 import { startRecording, stopRecording, cancelRecording } from '../../services/aiVoice';
@@ -76,7 +77,17 @@ const CLINICIAN_SUGGESTIONS = [
   'Help me structure a consultation note',
 ];
 
-export default function AiChatScreen({ clinician = false, careService = null, route, onLeave, startInVoice = false, initialQuestion = null, compact = false, onOpenFull }) {
+/** Green for a therapy client; medical patients and clinicians keep their colours. */
+export default function AiChatScreen(props) {
+  const { clinician, careService, route } = props;
+  const green = !clinician && (careService ? careService === 'therapy' : route?.name === 'TherapyAiAssistant');
+  return <GreenContext.Provider value={green}><AiChat {...props} /></GreenContext.Provider>;
+}
+
+function AiChat({ clinician = false, careService = null, route, onLeave, startInVoice = false, initialQuestion = null, compact = false, onOpenFull }) {
+  const green = useGreen();
+  const styles = green ? greenStyles : baseStyles;
+  const ZC = green ? ZC_GREEN : BASE_ZC;
   // Which side this chat is on: passed in by the floating button, or the drawer screen's name.
   const side = careService || (route?.name === 'TherapyAiAssistant' ? 'therapy' : route?.name === 'MedicalAiAssistant' ? 'medical' : null);
   const navigation = useNavigation();
@@ -1063,6 +1074,9 @@ function withIntake(reason, fields) {
 
 /** The structured intake, shown back to the person before anyone else sees it. */
 function IntakeCard({ fields, safetyFlag, safetyMessage }) {
+  const green = useGreen();
+  const styles = green ? greenStyles : baseStyles;
+  const ZC = green ? ZC_GREEN : BASE_ZC;
   const rows = [
     ['Main concern', fields.chiefComplaint],
     ['Started', fields.onset],
@@ -1103,6 +1117,9 @@ function IntakeCard({ fields, safetyFlag, safetyMessage }) {
 }
 
 function ThinkingLine({ reading = false }) {
+  const green = useGreen();
+  const styles = green ? greenStyles : baseStyles;
+  const ZC = green ? ZC_GREEN : BASE_ZC;
   const PHRASES = reading
     ? ['Reading your document…', 'Working through the page…', 'Checking the values…', 'Almost there…']
     : ['Thinking…', 'Reading your message…', 'Putting that together…', 'Almost there…'];
@@ -1122,64 +1139,64 @@ function ThinkingLine({ reading = false }) {
   );
 }
 
-const styles = StyleSheet.create({
+const baseStyles = StyleSheet.create({
   flex: { flex: 1, backgroundColor: '#ffffff' },
   centered: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 32, backgroundColor: '#ffffff' },
-  unavailable: { textAlign: 'center', color: ZC.ink3, fontSize: 14, lineHeight: 21 },
+  unavailable: { textAlign: 'center', color: BASE_ZC.ink3, fontSize: 14, lineHeight: 21 },
   thread: { padding: 16, paddingBottom: 24, gap: 14 },
 
   disclosure: {
     backgroundColor: 'rgba(80,70,189,0.07)', borderRadius: 10, padding: 11,
   },
-  disclosureText: { fontSize: 11.5, lineHeight: 17, color: ZC.ink3 },
-  bold: { fontWeight: '800', color: ZC.ink2 },
+  disclosureText: { fontSize: 11.5, lineHeight: 17, color: BASE_ZC.ink3 },
+  bold: { fontWeight: '800', color: BASE_ZC.ink2 },
 
   empty: { paddingVertical: 28, gap: 10 },
-  emptyTitle: { fontSize: 21, fontWeight: '800', color: ZC.ink },
-  emptySub: { fontSize: 14, color: ZC.ink3, lineHeight: 20, marginBottom: 8 },
+  emptyTitle: { fontSize: 21, fontWeight: '800', color: BASE_ZC.ink },
+  emptySub: { fontSize: 14, color: BASE_ZC.ink3, lineHeight: 20, marginBottom: 8 },
   suggestion: {
     borderWidth: 1, borderColor: 'rgba(13,13,13,0.14)', borderRadius: 12,
     paddingVertical: 12, paddingHorizontal: 14,
   },
-  suggestionText: { fontSize: 14, color: ZC.ink2 },
+  suggestionText: { fontSize: 14, color: BASE_ZC.ink2 },
 
   userRow: { alignItems: 'flex-end' },
   userBubble: {
-    backgroundColor: ZC.accent, borderRadius: 18, borderBottomRightRadius: 5,
+    backgroundColor: BASE_ZC.accent, borderRadius: 18, borderBottomRightRadius: 5,
     paddingVertical: 10, paddingHorizontal: 14, maxWidth: '85%',
   },
   userText: { color: '#ffffff', fontSize: 15, lineHeight: 21 },
 
   aiRow: { alignItems: 'flex-start', paddingRight: 8 },
-  aiText: { fontSize: 15, lineHeight: 23, color: ZC.ink },
+  aiText: { fontSize: 15, lineHeight: 23, color: BASE_ZC.ink },
   serviceRow: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
     backgroundColor: 'rgba(80,70,189,0.10)', borderRadius: 10,
     paddingVertical: 8, paddingHorizontal: 12,
   },
-  serviceText: { fontSize: 12, fontWeight: '700', color: ZC.accent },
-  serviceChange: { fontSize: 12, fontWeight: '600', color: ZC.ink3 },
+  serviceText: { fontSize: 12, fontWeight: '700', color: BASE_ZC.accent },
+  serviceChange: { fontSize: 12, fontWeight: '600', color: BASE_ZC.ink3 },
   serviceActions: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   intakeBtn: {
     borderWidth: 1, borderColor: 'rgba(80,70,189,0.35)', backgroundColor: '#ffffff',
     borderRadius: 999, paddingVertical: 4, paddingHorizontal: 10,
   },
-  intakeBtnText: { fontSize: 11.5, fontWeight: '700', color: ZC.accent },
+  intakeBtnText: { fontSize: 11.5, fontWeight: '700', color: BASE_ZC.accent },
   intakeCard: {
     borderWidth: 1, borderColor: 'rgba(80,70,189,0.25)', backgroundColor: '#f8f7ff',
     borderRadius: 14, padding: 14, gap: 4,
   },
   intakeRow: { flexDirection: 'row', gap: 8 },
-  intakeKey: { minWidth: 96, fontSize: 12.5, fontWeight: '700', color: ZC.ink3 },
-  intakeVal: { flex: 1, fontSize: 13, color: ZC.ink2 },
-  caret: { color: ZC.accent, fontWeight: '700' },
+  intakeKey: { minWidth: 96, fontSize: 12.5, fontWeight: '700', color: BASE_ZC.ink3 },
+  intakeVal: { flex: 1, fontSize: 13, color: BASE_ZC.ink2 },
+  caret: { color: BASE_ZC.accent, fontWeight: '700' },
   bookingCard: {
     marginTop: 12, borderWidth: 1, borderColor: 'rgba(80,70,189,0.30)',
     backgroundColor: 'rgba(80,70,189,0.06)', borderRadius: 14, padding: 14, gap: 4,
   },
-  bookingTitle: { fontSize: 15, fontWeight: '800', color: ZC.ink, marginBottom: 4 },
-  bookingRow: { fontSize: 13.5, color: ZC.ink2 },
-  bookingNote: { fontSize: 11.5, color: ZC.ink3, marginTop: 8, lineHeight: 16 },
+  bookingTitle: { fontSize: 15, fontWeight: '800', color: BASE_ZC.ink, marginBottom: 4 },
+  bookingRow: { fontSize: 13.5, color: BASE_ZC.ink2 },
+  bookingNote: { fontSize: 11.5, color: BASE_ZC.ink3, marginTop: 8, lineHeight: 16 },
   docNote: {
     flexDirection: 'row', alignItems: 'flex-start', gap: 6, marginTop: 10,
     backgroundColor: '#fffbeb', borderWidth: 1, borderColor: '#fde68a',
@@ -1190,20 +1207,20 @@ const styles = StyleSheet.create({
   docNoteText: { flex: 1, fontSize: 11.5, color: '#92400e', lineHeight: 16 },
   bookingActions: { flexDirection: 'row', gap: 8, marginTop: 12 },
   bookingConfirm: {
-    backgroundColor: ZC.accent, borderRadius: 10, paddingVertical: 10, paddingHorizontal: 20,
+    backgroundColor: BASE_ZC.accent, borderRadius: 10, paddingVertical: 10, paddingHorizontal: 20,
   },
   bookingConfirmText: { color: '#ffffff', fontWeight: '700', fontSize: 14 },
   bookingDecline: {
     borderWidth: 1, borderColor: 'rgba(13,13,13,0.18)', borderRadius: 10,
     paddingVertical: 10, paddingHorizontal: 18, backgroundColor: '#ffffff',
   },
-  bookingDeclineText: { color: ZC.ink2, fontWeight: '600', fontSize: 14 },
-  bookingStatus: { fontSize: 12.5, color: ZC.ink3, marginTop: 8, fontStyle: 'italic' },
+  bookingDeclineText: { color: BASE_ZC.ink2, fontWeight: '600', fontSize: 14 },
+  bookingStatus: { fontSize: 12.5, color: BASE_ZC.ink3, marginTop: 8, fontStyle: 'italic' },
   bookingDone: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10 },
-  bookingDoneText: { fontSize: 13, color: ZC.success, flex: 1, lineHeight: 18 },
+  bookingDoneText: { fontSize: 13, color: BASE_ZC.success, flex: 1, lineHeight: 18 },
   thinkingRow: { flexDirection: 'row', alignItems: 'center', gap: 9 },
-  thinkingText: { fontSize: 14, color: ZC.ink3, fontStyle: 'italic' },
-  label: { fontSize: 10.5, fontWeight: '700', color: ZC.warning, marginBottom: 5 },
+  thinkingText: { fontSize: 14, color: BASE_ZC.ink3, fontStyle: 'italic' },
+  label: { fontSize: 10.5, fontWeight: '700', color: BASE_ZC.warning, marginBottom: 5 },
 
   urgent: {
     backgroundColor: '#fff7ed', borderColor: '#fdba74', borderWidth: 2,
@@ -1227,46 +1244,50 @@ const styles = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 7,
     borderRadius: 16, borderWidth: 1, borderColor: 'rgba(13,13,13,0.12)', backgroundColor: '#fff',
   },
-  toolOn: { backgroundColor: ZC.accentWash, borderColor: ZC.accent },
-  toolRec: { backgroundColor: ZC.danger, borderColor: ZC.danger },
-  toolText: { fontSize: 13, fontWeight: '600', color: ZC.ink2 },
+  toolOn: { backgroundColor: BASE_ZC.accentWash, borderColor: BASE_ZC.accent },
+  toolRec: { backgroundColor: BASE_ZC.danger, borderColor: BASE_ZC.danger },
+  toolText: { fontSize: 13, fontWeight: '600', color: BASE_ZC.ink2 },
   plusBtn: {
     width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center',
-    backgroundColor: ZC.accentWash, marginHorizontal: 4,
+    backgroundColor: BASE_ZC.accentWash, marginHorizontal: 4,
   },
-  plusBtnOn: { backgroundColor: ZC.accent },
+  plusBtnOn: { backgroundColor: BASE_ZC.accent },
   plusMenu: {
     marginHorizontal: 12, marginBottom: 8, backgroundColor: '#fff', borderRadius: 16,
     borderWidth: 1, borderColor: 'rgba(13,13,13,0.1)', paddingVertical: 6,
     shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 6,
   },
   plusItem: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 13 },
-  plusItemText: { fontSize: 15.5, fontWeight: '600', color: ZC.ink },
+  plusItemText: { fontSize: 15.5, fontWeight: '600', color: BASE_ZC.ink },
   input: {
     flex: 1, maxHeight: 120, minHeight: 44,
     borderWidth: 1, borderColor: 'rgba(13,13,13,0.16)', borderRadius: 22,
     paddingHorizontal: 16, paddingTop: 12, paddingBottom: 12,
-    fontSize: 15, color: ZC.ink, backgroundColor: '#ffffff',
+    fontSize: 15, color: BASE_ZC.ink, backgroundColor: '#ffffff',
   },
   sendBtn: {
-    width: 44, height: 44, borderRadius: 22, backgroundColor: ZC.accent,
+    width: 44, height: 44, borderRadius: 22, backgroundColor: BASE_ZC.accent,
     alignItems: 'center', justifyContent: 'center',
   },
   sendBtnOff: { opacity: 0.35 },
-  talkBtn: { backgroundColor: ZC.accent, borderColor: ZC.accent },
+  talkBtn: { backgroundColor: BASE_ZC.accent, borderColor: BASE_ZC.accent },
   micBtn: {
     width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center',
     borderWidth: 1, borderColor: 'rgba(13,13,13,0.16)', backgroundColor: '#ffffff',
   },
-  micBtnOn: { backgroundColor: ZC.danger, borderColor: ZC.danger },
-  speakOn: { backgroundColor: ZC.accentWash, borderColor: ZC.accent },
+  micBtnOn: { backgroundColor: BASE_ZC.danger, borderColor: BASE_ZC.danger },
+  speakOn: { backgroundColor: BASE_ZC.accentWash, borderColor: BASE_ZC.accent },
   quota: {
-    fontSize: 10.5, color: ZC.ink4, textAlign: 'center',
+    fontSize: 10.5, color: BASE_ZC.ink4, textAlign: 'center',
     paddingBottom: Platform.OS === 'ios' ? 6 : 8, backgroundColor: '#ffffff',
   },
 });
+const greenStyles = toGreen(baseStyles);
 
 function PlusItem({ icon, label, onPress }) {
+  const green = useGreen();
+  const styles = green ? greenStyles : baseStyles;
+  const ZC = green ? ZC_GREEN : BASE_ZC;
   return (
     <TouchableOpacity style={styles.plusItem} onPress={onPress} accessibilityRole="button">
       <Ionicons name={icon} size={21} color={ZC.accentDeep} />
@@ -1277,6 +1298,9 @@ function PlusItem({ icon, label, onPress }) {
 
 /** Shown once, before a patient's or client's first use of the assistant. */
 function AiConsentPanel({ text, emergencyNumber, onAgreed }) {
+  const green = useGreen();
+  const styles = green ? greenStyles : baseStyles;
+  const ZC = green ? ZC_GREEN : BASE_ZC;
   const [busy, setBusy] = useState(false);
 
   const agree = async () => {

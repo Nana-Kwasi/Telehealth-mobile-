@@ -7,8 +7,9 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 // Plain ground, the same as My Journal (no artwork behind the cards).
 const PlainGround = ({ children }) => <View style={{ flex: 1 }}>{children}</View>;
-import { MedicalColors } from '../../constants/colors';
+import { MedicalColors as BASE_COLORS } from '../../constants/colors';
 import { api } from '../../services/apiClient';
+import { greenTokens, toGreen } from '../../constants/therapyGreen';
 
 /**
  * Wellness content this person has RECEIVED.
@@ -22,6 +23,9 @@ import { api } from '../../services/apiClient';
  * email opt-out is still listed. Opening this screen is a deliberate act.
  */
 export default function MyWellnessScreen({ peopleNoun = 'therapist' }) {
+  const green = peopleNoun === 'therapist';
+  const styles = green ? greenStyles : baseStyles;
+  const MedicalColors = green ? greenTokens(BASE_COLORS) : BASE_COLORS;
   const [items, setItems]         = useState([]);
   const [openId, setOpenId]       = useState(null);
   const [loading, setLoading]     = useState(true);
@@ -204,15 +208,15 @@ function fmtDate(iso) {
   return d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
-const styles = StyleSheet.create({
+const baseStyles = StyleSheet.create({
   centered: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   content: { padding: 18, paddingBottom: 40, gap: 14 },
 
   heroCard: {
-    backgroundColor: MedicalColors.primary,
+    backgroundColor: BASE_COLORS.primary,
     borderRadius: 22,
     padding: 18,
-    shadowColor: MedicalColors.primary,
+    shadowColor: BASE_COLORS.primary,
     shadowOffset: { width: 0, height: 10 },
     shadowOpacity: 0.18,
     shadowRadius: 14,
@@ -247,7 +251,7 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
   },
   smallBadgeText: {
-    color: MedicalColors.primary,
+    color: BASE_COLORS.primary,
     fontSize: 11,
     fontWeight: '700',
   },
@@ -290,18 +294,18 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     paddingHorizontal: 16,
     borderWidth: 1,
-    borderColor: MedicalColors.border,
+    borderColor: BASE_COLORS.border,
   },
   summaryValue: {
     fontSize: 22,
     fontWeight: '800',
-    color: MedicalColors.primary,
+    color: BASE_COLORS.primary,
     lineHeight: 28,
   },
   summaryLabel: {
     marginTop: 4,
     fontSize: 12,
-    color: MedicalColors.textSecondary,
+    color: BASE_COLORS.textSecondary,
     fontWeight: '600',
   },
 
@@ -309,7 +313,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#ffffff',
     borderRadius: 18,
     borderWidth: 1,
-    borderColor: MedicalColors.border,
+    borderColor: BASE_COLORS.border,
     padding: 28,
     alignItems: 'center',
     gap: 10,
@@ -318,18 +322,18 @@ const styles = StyleSheet.create({
     width: 58,
     height: 58,
     borderRadius: 18,
-    backgroundColor: MedicalColors.primaryLight,
+    backgroundColor: BASE_COLORS.primaryLight,
     justifyContent: 'center',
     alignItems: 'center',
   },
   emptyTitle: {
     fontSize: 18,
     fontWeight: '800',
-    color: MedicalColors.text,
+    color: BASE_COLORS.text,
   },
   emptyText: {
     textAlign: 'center',
-    color: MedicalColors.textSecondary,
+    color: BASE_COLORS.textSecondary,
     fontSize: 14,
     lineHeight: 20,
   },
@@ -354,7 +358,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#ffffff',
     borderRadius: 18,
     borderWidth: 1,
-    borderColor: MedicalColors.border,
+    borderColor: BASE_COLORS.border,
     overflow: 'hidden',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
@@ -369,20 +373,20 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: MedicalColors.primaryLight,
+    backgroundColor: BASE_COLORS.primaryLight,
   },
   itemText: { flex: 1, minWidth: 0, gap: 3 },
-  itemSubject: { fontSize: 15, fontWeight: '700', color: MedicalColors.text, lineHeight: 21 },
-  itemMeta: { fontSize: 12, color: MedicalColors.textSecondary },
+  itemSubject: { fontSize: 15, fontWeight: '700', color: BASE_COLORS.text, lineHeight: 21 },
+  itemMeta: { fontSize: 12, color: BASE_COLORS.textSecondary },
 
   itemBody: {
     paddingHorizontal: 16,
     paddingBottom: 18,
     borderTopWidth: 1,
-    borderTopColor: MedicalColors.border,
+    borderTopColor: BASE_COLORS.border,
     backgroundColor: '#fbfdff',
   },
-  para: { fontSize: 14, lineHeight: 22, color: MedicalColors.text, marginTop: 12 },
+  para: { fontSize: 14, lineHeight: 22, color: BASE_COLORS.text, marginTop: 12 },
   skipNote: {
     marginTop: 14,
     padding: 12,
@@ -395,3 +399,4 @@ const styles = StyleSheet.create({
     color: '#9a5b11',
   },
 });
+const greenStyles = toGreen(baseStyles);

@@ -3,7 +3,7 @@ import { View, Text, TextInput, TouchableOpacity, ScrollView, StyleSheet } from 
 import { Ionicons } from '@expo/vector-icons';
 import ZCGround from '../../components/ZCGround';
 import GlassFill, { glassStyle } from '../../components/GlassFill';
-import { ZC, zcStyles } from '../../constants/zencare';
+import { ZC_GREEN as ZC, zcGreenStyles as zcStyles } from '../../constants/therapyGreen';
 import {
   REVIEW_AREAS, INTAKE_FIELDS, canSubmitIntake, toIntakeAnswers,
 } from '../../constants/secondOpinionIntake';
@@ -55,7 +55,7 @@ export default function SecondOpinionIntakeScreen({ navigation }) {
   };
 
   return (
-    <ZCGround>
+    <ZCGround plain>
       <ScrollView showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.content}
         automaticallyAdjustKeyboardInsets

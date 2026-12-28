@@ -21,7 +21,7 @@ import useWakeWord from './voice/useWakeWord';
  * The label is always visible on first render rather than an unexplained
  * sparkle: a patient should know what they are tapping before they tap it.
  */
-export default function AiAssistantFab({ clinician = false, bottom = 24, careService = null, wakeWord = false }) {
+export default function AiAssistantFab({ clinician = false, bottom = 24, careService = null, wakeWord = false, brand = false }) {
   const [open, setOpen] = useState(false);
   const [available, setAvailable] = useState(false);
   // What was said after "Hi Nessa", handed to the assistant as its first question.
@@ -58,14 +58,17 @@ export default function AiAssistantFab({ clinician = false, bottom = 24, careSer
   return (
     <>
       <TouchableOpacity
-        style={[styles.fab, { bottom }]}
+        style={[styles.fab, { bottom }, brand && styles.fabBrand]}
         onPress={() => setOpen(true)}
         activeOpacity={0.85}
         accessibilityRole="button"
         accessibilityLabel={clinician ? 'Open AI clinical assistant' : 'Open AI health assistant'}
       >
-        <Ionicons name="sparkles" size={18} color="#ffffff" />
-        <Text style={styles.fabText}>{clinician ? 'AI Assistant' : listening ? 'Say "Hi Nessa"' : 'Ask Nessa'}</Text>
+        {brand ? (
+          <LinearGradient colors={['#4fae66', '#2a7440']} start={{ x: 0, y: 0 }} end={{ x: 0.6, y: 1 }} style={styles.fabFill} />
+        ) : null}
+        <Ionicons name={brand ? 'chatbubble-ellipses' : 'sparkles'} size={brand ? 24 : 18} color="#ffffff" />
+        <Text style={[styles.fabText, brand && styles.fabTextBrand]}>{clinician ? 'AI Assistant' : listening ? 'Say "Hi Nessa"' : 'Ask Nessa'}</Text>
       </TouchableOpacity>
 
       <Modal visible={!!orb} transparent animationType="fade" onRequestClose={closeOrb} statusBarTranslucent>
@@ -123,6 +126,10 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 4 },
     elevation: 6,
   },
+  // The therapy client's Home: NessaHub green with a bright edge.
+  fabBrand: { backgroundColor: '#2a7440', right: 12, paddingVertical: 14, paddingHorizontal: 20, borderWidth: 2, borderColor: '#ffffff' },
+  fabFill: { ...StyleSheet.absoluteFillObject, borderRadius: 999 },
+  fabTextBrand: { fontSize: 16 },
   fabText: { color: '#ffffff', fontWeight: '700', fontSize: 14 },
   sheetHeader: {
     flexDirection: 'row',

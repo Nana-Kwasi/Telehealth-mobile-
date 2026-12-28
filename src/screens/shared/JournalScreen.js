@@ -1,6 +1,6 @@
 import EmptyStateMobile, { IconBubbleMobile } from '../../components/EmptyStateMobile';
 import React, { useCallback, useEffect, useState } from 'react';
-import { ScrollView, View, Text, TextInput, TouchableOpacity, Image, Alert, Dimensions } from 'react-native';
+import { ScrollView, View, Text, TextInput, TouchableOpacity, Image, Alert, Dimensions, StyleSheet } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import * as ImagePicker from 'expo-image-picker';
 import * as LocalAuthentication from 'expo-local-authentication';
@@ -11,7 +11,9 @@ import { LineChart } from 'react-native-chart-kit';
 import { api, uploadFile, API_BASE } from '../../services/apiClient';
 import { Linking } from 'react-native';
 import { NESSA_HUB_POLICY_LINKS } from '../../constants/nessaHubPolicies';
-import { s } from '../../components/PsychRecordMobile';
+import { s as baseS } from '../../components/PsychRecordMobile';
+import { Ionicons } from '@expo/vector-icons';
+import { GreenContext, useGreen } from '../../constants/therapyGreen';
 import { usePlatformFeatures, featureOn } from '../../utils/platformFeatures';
 
 /*
@@ -34,16 +36,53 @@ const pad = (n) => String(n).padStart(2, '0');
 const todayStr = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
 const esc = (t) => String(t || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
+/* The therapy client's journal: larger, calmer text and real buttons. */
+const INK = '#17302a', SOFT = '#5a6b63', PALE = '#e9f5ec', LINE = '#dde8e0';
+const greenS = {
+  ...baseS,
+  ...StyleSheet.create({
+    card: { backgroundColor: '#fff', borderRadius: 20, padding: 18, marginBottom: 14, boxShadow: '0 4px 14px rgba(23,64,42,0.07)' },
+    title: { fontSize: 18, lineHeight: 24, fontWeight: '700', letterSpacing: -0.2, color: INK, marginBottom: 4, flexShrink: 1 },
+    muted: { fontSize: 14, lineHeight: 20, color: SOFT },
+    strong: { fontSize: 16, lineHeight: 22, fontWeight: '600', letterSpacing: -0.1, color: INK },
+    detail: { fontSize: 15, lineHeight: 22, color: '#33463e', marginTop: 4 },
+    chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10, alignItems: 'center' },
+    chip: { borderWidth: 1, borderColor: LINE, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8, backgroundColor: '#fff' },
+    chipText: { fontSize: 14, color: '#33463e' },
+    btn: { borderRadius: 999, paddingVertical: 12, paddingHorizontal: 22, alignItems: 'center', marginTop: 8 },
+    btnText: { color: '#fff', fontWeight: '600', fontSize: 15 },
+    // Every small action is a soft pill rather than loose text.
+    link: { fontWeight: '600', fontSize: 14, paddingVertical: 8, paddingHorizontal: 14, borderRadius: 17, overflow: 'hidden', backgroundColor: PALE },
+    linkDanger: { backgroundColor: '#fdeeee' },
+    row: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingVertical: 14, borderTopWidth: 1, borderTopColor: '#edf2ee' },
+    input: { borderWidth: 1, borderColor: LINE, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15, marginTop: 10, marginBottom: 6, color: INK, backgroundColor: '#fafcfa' },
+  }),
+};
+const useS = () => (useGreen() ? greenS : baseS);
+const g = StyleSheet.create({
+  primary: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 50, borderRadius: 25, marginTop: 18 },
+  primaryText: { color: '#fff', fontSize: 16, fontWeight: '600' },
+  pair: { flexDirection: 'row', gap: 10, marginTop: 10 },
+  second: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, minHeight: 46, paddingHorizontal: 8, borderRadius: 23, borderWidth: 1, borderColor: '#cfe3d5', backgroundColor: '#f6fbf7' },
+  secondText: { fontSize: 14.5, fontWeight: '600', flexShrink: 1 },
+  programme: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, marginTop: 10, borderRadius: 16, backgroundColor: '#f6faf7' },
+  programmeIcon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: '#d8efdd' },
+  start: { minHeight: 40, paddingHorizontal: 16, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  startText: { fontSize: 14, fontWeight: '600' },
+});
+
 function Chip({ on, label, onPress, accent }) {
+  const green = useGreen(); const s = useS();
   return (
     <TouchableOpacity accessibilityRole="button" accessibilityState={{ selected: on }} onPress={onPress}
-      style={[s.chip, on && { borderColor: accent, backgroundColor: '#eef2ff' }]}>
+      style={[s.chip, on && { borderColor: accent, backgroundColor: green ? PALE : '#eef2ff' }]}>
       <Text style={[s.chipText, on && { color: accent, fontWeight: '700' }]}>{label}</Text>
     </TouchableOpacity>
   );
 }
 
 export function JournalTextMobile({ text }) {
+  const s = useS();
   return (
     <View>
       {(text || '').split('\n').map((l, i) => {
@@ -62,7 +101,15 @@ export function JournalTextMobile({ text }) {
   );
 }
 
-export default function JournalScreen({ accent = '#4f46e5' }) {
+export default function JournalScreen(props) {
+  return (
+    <GreenContext.Provider value={props.route?.name === 'TherapyJournal'}><Journal {...props} /></GreenContext.Provider>
+  );
+}
+
+function Journal({ accent = '#4f46e5' }) {
+  const green = useGreen(); const s = useS();
+  const tone = green ? 'emerald' : 'violet';
   const navigation = useNavigation();
   const canWrite = featureOn(usePlatformFeatures(), 'journal');
   const [locked, setLocked] = useState(null);
@@ -165,18 +212,38 @@ export default function JournalScreen({ accent = '#4f46e5' }) {
     <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
       <View style={s.card}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <IconBubbleMobile icon="MentalHealth" tone="violet" size={24} />
+          <IconBubbleMobile icon="MentalHealth" tone={tone} size={24} />
           <View style={{ flex: 1 }}>
             <Text style={s.title}>My Journal</Text>
             <Text style={s.muted}>Private to you, unless you share an entry with your care team.</Text>
             <Text style={[s.muted, { color: accent, fontWeight: '700', marginTop: 2 }]} onPress={() => Linking.openURL(NESSA_HUB_POLICY_LINKS.journal).catch(() => {})}>How your journal is kept private</Text>
           </View>
         </View>
+        {green ? (
+          <>
+            {canWrite ? (
+              <TouchableOpacity accessibilityRole="button" activeOpacity={0.85} style={[g.primary, { backgroundColor: accent }]}
+                onPress={() => setEditing({ entry_date: todayStr(), area: 'health' })}>
+                <Ionicons name="create-outline" size={20} color="#fff" /><Text style={g.primaryText}>New entry</Text>
+              </TouchableOpacity>
+            ) : null}
+            <View style={g.pair}>
+              <TouchableOpacity accessibilityRole="button" activeOpacity={0.7} style={g.second} onPress={exportPdf}>
+                <Ionicons name="download-outline" size={18} color={accent} /><Text style={[g.secondText, { color: accent }]}>Save as PDF</Text>
+              </TouchableOpacity>
+              <TouchableOpacity accessibilityRole="button" accessibilityState={{ selected: lockOn }} accessibilityLabel={lockOn ? 'Journal lock is on. Turn off' : 'Lock with Face ID'}
+                activeOpacity={0.7} style={[g.second, lockOn && { backgroundColor: '#d8efdd' }]} onPress={toggleLock}>
+                <Ionicons name={lockOn ? 'lock-closed' : 'lock-open-outline'} size={18} color={accent} /><Text style={[g.secondText, { color: accent }]}>{lockOn ? 'Lock is on' : 'Lock journal'}</Text>
+              </TouchableOpacity>
+            </View>
+          </>
+        ) : (
         <View style={s.chips}>
           {canWrite ? <TouchableOpacity style={[s.btn, { backgroundColor: accent }]} onPress={() => setEditing({ entry_date: todayStr(), area: 'health' })}><Text style={s.btnText}>New entry</Text></TouchableOpacity> : null}
           <TouchableOpacity onPress={exportPdf}><Text style={[s.link, { color: accent }]}>Save as PDF</Text></TouchableOpacity>
           <TouchableOpacity onPress={toggleLock}><Text style={[s.link, { color: accent }]}>{lockOn ? 'Lock: on' : 'Lock with Face ID'}</Text></TouchableOpacity>
         </View>
+        )}
       </View>
       {alert ? (
         <View style={[s.gaps, alert.crisis && { backgroundColor: '#fef2f2', borderColor: '#fecaca' }]}>
@@ -220,7 +287,7 @@ export default function JournalScreen({ accent = '#4f46e5' }) {
           <LineChart
             data={{ labels: overview.mood.map((m, i) => (i % Math.ceil(overview.mood.length / 5) === 0 ? m.date.slice(8) : '')), datasets: [{ data: overview.mood.map((m) => Number(m.mood)) }] }}
             width={chartW} height={170} fromZero yAxisInterval={1} segments={4}
-            chartConfig={{ backgroundGradientFrom: '#fff', backgroundGradientTo: '#fff', decimalPlaces: 0, color: (o = 1) => `rgba(79,70,229,${o})`, labelColor: () => '#64748b', propsForDots: { r: '3' } }}
+            chartConfig={{ backgroundGradientFrom: '#fff', backgroundGradientTo: '#fff', decimalPlaces: 0, color: (o = 1) => `rgba(${green ? '47,125,67' : '79,70,229'},${o})`, labelColor: () => '#64748b', propsForDots: { r: '3' } }}
             bezier style={{ marginLeft: -12 }}
           />
         </View>
@@ -235,7 +302,7 @@ export default function JournalScreen({ accent = '#4f46e5' }) {
 
       <View style={s.card}>
         <TextInput style={s.input} placeholder="Search your journal" value={q} onChangeText={setQ} onSubmitEditing={load} returnKeyType="search" />
-        {entries === null ? <Text style={s.muted}>Loading…</Text> : entries.length === 0 ? <EmptyStateMobile icon="MentalHealth" tone="violet" title={q ? 'Nothing matches' : 'Your journal is empty'}>{q ? 'Try another word.' : 'Start with how today went: a few lines, a mood, a photo or your steps.'}</EmptyStateMobile>
+        {entries === null ? <Text style={s.muted}>Loading…</Text> : entries.length === 0 ? <EmptyStateMobile icon="MentalHealth" tone={tone} title={q ? 'Nothing matches' : 'Your journal is empty'}>{q ? 'Try another word.' : 'Start with how today went: a few lines, a mood, a photo or your steps.'}</EmptyStateMobile>
           : entries.map((e) => {
             const mood = moodOf(e.mood);
             const m = e.measures || {};
@@ -254,7 +321,7 @@ export default function JournalScreen({ accent = '#4f46e5' }) {
                   {canWrite ? <View style={s.chips}>
                     <TouchableOpacity onPress={() => setEditing(e)}><Text style={[s.link, { color: accent }]}>Edit</Text></TouchableOpacity>
                     <TouchableOpacity onPress={() => toCommunity(e)}><Text style={[s.link, { color: accent }]}>Post to a group</Text></TouchableOpacity>
-                    <TouchableOpacity onPress={() => remove(e.id)}><Text style={[s.link, { color: '#b91c1c' }]}>Delete</Text></TouchableOpacity>
+                    <TouchableOpacity onPress={() => remove(e.id)}><Text style={[s.link, s.linkDanger, { color: '#b91c1c' }]}>Delete</Text></TouchableOpacity>
                   </View> : null}
                 </View>
               </View>
@@ -265,7 +332,22 @@ export default function JournalScreen({ accent = '#4f46e5' }) {
       {canWrite ? <View style={s.card}>
         <Text style={s.title}>Guided programmes</Text>
         <Text style={s.muted}>A prompt a day for a week.</Text>
-        {programs.map((p) => (
+        {green ? programs.map((p) => {
+          const active = p.status === 'active';
+          return (
+            <View key={p.code} style={g.programme}>
+              <View style={g.programmeIcon}><Ionicons name={p.status === 'finished' ? 'checkmark' : 'leaf-outline'} size={20} color={accent} /></View>
+              <View style={{ flex: 1 }}>
+                <Text style={s.strong}>{p.title}</Text>
+                <Text style={[s.muted, { marginTop: 2 }]}>{p.summary}{p.status === 'finished' ? ' · finished' : ''}</Text>
+              </View>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${active ? 'Stop' : 'Start'} ${p.title}`} activeOpacity={0.8}
+                style={[g.start, { backgroundColor: active ? '#d8efdd' : accent }]} onPress={() => program(p.code, !active)}>
+                <Text style={[g.startText, { color: active ? accent : '#fff' }]}>{active ? 'Stop' : p.status ? 'Restart' : 'Start'}</Text>
+              </TouchableOpacity>
+            </View>
+          );
+        }) : programs.map((p) => (
           <View key={p.code} style={s.row}>
             <View style={{ flex: 1 }}>
               <Text style={s.strong}>{p.title}</Text>
@@ -297,6 +379,7 @@ export default function JournalScreen({ accent = '#4f46e5' }) {
 }
 
 function EditorMobile({ initial, accent, onCancel, onSaved }) {
+  const green = useGreen(); const s = useS();
   const [date, setDate] = useState(initial.entry_date || todayStr());
   const [title, setTitle] = useState(initial.title || '');
   const [body, setBody] = useState(initial.body || '');
@@ -346,14 +429,14 @@ function EditorMobile({ initial, accent, onCancel, onSaved }) {
   return (
     <View style={s.card}>
       <Text style={s.title}>{initial.id ? 'Edit entry' : 'New entry'}</Text>
-      {initial.prompt ? <Text style={[s.detail, { backgroundColor: '#eef2ff', padding: 8, borderRadius: 8, color: '#3730a3' }]}>{initial.prompt}</Text> : null}
+      {initial.prompt ? <Text style={[s.detail, { backgroundColor: green ? PALE : '#eef2ff', padding: green ? 12 : 8, borderRadius: green ? 12 : 8, color: green ? '#1d4a2c' : '#3730a3' }]}>{initial.prompt}</Text> : null}
       <TextInput style={s.input} value={date} onChangeText={setDate} placeholder="Date YYYY-MM-DD" autoCapitalize="none" />
       <View style={s.chips}>{AREAS.map(([k, l]) => <Chip key={k} label={l} accent={accent} on={area === k} onPress={() => setArea(k)} />)}</View>
       <Text style={[s.muted, { marginTop: 10 }]}>How do you feel?</Text>
       <View style={s.chips}>
         {MOODS.map(([v, e, l]) => (
           <TouchableOpacity key={v} accessibilityLabel={l} accessibilityState={{ selected: mood === v }} onPress={() => setMood(mood === v ? null : v)}
-            style={[s.chip, { paddingHorizontal: 8 }, mood === v && { borderColor: accent, backgroundColor: '#eef2ff' }]}>
+            style={[s.chip, { paddingHorizontal: 8 }, mood === v && { borderColor: accent, backgroundColor: green ? PALE : '#eef2ff' }]}>
             <Text style={{ fontSize: 22 }}>{e}</Text>
           </TouchableOpacity>
         ))}
@@ -398,6 +481,7 @@ function EditorMobile({ initial, accent, onCancel, onSaved }) {
 
 /** A clinician's read-only view of entries the person shared. */
 export function SharedJournalMobile({ clientId }) {
+  const s = useS();
   const [list, setList] = useState(null);
   const [error, setError] = useState('');
   useEffect(() => {

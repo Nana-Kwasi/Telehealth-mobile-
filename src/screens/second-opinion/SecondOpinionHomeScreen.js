@@ -5,7 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import ZCGround from '../../components/ZCGround';
 import GlassFill, { glassStyle } from '../../components/GlassFill';
-import { ZC, zcStyles } from '../../constants/zencare';
+import { ZC_GREEN as ZC, zcGreenStyles as zcStyles } from '../../constants/therapyGreen';
 import { api, getStoredUserId } from '../../services/apiClient';
 import { describeReviewAreas } from '../../constants/secondOpinionIntake';
 
@@ -60,7 +60,7 @@ export default function SecondOpinionHomeScreen({ navigation }) {
   const onRefresh = async () => { setRefreshing(true); await load(); setRefreshing(false); };
 
   return (
-    <ZCGround>
+    <ZCGround plain>
       <ScrollView showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.content}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}

@@ -18,7 +18,8 @@ import {
   Image,
   DeviceEventEmitter,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { fetchClientData, getCachedClientData, getCachedTherapistData } from '../../services/clientDataService';
@@ -26,18 +27,18 @@ import { api } from '../../services/apiClient';
 import { TherapyColors as Colors } from '../../constants/colors';
 import { buildProgressMetrics, overallProgressScore } from '../../utils/clientDashboardMetrics';
 import { BarChart, LineChart, PieChart } from 'react-native-chart-kit';
-import HeroArt from '../../components/HeroArt';
+import NessaHubHeartLogo from '../../components/NessaHubHeartLogo';
+import NotificationBellButton from '../../components/NotificationBellButton';
+import { CalendarArt, TrophyArt, Ring, MiniBars, MiniLine } from '../../components/HomeArt';
 import ClinicianStatusBadge from '../../components/ClinicianStatusBadge';
-import { pickLocation, flagFromCountry } from '../../components/LocationSummaryCardMobile';
-import { resolveFileUrl } from '../../utils/mediaUrl';
-import ZCGround from '../../components/ZCGround';
+import { pickLocation } from '../../components/LocationSummaryCardMobile';
+import { resolveFileUrl, avatarOf } from '../../utils/mediaUrl';
 import WeatherCardMobile from '../../components/WeatherCardMobile';
 import TodaysMedsCardMobile from '../../components/TodaysMedsCardMobile';
 import PhoneVerifyBannerMobile from '../../components/PhoneVerifyBannerMobile';
 import { ClaimConfirmationsMobile } from '../../components/InsuranceMobile';
 import { mergeLocationProfile, fetchAuthLocationProfile } from '../../utils/locationProfile';
 import { ZC } from '../../constants/zencare';
-import GlassFill, { glassStyle } from '../../components/GlassFill';
 import AiAssistantFab from '../../components/AiAssistantFab';
 
 import FaqSection from '../../components/FaqSection';
@@ -49,6 +50,12 @@ const { width } = Dimensions.get('window');
 async function resolveMoodClientId(client) {
   return (await AsyncStorage.getItem('th.clientId')) || client?.id || (await AsyncStorage.getItem('th.userId'));
 }
+
+// NessaHub green leads, matching the login; red is only for crisis help.
+const GREEN = '#2f7d43';
+const GREEN_DARK = '#1d4a2c';
+const GREEN_PALE = '#d8efdd';
+const AMBER = '#b45309';
 
 const chartConfig = {
   backgroundColor: Colors.surface,
@@ -126,6 +133,11 @@ const MOOD_OPTIONS = [
 ];
 
 const ClientHomeScreen = ({ navigation }) => {
+  const insets = useSafeAreaInsets();
+  const scrollRef = useRef(null);
+  const progressY = useRef(0);
+  const [openPanel, setOpenPanel] = useState(null);
+  const [storedProfile, setStoredProfile] = useState(null);
   const features = usePlatformFeatures();
   const [clientData, setClientData] = useState(null);
   // Psychiatry: the medical patient home's Prescriptions / E-Pharmacy shortcuts.
@@ -234,6 +246,7 @@ const ClientHomeScreen = ({ navigation }) => {
       }
       const authLoc = uid ? await fetchAuthLocationProfile(uid) : null;
       setLocationProfile(mergeLocationProfile(storedProfile, authLoc, client));
+      setStoredProfile(storedProfile);
       setSessionName(
         storedProfile?.fullName || storedProfile?.name || storedProfile?.displayName || '',
       );
@@ -483,15 +496,22 @@ const ClientHomeScreen = ({ navigation }) => {
   };
 
   const quickActions = [
-    { icon: 'chatbubbles-outline', label: 'Messages', screen: 'Messages', color: Colors.primary },
-    { icon: 'videocam-outline', label: 'Video Call', screen: 'Video', color: '#2f7d5f' },
-    { icon: 'calendar-outline', label: 'Book Session', screen: 'Schedule', color: '#734e12' },
-    { icon: 'book-outline', label: 'Resources', screen: 'Resources', color: '#8B5CF6' },
+    { icon: 'message-processing', label: 'Messages', screen: 'Messages', color: '#3a9a50' },
+    { icon: 'video', label: 'Video Call', screen: 'Video', color: '#2f6df0' },
+    { icon: 'calendar-plus', label: 'Book Session', screen: 'Schedule', color: '#7a3fd0' },
+    { icon: 'book-open-variant', label: 'Resources', screen: 'Resources', color: '#ee8322' },
   ];
+
+  // Calendar, progress, goals and charts open under their own row.
+  const toggle = (key) => setOpenPanel((k) => (k === key ? null : key));
+  const showProgress = () => {
+    setOpenPanel('progress');
+    scrollRef.current?.scrollTo({ y: Math.max(0, progressY.current - 16), animated: true });
+  };
 
   if (isLoading) {
     return (
-      <View style={[styles.container, styles.centerContent]}>
+      <View style={[styles.page, styles.centerContent]}>
         <ActivityIndicator size="large" color={Colors.primary} />
         <Text style={styles.loadingText}>Loading dashboard...</Text>
       </View>
@@ -499,150 +519,148 @@ const ClientHomeScreen = ({ navigation }) => {
   }
 
 
+  const firstName = String(clientData?.name || clientData?.fullName || sessionName || '').trim().split(/\s+/)[0];
+  const photo = avatarOf(clientData, storedProfile);
+  const role = [therapistData?.title, therapistData?.specialization, therapistData?.specialty]
+    .find((v) => typeof v === 'string' && v.trim()) || 'Therapist';
+  const recentMonths = sessionsByMonth.slice(-4);
+  // Only ratings somebody recorded; nothing is filled in for the gaps.
+  const ratings = therapyNotes.map((n) => Number(n.moodRating)).filter((n) => n >= 1 && n <= 10).slice(-10);
+  const ratingAvg = ratings.length ? ratings.reduce((a, b) => a + b, 0) / ratings.length : null;
+  const moodLine = [...moodEntries]
+    .sort((a, b) => new Date(a.createdAt || a.created_at || 0) - new Date(b.createdAt || b.created_at || 0))
+    .map((m) => Number(m.moodScore ?? m.mood_score)).filter((n) => n >= 1).slice(-6);
   const homeLoc = pickLocation(locationProfile || clientData || {});
 
   return (
-    <ZCGround>
-<ScrollView showsVerticalScrollIndicator={false} 
-      style={styles.container} 
-      contentContainerStyle={styles.contentContainer}
+    <LinearGradient colors={['#f3f8f6', '#f5f7fa', '#eef6f1', '#cdeed8']} locations={[0, 0.35, 0.75, 1]} style={styles.page}>
+    <ScrollView
+      ref={scrollRef}
+      showsVerticalScrollIndicator={false}
+      style={styles.container}
+      contentContainerStyle={[styles.contentContainer, { paddingTop: insets.top + 6, paddingBottom: insets.bottom + 100 }]}
       refreshControl={
         <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
       }
     >
+      <View style={styles.topBar}>
+        <TouchableOpacity style={styles.menuBtn} onPress={() => navigation.openDrawer?.()} activeOpacity={0.7}
+          accessibilityRole="button" accessibilityLabel="Open menu" hitSlop={6}>
+          <Ionicons name="menu" size={30} color={GREEN_DARK} />
+        </TouchableOpacity>
+        <NessaHubHeartLogo width={Math.min(190, width - 196)} tagline={false} />
+        <View style={styles.topRight}>
+          <View style={styles.bell}><NotificationBellButton screen="Notifications" tint={GREEN_DARK} /></View>
+          <TouchableOpacity onPress={() => navigation.navigate('Settings')} activeOpacity={0.85}
+            accessibilityRole="button" accessibilityLabel="Your profile and settings">
+            {photo
+              ? <Image source={{ uri: photo }} style={styles.me} />
+              : <View style={[styles.me, styles.avatarEmpty]}><Text style={styles.avatarText}>{(firstName || 'C').charAt(0).toUpperCase()}</Text></View>}
+          </TouchableOpacity>
+        </View>
+      </View>
+
+      <View style={styles.hero}>
+        {/* Pinned to the right so the head and leaves are never cropped. */}
+        <Image source={require('../../../assets/therapy-home-banner.jpg')} style={styles.heroArt} accessible={false} />
+        <View style={styles.heroText}>
+          <Text style={styles.hello} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+            Hello{firstName && firstName !== 'Client' ? `, ${firstName}` : ''}! 👋
+          </Text>
+          <View style={styles.heroDateRow}>
+            <MaterialCommunityIcons name="calendar-month" size={19} color="#3a9a50" />
+            <Text style={styles.heroDate}>
+              {new Date().toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}
+            </Text>
+          </View>
+          <LinearGradient colors={['#3a9a50', '#3a9a50', 'rgba(58,154,80,0)']} locations={[0, 0.42, 1]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.heroLine} />
+          <Text style={styles.heroNote} maxFontSizeMultiplier={1.15}>
+            You’re doing great. Keep{'\n'}prioritizing your mental health. <Ionicons name="heart-outline" size={15} color="#3a9a50" />
+          </Text>
+        </View>
+      </View>
+
       {/* A transfer to another therapist waiting for this client's consent. */}
       <TransferConsentCard kind="THERAPY" />
       {featureOn(features, 'intakeForms') ? <MyIntakeFormsMobile /> : null}
       {featureOn(features, 'scoredMeasures') ? <MyQuestionnairesMobile /> : null}
-      <View style={[styles.header, glassStyle]}>
-        <GlassFill />
-        {/* Behind the header content, faded left-to-right so the greeting
-            stays on a near-solid surface. This screen was the last dashboard
-            still on the old plain-text header, so a therapy client saw a
-            different app from the one a doctor or medical patient saw. */}
-        <HeroArt
-          source={require('../../../assets/clinician-hero.jpg')}
-          scrim={'#ffffff'}
-          width={210}
-          opacity={1}
-        />
-        <View style={styles.headerTop}>
-          <View style={{ flex: 1, paddingRight: 14, maxWidth: '60%' }}>
-            <Text style={styles.greeting}>Welcome back,</Text>
-            {/* The patient profile returns an empty fullName for therapy clients —
-                the name lives on the user account, which is what the drawer reads.
-                Fall through the same chain here so the greeting matches. */}
-            <Text style={styles.name} numberOfLines={2}>
-              {clientData?.name || clientData?.fullName || sessionName || 'Client'}
-            </Text>
-            <Text style={styles.headerDate}>
-              {new Date().toLocaleDateString('en-US', {
-                month: 'short', day: 'numeric',
-              })}
-            </Text>
-          </View>
-        </View>
+
+      <View style={styles.row}>
+        {[
+          { icon: 'calendar-month', color: '#2f6df0', wash: 'rgba(47,109,240,0.07)', value: sessionsCompleted, label: 'Sessions', go: () => navigation.navigate('Schedule') },
+          { icon: 'finance', color: '#7a3fd0', wash: 'rgba(122,63,208,0.07)', value: progressScore == null ? '—' : `${progressScore}%`, label: 'Progress', go: showProgress },
+          { icon: 'clock-outline', color: '#ee7a1a', wash: 'rgba(238,122,26,0.08)', value: upcomingCount, label: upcomingCount === 1 ? 'New Schedule' : 'New Schedules', go: () => navigation.navigate('Schedule') },
+        ].map((x) => (
+          <TouchableOpacity key={x.icon} style={[styles.card, styles.stat]} onPress={x.go} activeOpacity={0.85}
+            accessibilityRole="button" accessibilityLabel={`${x.label}: ${x.value}`}>
+            <LinearGradient colors={['rgba(255,255,255,0)', x.wash]} style={StyleSheet.absoluteFill} pointerEvents="none" />
+            <MaterialCommunityIcons name={x.icon} size={34} color={x.color} />
+            <Text style={styles.statNumber}>{x.value}</Text>
+            <Text style={styles.statLabel} numberOfLines={1} adjustsFontSizeToFit>{x.label}</Text>
+            <View style={styles.statGo}><Ionicons name="chevron-forward" size={13} color={GREEN} /></View>
+          </TouchableOpacity>
+        ))}
       </View>
 
-      {/* Stats Cards */}
-      <View style={styles.statsRow}>
-        <View style={[styles.statCard, glassStyle]}>
-          <GlassFill />
-          <Ionicons name="checkmark-circle" size={32} color="#10B981" />
-          <Text style={styles.statNumber}>{sessionsCompleted}</Text>
-          <Text style={styles.statLabel}>Sessions</Text>
-        </View>
-        <View style={[styles.statCard, glassStyle]}>
-          <GlassFill />
-          <Ionicons name="trending-up" size={32} color={Colors.primary} />
-          <Text style={styles.statNumber}>{progressScore}%</Text>
-          <Text style={styles.statLabel}>Progress</Text>
-        </View>
-        <View style={[styles.statCard, glassStyle]}>
-          <GlassFill />
-          <Ionicons name="calendar" size={32} color="#F59E0B" />
-          <Text style={styles.statNumber}>{upcomingCount}</Text>
-          <Text style={styles.statLabel}>New schedules</Text>
-        </View>
-      </View>
-
-      {/* You, your therapist and the two things to reach for: one row.
-          Therapist and location as small tiles, mood check-in and crisis help
-          as round buttons with their own icon, so neither needs a sentence. */}
-      <View style={styles.careRow}>
-        {therapistData ? (
-          <TouchableOpacity style={[styles.careTile, glassStyle]} onPress={() => navigation.navigate('Messages')} activeOpacity={0.85}>
-            <GlassFill />
-            {therapistData.photoURL && !photoFailed
-              ? <Image source={{ uri: resolveFileUrl(therapistData.photoURL) }} style={styles.careAvatar} onError={() => setPhotoFailed(true)} />
-              : <View style={[styles.careAvatar, styles.careAvatarEmpty]}><Text style={styles.careAvatarText}>{(therapistData.name || 'T').charAt(0).toUpperCase()}</Text></View>}
-            <Text style={styles.careTileLabel}>Your therapist</Text>
-            <Text style={styles.careTileTitle} numberOfLines={1}>{therapistData.name || 'Assigned'}</Text>
-            <ClinicianStatusBadge status={therapistData} />
-          </TouchableOpacity>
-        ) : (
-          /* No therapist yet → back into selection. Deliberately the exact
-             inverse of the tile above, so a stale cached coupleId can never
-             hide both. */
-          <TouchableOpacity style={[styles.careTile, styles.careTileFind]} onPress={() => navigation.navigate('MatchTherapist')} activeOpacity={0.85}>
-            <View style={[styles.careAvatar, styles.careAvatarEmpty]}><Ionicons name="search" size={18} color="#5046bd" /></View>
-            <Text style={styles.careTileLabel}>No therapist yet</Text>
-            <Text style={[styles.careTileTitle, { color: '#5046bd' }]} numberOfLines={1}>Find one</Text>
-          </TouchableOpacity>
-        )}
-
-        <TouchableOpacity style={[styles.careTile, glassStyle]} onPress={() => navigation.navigate('Settings')} activeOpacity={0.85}>
-          <GlassFill />
-          <View style={[styles.careAvatar, styles.careFlag]}><Text style={{ fontSize: 20 }}>{flagFromCountry(homeLoc.country)}</Text></View>
-          <Text style={styles.careTileLabel}>{homeLoc.country || 'Location'}</Text>
-          <Text style={styles.careTileTitle} numberOfLines={1}>{[homeLoc.area || homeLoc.street, homeLoc.city].filter(Boolean)[0] || 'Add location'}</Text>
-          <Text style={styles.careTileLink}>Update</Text>
-        </TouchableOpacity>
-
-        <View style={styles.careRoundWrap}>
-          <TouchableOpacity style={styles.careRoundRing} onPress={() => setShowMoodModal(true)}
-            accessibilityLabel="Log how you feel" activeOpacity={0.85}>
-            <LinearGradient colors={['#34d399', '#059669']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.careRound}>
-              <Ionicons name="happy" size={30} color="#fff" />
-            </LinearGradient>
-          </TouchableOpacity>
-          <Text style={styles.careRoundCaption}>Log mood</Text>
-        </View>
-        <View style={styles.careRoundWrap}>
-          <TouchableOpacity style={[styles.careRoundRing, styles.careRoundRingCrisis]} onPress={() => setShowEmergencyModal(true)}
-            accessibilityLabel="In crisis? Tap for immediate help" activeOpacity={0.85}>
-            <LinearGradient colors={['#f87171', '#dc2626']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.careRound}>
-              <Ionicons name="call" size={26} color="#fff" />
-            </LinearGradient>
-          </TouchableOpacity>
-          <Text style={[styles.careRoundCaption, { color: '#b91c1c' }]}>Get help</Text>
-        </View>
-      </View>
-
-
-      {/* Quick Actions */}
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Quick Actions</Text>
-        <View style={styles.actionsGrid}>
-          {quickActions.map((action, index) => (
-            <TouchableOpacity
-              key={index}
-              style={[styles.actionCard, glassStyle]}
-              onPress={() => navigation.navigate(action.screen)}
-            >
-              <GlassFill />
-              <View style={[styles.actionIconContainer, { backgroundColor: `${action.color}20` }]}>
-                <Ionicons name={action.icon} size={28} color={action.color} />
+      {/* The therapist, or a way to find one; then place, mood and crisis help. */}
+      <View style={[styles.card, styles.careRow]}>
+        <TouchableOpacity style={styles.careWho} onPress={() => navigation.navigate(therapistData ? 'Messages' : 'MatchTherapist')} activeOpacity={0.8}
+          accessibilityRole="button" accessibilityLabel={therapistData ? `Message your therapist, ${therapistData.name || ''}` : 'Find a therapist'}>
+          {therapistData?.photoURL && !photoFailed
+            ? <Image source={{ uri: resolveFileUrl(therapistData.photoURL) }} style={styles.careAvatar} onError={() => setPhotoFailed(true)} />
+            : (
+              <View style={[styles.careAvatar, styles.avatarEmpty]}>
+                {therapistData ? <Text style={styles.avatarText}>{(therapistData.name || 'T').replace(/^dr\.?\s+/i, '').charAt(0).toUpperCase()}</Text> : <Ionicons name="search" size={19} color={GREEN} />}
               </View>
-              <Text style={styles.actionLabel}>{action.label}</Text>
-            </TouchableOpacity>
-          ))}
-        </View>
+            )}
+          <View style={{ flex: 1 }}>
+            <Text style={styles.careName} numberOfLines={2}>{therapistData ? therapistData.name || 'Your therapist' : 'Find a therapist'}</Text>
+            <Text style={styles.careRole} numberOfLines={1}>{therapistData ? role : 'None yet'}</Text>
+            {therapistData ? <ClinicianStatusBadge status={therapistData} /> : null}
+          </View>
+        </TouchableOpacity>
+        {[
+          { icon: 'map-marker', color: '#3a9a50', label: homeLoc.city || homeLoc.area || homeLoc.country || 'Location', a11y: 'Update your location', go: () => navigation.navigate('Settings') },
+          { icon: 'emoticon-happy-outline', color: GREEN, label: 'Log Mood', a11y: 'Log how you feel', go: () => setShowMoodModal(true) },
+          { icon: 'lifebuoy', color: '#dc2626', label: 'Get Help', a11y: 'In crisis? Tap for immediate help', go: () => setShowEmergencyModal(true) },
+        ].map((x) => (
+          <TouchableOpacity key={x.icon} style={styles.careItem} onPress={x.go} activeOpacity={0.8} accessibilityRole="button" accessibilityLabel={x.a11y}>
+            <MaterialCommunityIcons name={x.icon} size={29} color={x.color} />
+            <Text style={styles.careItemText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{x.label}</Text>
+          </TouchableOpacity>
+        ))}
       </View>
 
-      {/* Live calendar - days with sessions marked */}
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>My sessions calendar</Text>
+      <View style={styles.headingRow}>
+        <Text style={styles.heading}>Quick Actions</Text>
+        <TouchableOpacity style={styles.seeAll} onPress={() => navigation.openDrawer?.()} accessibilityRole="button" accessibilityLabel="See all pages">
+          <Text style={styles.seeAllText}>See All</Text>
+          <Ionicons name="chevron-forward" size={16} color={GREEN} />
+        </TouchableOpacity>
+      </View>
+      <View style={styles.row}>
+        {quickActions.map((x) => (
+          <TouchableOpacity key={x.label} style={[styles.card, styles.action]} onPress={() => navigation.navigate(x.screen)} activeOpacity={0.85} accessibilityRole="button">
+            <MaterialCommunityIcons name={x.icon} size={36} color={x.color} />
+            <Text style={styles.actionText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{x.label}</Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+
+      <View style={styles.card}>
+        <TouchableOpacity style={styles.rowHead} onPress={() => toggle('calendar')} activeOpacity={0.8}
+          accessibilityRole="button" accessibilityState={{ expanded: openPanel === 'calendar' }} accessibilityLabel="My Sessions Calendar">
+          <View style={styles.rowBlob} pointerEvents="none" />
+          <MaterialCommunityIcons name="calendar-month" size={32} color="#3a9a50" />
+          <View style={styles.rowText}>
+            <Text style={styles.rowTitle} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>My Sessions Calendar</Text>
+            <Text style={styles.rowSub}>View your upcoming and past sessions</Text>
+          </View>
+          <CalendarArt width={84} />
+          <Ionicons name={openPanel === 'calendar' ? 'chevron-down' : 'chevron-forward'} size={20} color={GREEN} />
+        </TouchableOpacity>
+        {openPanel === 'calendar' ? (
+          <View style={styles.panel}>
         <View style={styles.calendarCard}>
           <View style={styles.monthNav}>
             <TouchableOpacity onPress={() => setCalendarMonth(new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() - 1))}>
@@ -696,7 +714,263 @@ const ClientHomeScreen = ({ navigation }) => {
           </View>
           <Text style={styles.calendarLegend}>✓ = day with a session (tap for details) · tap a free day to book</Text>
         </View>
+          </View>
+        ) : null}
       </View>
+
+      <View style={styles.card} onLayout={(e) => { progressY.current = e.nativeEvent.layout.y; }}>
+        <TouchableOpacity style={styles.rowHead} onPress={() => toggle('progress')} activeOpacity={0.8}
+          accessibilityRole="button" accessibilityState={{ expanded: openPanel === 'progress' }} accessibilityLabel="Your Progress">
+          <View style={styles.rowBlob} pointerEvents="none" />
+          <MaterialCommunityIcons name="finance" size={34} color="#2f8a7a" />
+          <View style={styles.rowText}>
+            <Text style={styles.rowTitle} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>Your Progress</Text>
+            <Text style={styles.rowSub}>Track your mental wellness journey</Text>
+          </View>
+          <View style={styles.ringWrap}>
+            <Ring size={54} stroke={6} value={(progressScore || 0) / 100} />
+            <Text style={styles.ringText}>{progressScore == null ? '—' : `${progressScore}%`}</Text>
+          </View>
+          <Ionicons name={openPanel === 'progress' ? 'chevron-down' : 'chevron-forward'} size={20} color={GREEN} />
+        </TouchableOpacity>
+        {openPanel === 'progress' ? (
+          <View style={styles.panel}>
+        <View style={styles.metricGrid}>
+          {progressMetrics.map((m) => {
+            const hasValue = typeof m.value === 'number';
+            const tint = METRIC_TINTS[m.key] || METRIC_TINTS.default;
+            return (
+              <View key={m.key} style={[styles.metricCard, styles.chartPanel]}>
+                <View style={styles.metricHeader}>
+                  <View style={[styles.metricDot, { backgroundColor: tint }]} />
+                  <Text style={styles.metricLabel}>{m.label}</Text>
+                  <Text style={[styles.metricValue, { color: hasValue ? tint : '#44474f' }]}>
+                    {hasValue ? `${m.value}%` : '—'}
+                  </Text>
+                </View>
+                <View style={styles.progressBarTrack}>
+                  <View
+                    style={[
+                      styles.progressBarFill,
+                      { width: `${hasValue ? m.value : 0}%`, backgroundColor: tint },
+                    ]}
+                  />
+                </View>
+                <Text style={styles.metricDetail}>{m.detail}</Text>
+              </View>
+            );
+          })}
+        </View>
+          </View>
+        ) : null}
+      </View>
+
+      <View style={styles.card}>
+        <TouchableOpacity style={styles.rowHead} onPress={() => toggle('goals')} activeOpacity={0.8}
+          accessibilityRole="button" accessibilityState={{ expanded: openPanel === 'goals' }} accessibilityLabel="Your Goals">
+          <View style={styles.rowBlob} pointerEvents="none" />
+          <MaterialCommunityIcons name="bullseye-arrow" size={34} color="#7a3fd0" />
+          <View style={styles.rowText}>
+            <Text style={styles.rowTitle} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>Your Goals</Text>
+            <Text style={styles.rowSub}>Achieve your wellness goals</Text>
+          </View>
+          <TrophyArt width={76} />
+          <Ionicons name={openPanel === 'goals' ? 'chevron-down' : 'chevron-forward'} size={20} color={GREEN} />
+        </TouchableOpacity>
+        {openPanel === 'goals' ? (
+          <View style={styles.panel}>
+        {clientGoals.length === 0 ? (
+          <Text style={styles.emptyHint}>Your therapist has not set any goals yet.</Text>
+        ) : (
+          clientGoals.map((g) => {
+            const done = String(g.status || '').toLowerCase() === 'completed' || Number(g.progress) >= 100;
+            return (
+              <View key={g.id} style={styles.goalRow}>
+                <Ionicons
+                  name={done ? 'checkmark-circle' : 'ellipse-outline'}
+                  size={20}
+                  color={done ? GREEN : '#cbd5e1'}
+                />
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.goalRowTitle, done && styles.goalRowTitleDone]}>
+                    {g.title || g.goalTitle}
+                  </Text>
+                  {g.description ? <Text style={styles.goalRowDesc}>{g.description}</Text> : null}
+                  {g.targetDate ? <Text style={styles.goalRowMeta}>Target {g.targetDate}</Text> : null}
+                </View>
+                <Text style={styles.goalRowPct}>{Number(g.progress) || 0}%</Text>
+              </View>
+            );
+          })
+        )}
+          </View>
+        ) : null}
+      </View>
+
+      <View style={[styles.card, styles.upcoming]}>
+        <LinearGradient colors={['#d9f3dc', '#bfe9c6']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} pointerEvents="none" />
+        <TouchableOpacity style={styles.upcomingMain} onPress={() => navigation.navigate('Schedule')} activeOpacity={0.8} accessibilityRole="button">
+          <MaterialCommunityIcons name="video" size={40} color="#3a9a50" />
+          <View style={styles.rowText}>
+            <Text style={styles.rowTitle} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>Upcoming Session</Text>
+            <Text style={styles.upcomingWhen}>{nextSession ? formatDate(nextSession.scheduledTime) : 'Nothing booked yet'}</Text>
+          </View>
+        </TouchableOpacity>
+        <TouchableOpacity style={styles.join} onPress={() => navigation.navigate(nextSession ? 'Video' : 'Schedule')} activeOpacity={0.85} accessibilityRole="button">
+          <Ionicons name={nextSession ? 'play' : 'add'} size={18} color="#fff" />
+          <Text style={styles.joinText}>{nextSession ? 'Join' : 'Book'}</Text>
+        </TouchableOpacity>
+      </View>
+
+      {/* Until their phone is verified (only while SMS is set up). */}
+      <PhoneVerifyBannerMobile />
+      <ClaimConfirmationsMobile />
+      {/* Medication reminders set in My Care, with today's doses. */}
+      <TodaysMedsCardMobile navigation={navigation} careRoute="TherapyCare" accent={GREEN} />
+
+      {/* Psychiatry: shortcuts copied from MedicalHomeScreen's quick actions. */}
+      {isPsychiatry ? (
+        <View style={{ flexDirection: 'row', gap: 10, marginHorizontal: 16, marginBottom: 12 }}>
+          {[
+            { icon: 'medkit-outline', label: 'Prescriptions', onPress: () => navigation.navigate('MedicalPrescriptions') },
+            { icon: 'medical-outline', label: 'E-Pharmacy', onPress: () => navigation.getParent()?.navigate('EPharmacy') },
+            { icon: 'time-outline', label: 'Timeline', onPress: () => navigation.navigate('MedicalTimeline') },
+          ].map(a => (
+            <TouchableOpacity key={a.label} onPress={a.onPress} activeOpacity={0.85}
+              style={{ flex: 1, alignItems: 'center', gap: 6, paddingVertical: 12, borderRadius: 14, backgroundColor: '#ffffff', borderWidth: 1, borderColor: 'rgba(47,125,67,0.28)' }}>
+              <Ionicons name={a.icon} size={20} color={GREEN} />
+              <Text style={{ fontSize: 12.5, fontWeight: '700', color: GREEN }}>{a.label}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+      ) : null}
+
+      {clientData?.coupleId ? (
+        <TouchableOpacity
+          style={styles.coupleBanner}
+          onPress={() => navigation.navigate('CoupleDashboard', { coupleId: clientData.coupleId })}
+        >
+          <Ionicons name="people" size={20} color={GREEN_DARK} />
+          <Text style={styles.coupleBannerText}>Couple therapy hub — shared status & therapist</Text>
+          <Ionicons name="chevron-forward" size={18} color={GREEN_DARK} />
+        </TouchableOpacity>
+      ) : null}
+
+      {/* Three small charts; a tap opens the full ones underneath. */}
+      <TouchableOpacity style={[styles.card, styles.charts]} onPress={() => toggle('charts')} activeOpacity={0.85}
+        accessibilityRole="button" accessibilityState={{ expanded: openPanel === 'charts' }} accessibilityLabel="Your charts">
+        <View style={styles.chartCol}>
+          <Text style={styles.chartTitle} numberOfLines={1} adjustsFontSizeToFit>Sessions per Month</Text>
+          <View style={styles.chartBody}>
+            {recentMonths.some((m) => m.completed + m.new > 0)
+              ? <MiniBars values={recentMonths.map((m) => m.completed + m.new)} />
+              : <Text style={styles.noData}>No data yet</Text>}
+          </View>
+        </View>
+        <View style={[styles.chartCol, styles.chartColLine]}>
+          <Text style={styles.chartTitle} numberOfLines={1} adjustsFontSizeToFit>Session Mood Rating</Text>
+          <View style={styles.chartBody}>
+            {ratingAvg == null ? <Text style={styles.noData}>No data yet</Text> : (
+              <View style={styles.ringWrap}>
+                <Ring size={62} stroke={6} value={ratingAvg / 10} />
+                <Text style={styles.ringText}>{ratingAvg.toFixed(1)}<Text style={{ fontSize: 10 }}>/10</Text></Text>
+              </View>
+            )}
+          </View>
+        </View>
+        <View style={styles.chartCol}>
+          <Text style={styles.chartTitle} numberOfLines={1}>Daily Mood</Text>
+          <View style={styles.chartBody}>
+            {moodLine.length ? <MiniLine values={moodLine} /> : <Text style={styles.noData}>No data yet</Text>}
+          </View>
+        </View>
+      </TouchableOpacity>
+      {openPanel === 'charts' ? (
+        <View>
+      {/* Charts */}
+      {sessionsByMonth.length > 0 && (() => {
+        const groupedLabels = recentMonths.flatMap(m => [m.month, '']);
+        const groupedData = recentMonths.flatMap(m => [m.completed, m.new]);
+        const groupedColors = groupedData.map((_, i) => (opacity = 1) => (i % 2 === 0 ? GREEN : AMBER));
+        return (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Sessions per month</Text>
+            <View style={[styles.chartCard, styles.chartPanel]}>
+              <BarChart
+                data={{
+                  labels: groupedLabels,
+                  datasets: [{ data: groupedData, colors: groupedColors }],
+                }}
+                width={width - 64}
+                height={200}
+                chartConfig={{ ...chartConfig, barPercentage: 0.5 }}
+                style={styles.chart}
+                fromZero
+                showBarTops={false}
+                yAxisLabel=""
+                yAxisSuffix=""
+                withCustomBarColorFromData
+              />
+              <View style={styles.chartLegend}>
+                <View style={styles.chartLegendItem}>
+                  <View style={[styles.chartLegendDot, { backgroundColor: GREEN }]} />
+                  <Text style={styles.chartLegendText}>Completed</Text>
+                </View>
+                <View style={styles.chartLegendItem}>
+                  <View style={[styles.chartLegendDot, { backgroundColor: AMBER }]} />
+                  <Text style={styles.chartLegendText}>New (scheduled/pending)</Text>
+                </View>
+              </View>
+            </View>
+          </View>
+        );
+      })()}
+      {moodTrendData.length > 0 && (
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Session mood rating (last 10)</Text>
+          <View style={[styles.chartCard, styles.chartPanel]}>
+            <LineChart
+              data={{
+                labels: moodTrendData.map(d => d.label),
+                datasets: [{ data: moodTrendData.map(d => d.mood) }],
+              }}
+              width={width - 64}
+              height={200}
+              chartConfig={{ ...chartConfig, color: () => GREEN }}
+              style={styles.chart}
+              fromZero
+              yAxisSuffix="/10"
+              bezier
+            />
+          </View>
+        </View>
+      )}
+
+      {/* Daily Mood Distribution Pie Chart */}
+      {moodDistribution.length > 0 && (
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Daily Mood Distribution</Text>
+          <View style={[styles.chartCard, styles.chartPanel]}>
+            <PieChart
+              data={moodDistribution}
+              width={width - 64}
+              height={200}
+              chartConfig={chartConfig}
+              accessor="population"
+              backgroundColor="transparent"
+              paddingLeft="10"
+              center={[0, 0]}
+              absolute={false}
+            />
+          </View>
+        </View>
+      )}
+
+        </View>
+      ) : null}
+
+      <WeatherCardMobile strip profile={locationProfile || clientData} />
+    </ScrollView>
 
       <Modal
         visible={!!selectedDateForModal}
@@ -755,141 +1029,6 @@ const ClientHomeScreen = ({ navigation }) => {
           </TouchableOpacity>
         </TouchableOpacity>
       </Modal>
-
-      {/* Progress bar (same % as therapist dashboard) */}
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Your progress</Text>
-        {/* Same four metrics, same maths, as the web dashboard — see
-            utils/clientDashboardMetrics.js. A metric with nothing recorded shows
-            "—" and says why, rather than a 0% bar that reads as a real score. */}
-        {/* Each metric is its own glass card, matching the therapist
-            dashboard's panels. The colour is per-metric so the four are
-            distinguishable at a glance rather than four identical violet bars —
-            all four are dark enough to carry their own label on the tint. */}
-        <View style={styles.metricGrid}>
-          {progressMetrics.map((m) => {
-            const hasValue = typeof m.value === 'number';
-            const tint = METRIC_TINTS[m.key] || METRIC_TINTS.default;
-            return (
-              <View key={m.key} style={[styles.metricCard, glassStyle]}>
-                <GlassFill />
-                <View style={styles.metricHeader}>
-                  <View style={[styles.metricDot, { backgroundColor: tint }]} />
-                  <Text style={styles.metricLabel}>{m.label}</Text>
-                  <Text style={[styles.metricValue, { color: hasValue ? tint : '#44474f' }]}>
-                    {hasValue ? `${m.value}%` : '—'}
-                  </Text>
-                </View>
-                <View style={styles.progressBarTrack}>
-                  <View
-                    style={[
-                      styles.progressBarFill,
-                      { width: `${hasValue ? m.value : 0}%`, backgroundColor: tint },
-                    ]}
-                  />
-                </View>
-                <Text style={styles.metricDetail}>{m.detail}</Text>
-              </View>
-            );
-          })}
-        </View>
-      </View>
-
-      {/* Treatment goals — the client home screen showed none at all, even though
-          the therapist sets them and the client's own dashboard tile counts them. */}
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Your goals</Text>
-        {clientGoals.length === 0 ? (
-          <Text style={styles.emptyHint}>Your therapist has not set any goals yet.</Text>
-        ) : (
-          clientGoals.map((g) => {
-            const done = String(g.status || '').toLowerCase() === 'completed' || Number(g.progress) >= 100;
-            return (
-              <View key={g.id} style={styles.goalRow}>
-                <Ionicons
-                  name={done ? 'checkmark-circle' : 'ellipse-outline'}
-                  size={20}
-                  color={done ? '#10b981' : '#cbd5e1'}
-                />
-                <View style={{ flex: 1 }}>
-                  <Text style={[styles.goalRowTitle, done && styles.goalRowTitleDone]}>
-                    {g.title || g.goalTitle}
-                  </Text>
-                  {g.description ? <Text style={styles.goalRowDesc}>{g.description}</Text> : null}
-                  {g.targetDate ? <Text style={styles.goalRowMeta}>Target {g.targetDate}</Text> : null}
-                </View>
-                <Text style={styles.goalRowPct}>{Number(g.progress) || 0}%</Text>
-              </View>
-            );
-          })
-        )}
-      </View>
-
-      {/* Next Session */}
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Upcoming Session</Text>
-        {nextSession ? (
-          <View style={styles.sessionCard}>
-            <View style={styles.sessionHeader}>
-              <Ionicons name="calendar" size={24} color={Colors.primary} />
-              <Text style={styles.sessionDate}>{formatDate(nextSession.scheduledTime)}</Text>
-            </View>
-            {nextSession.notes && (
-              <Text style={styles.sessionNotes} numberOfLines={2}>{nextSession.notes}</Text>
-            )}
-            <TouchableOpacity
-              style={styles.viewDetailsButton}
-              onPress={() => navigation.navigate('Schedule')}
-            >
-              <Text style={styles.viewDetailsText}>View Details</Text>
-            </TouchableOpacity>
-          </View>
-        ) : (
-          <View style={styles.emptyState}>
-            <Ionicons name="calendar-outline" size={48} color={Colors.textSecondary} />
-            <Text style={styles.emptyText}>No upcoming sessions</Text>
-            <TouchableOpacity
-              style={styles.scheduleButton}
-              onPress={() => navigation.navigate('Video')}
-            >
-              <Text style={styles.scheduleButtonText}>Schedule a Session</Text>
-            </TouchableOpacity>
-          </View>
-        )}
-      </View>
-      {/* Until their phone is verified (only while SMS is set up). */}
-      <PhoneVerifyBannerMobile />
-      <ClaimConfirmationsMobile />
-      {/* Medication reminders set in My Care, with today's doses. */}
-      <TodaysMedsCardMobile navigation={navigation} careRoute="TherapyCare" accent="#5046bd" />
-
-      {/* Psychiatry: shortcuts copied from MedicalHomeScreen's quick actions. */}
-      {isPsychiatry ? (
-        <View style={{ flexDirection: 'row', gap: 10, marginHorizontal: 16, marginBottom: 12 }}>
-          {[
-            { icon: 'medkit-outline', label: 'Prescriptions', onPress: () => navigation.navigate('MedicalPrescriptions') },
-            { icon: 'medical-outline', label: 'E-Pharmacy', onPress: () => navigation.getParent()?.navigate('EPharmacy') },
-            { icon: 'time-outline', label: 'Timeline', onPress: () => navigation.navigate('MedicalTimeline') },
-          ].map(a => (
-            <TouchableOpacity key={a.label} onPress={a.onPress} activeOpacity={0.85}
-              style={{ flex: 1, alignItems: 'center', gap: 6, paddingVertical: 12, borderRadius: 14, backgroundColor: '#ffffff', borderWidth: 1, borderColor: 'rgba(80,70,189,0.22)' }}>
-              <Ionicons name={a.icon} size={20} color="#5046bd" />
-              <Text style={{ fontSize: 12.5, fontWeight: '700', color: '#5046bd' }}>{a.label}</Text>
-            </TouchableOpacity>
-          ))}
-        </View>
-      ) : null}
-
-      {clientData?.coupleId ? (
-        <TouchableOpacity
-          style={styles.coupleBanner}
-          onPress={() => navigation.navigate('CoupleDashboard', { coupleId: clientData.coupleId })}
-        >
-          <Ionicons name="people" size={20} color="#047857" />
-          <Text style={styles.coupleBannerText}>Couple therapy hub — shared status & therapist</Text>
-          <Ionicons name="chevron-forward" size={18} color="#047857" />
-        </TouchableOpacity>
-      ) : null}
 
       {/* Emergency Modal */}
       <Modal visible={showEmergencyModal} transparent animationType="slide" onRequestClose={() => setShowEmergencyModal(false)}>
@@ -984,93 +1123,8 @@ const ClientHomeScreen = ({ navigation }) => {
         </KeyboardAvoidingView>
       </Modal>
 
-      {/* Charts */}
-      {sessionsByMonth.length > 0 && (() => {
-        const groupedLabels = sessionsByMonth.flatMap(m => [m.month, '']);
-        const groupedData = sessionsByMonth.flatMap(m => [m.completed, m.new]);
-        const groupedColors = groupedData.map((_, i) => (opacity = 1) => (i % 2 === 0 ? '#10B981' : '#F59E0B'));
-        return (
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Sessions per month</Text>
-            <View style={[styles.chartCard, glassStyle]}>
-            <GlassFill />
-              <BarChart
-                data={{
-                  labels: groupedLabels,
-                  datasets: [{ data: groupedData, colors: groupedColors }],
-                }}
-                width={width - 80}
-                height={200}
-                chartConfig={{ ...chartConfig, barPercentage: 0.5 }}
-                style={styles.chart}
-                fromZero
-                showBarTops={false}
-                yAxisLabel=""
-                yAxisSuffix=""
-                withCustomBarColorFromData
-              />
-              <View style={styles.chartLegend}>
-                <View style={styles.chartLegendItem}>
-                  <View style={[styles.chartLegendDot, { backgroundColor: '#10B981' }]} />
-                  <Text style={styles.chartLegendText}>Completed</Text>
-                </View>
-                <View style={styles.chartLegendItem}>
-                  <View style={[styles.chartLegendDot, { backgroundColor: '#F59E0B' }]} />
-                  <Text style={styles.chartLegendText}>New (scheduled/pending)</Text>
-                </View>
-              </View>
-            </View>
-          </View>
-        );
-      })()}
-      {moodTrendData.length > 0 && (
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Session mood rating (last 10)</Text>
-          <View style={[styles.chartCard, glassStyle]}>
-            <GlassFill />
-            <LineChart
-              data={{
-                labels: moodTrendData.map(d => d.label),
-                datasets: [{ data: moodTrendData.map(d => d.mood) }],
-              }}
-              width={width - 80}
-              height={200}
-              chartConfig={{ ...chartConfig, color: () => '#8B5CF6' }}
-              style={styles.chart}
-              fromZero
-              yAxisSuffix="/10"
-              bezier
-            />
-          </View>
-        </View>
-      )}
-
-      {/* Daily Mood Distribution Pie Chart */}
-      {moodDistribution.length > 0 && (
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Daily Mood Distribution</Text>
-          <View style={[styles.chartCard, glassStyle]}>
-            <GlassFill />
-            <PieChart
-              data={moodDistribution}
-              width={width - 80}
-              height={200}
-              chartConfig={chartConfig}
-              accessor="population"
-              backgroundColor="transparent"
-              paddingLeft="10"
-              center={[0, 0]}
-              absolute={false}
-            />
-          </View>
-        </View>
-      )}
-
-      {/* Weather: the last card on the page. Full width (squeezed into half a row it wrapped one letter per line). */}
-      <WeatherCardMobile profile={locationProfile || clientData} />
-    </ScrollView>
-      <AiAssistantFab careService="therapy" wakeWord />
-    </ZCGround>
+      <AiAssistantFab careService="therapy" wakeWord brand />
+    </LinearGradient>
   );
 };
 
@@ -1081,15 +1135,84 @@ const ClientHomeScreen = ({ navigation }) => {
  * like one repeated. Each value clears 4.5:1 on a glass card, so it can carry
  * its own percentage as text rather than only tinting the bar.
  */
-const METRIC_TINTS = {
-  wellbeing: '#5046bd',   // violet — the module accent
-  goals:     '#0f5628',   // green
-  sessions:  '#2f6d9e',   // blue
-  consistency: '#734e12', // amber
-  default:   '#5046bd',
-};
+const METRIC_TINTS = { default: GREEN };
 
+const INK = '#14243a';
 const styles = StyleSheet.create({
+  page: { flex: 1 },
+  contentContainer: { paddingHorizontal: 12, gap: 11 },
+  topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  menuBtn: { width: 40, height: 44, alignItems: 'center', justifyContent: 'center', marginRight: -12 },
+  topRight: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingRight: 4 },
+  bell: {
+    width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center', backgroundColor: '#ffffff',
+    boxShadow: '0px 3px 10px rgba(23,64,42,0.14)',
+  },
+  me: { width: 48, height: 48, borderRadius: 24, borderWidth: 2.5, borderColor: '#ffffff' },
+  avatarEmpty: { backgroundColor: GREEN_PALE, alignItems: 'center', justifyContent: 'center' },
+  avatarText: { color: GREEN, fontWeight: '800', fontSize: 18 },
+  // Frosted white card with a bright edge.
+  card: {
+    borderRadius: 22, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.72)', borderWidth: 1.5, borderColor: '#ffffff',
+    boxShadow: '0px 4px 14px rgba(23,64,42,0.10)',
+  },
+  row: { flexDirection: 'row', gap: 9 },
+  hero: {
+    height: 156, borderRadius: 24, overflow: 'hidden', backgroundColor: '#e2f8ec', borderWidth: 1.5, borderColor: '#ffffff',
+    boxShadow: '0px 5px 16px rgba(23,64,42,0.12)',
+  },
+  heroArt: { position: 'absolute', right: 0, top: 0, height: 156, width: Math.round((156 * 1968) / 606) },
+  heroText: { flex: 1, justifyContent: 'center', paddingLeft: 16, width: '68%' },
+  hello: { fontSize: 25, fontWeight: '800', letterSpacing: -0.4, color: GREEN_DARK },
+  heroDateRow: { flexDirection: 'row', alignItems: 'center', gap: 7, marginTop: 5 },
+  heroDate: { fontSize: 14.5, fontWeight: '600', color: '#25483a' },
+  heroLine: { height: 3, width: 84, borderRadius: 2, marginVertical: 10 },
+  heroNote: { fontSize: 13, lineHeight: 18.5, fontWeight: '500', color: '#25483a' },
+  stat: { flex: 1, alignItems: 'center', paddingTop: 10, paddingBottom: 11, paddingHorizontal: 6 },
+  statNumber: { fontSize: 21, fontWeight: '800', color: INK, marginTop: 2 },
+  statLabel: { fontSize: 12.5, fontWeight: '600', color: INK, maxWidth: '100%' },
+  statGo: {
+    position: 'absolute', right: 7, bottom: 32, width: 22, height: 22, borderRadius: 11, backgroundColor: '#ffffff',
+    alignItems: 'center', justifyContent: 'center', boxShadow: '0px 1px 5px rgba(23,64,42,0.16)',
+  },
+  careRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 9, paddingLeft: 10 },
+  careWho: { flex: 2.1, flexDirection: 'row', alignItems: 'center', gap: 9, paddingRight: 6 },
+  careAvatar: { width: 44, height: 44, borderRadius: 22 },
+  careName: { fontSize: 13, fontWeight: '800', color: INK },
+  careRole: { fontSize: 11.5, color: '#3f5166', marginTop: 1 },
+  careItem: { flex: 1, alignItems: 'center', gap: 3, paddingHorizontal: 4, borderLeftWidth: 1, borderLeftColor: '#d3ddd8' },
+  careItemText: { fontSize: 12, fontWeight: '600', color: INK },
+  headingRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 4, marginTop: 4 },
+  heading: { fontSize: 19, fontWeight: '800', color: GREEN_DARK },
+  seeAll: { flexDirection: 'row', alignItems: 'center', gap: 3, paddingVertical: 4 },
+  seeAllText: { fontSize: 14, fontWeight: '700', color: GREEN },
+  action: { flex: 1, alignItems: 'center', gap: 5, paddingVertical: 11, paddingHorizontal: 4 },
+  actionText: { fontSize: 12.5, fontWeight: '600', color: INK },
+  rowHead: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 70, overflow: 'hidden', paddingHorizontal: 12, paddingVertical: 6 },
+  rowBlob: { position: 'absolute', right: -10, top: 8, width: 190, height: 130, borderTopLeftRadius: 100, backgroundColor: 'rgba(120,205,150,0.16)' },
+  rowText: { flex: 1 },
+  rowTitle: { fontSize: 15, fontWeight: '800', color: INK },
+  rowSub: { fontSize: 11.5, lineHeight: 15, color: '#3f5166', marginTop: 2 },
+  panel: { paddingHorizontal: 12, paddingBottom: 14, paddingTop: 4 },
+  ringWrap: { alignItems: 'center', justifyContent: 'center' },
+  ringText: { position: 'absolute', fontSize: 13.5, fontWeight: '800', color: INK },
+  upcoming: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, paddingHorizontal: 14, gap: 8 },
+  upcomingMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  upcomingWhen: { fontSize: 13, fontWeight: '600', color: '#25483a', marginTop: 2 },
+  join: {
+    flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 44, paddingHorizontal: 20, borderRadius: 22, backgroundColor: GREEN,
+    boxShadow: '0px 3px 10px rgba(23,64,42,0.25)',
+  },
+  joinText: { color: '#ffffff', fontSize: 15, fontWeight: '700' },
+  charts: { flexDirection: 'row', paddingVertical: 12 },
+  chartCol: { flex: 1, alignItems: 'center', paddingHorizontal: 6 },
+  chartColLine: { borderLeftWidth: 1, borderRightWidth: 1, borderColor: '#d3ddd8' },
+  chartTitle: { fontSize: 11.5, fontWeight: '700', color: INK },
+  chartBody: { height: 66, marginTop: 8, alignItems: 'center', justifyContent: 'center' },
+  noData: { fontSize: 11.5, color: '#4a5a6c' },
+  chartPanel: { backgroundColor: '#ffffff', overflow: 'hidden', borderWidth: 1, borderColor: '#e1ebe5' },
+  chartCard: { borderRadius: 16, padding: 10, alignItems: 'center' },
+  calendarCard: { paddingTop: 4 },
   metricDot: {
     width: 9,
     height: 9,
@@ -1102,12 +1225,11 @@ const styles = StyleSheet.create({
   metricGrid: {
     gap: 12,
   },
+  // Plain smoke white page; the cards are solid white with a fine border so
+  // they still stand out from it.
   container: {
     flex: 1,
     backgroundColor: 'transparent',
-  },
-  contentContainer: {
-    padding: 20,
   },
   centerContent: {
     justifyContent: 'center',
@@ -1117,35 +1239,6 @@ const styles = StyleSheet.create({
     marginTop: 12,
     color: Colors.textSecondary,
     fontSize: 14,
-  },
-  header: {
-    // Glass panel, matching the therapist dashboard. A column now, because the
-    // artwork occupies the right side — a row put the greeting under it.
-    marginHorizontal: 4,
-    marginBottom: 16,
-    borderRadius: 20,
-    padding: 18,
-    minHeight: 185,
-    overflow: 'hidden',
-  },
-  headerTop: { flexDirection: 'row', alignItems: 'flex-start' },
-  greeting: {
-    fontSize: 15,
-    color: Colors.textSecondary,
-    marginBottom: 2,
-  },
-  name: {
-    fontSize: 17,
-    fontWeight: '700',
-    color: Colors.text,
-    lineHeight: 22,
-    maxWidth: '74%',
-    flexShrink: 1,
-  },
-  headerDate: {
-    fontSize: 12,
-    color: Colors.textSecondary,
-    marginTop: 4,
   },
   // Its own row under the greeting rather than an unlabelled icon button —
   // a smiley in the corner gave no clue what tapping it would do.
@@ -1165,28 +1258,7 @@ const styles = StyleSheet.create({
   // pill, under the 4.5:1 floor for text this size. This is 5.23:1.
   headerMoodCtaText: { fontSize: 12.5, fontWeight: '700', color: '#1f5f3d' },
   // ── Therapist · location · mood · crisis, one row ──
-  careRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginBottom: 18 },
-  careTile: {
-    flex: 1, minWidth: 0, borderRadius: 16, paddingVertical: 10, paddingHorizontal: 8,
-    alignItems: 'center', overflow: 'hidden',
-  },
-  careTileFind: { backgroundColor: '#eef2ff', borderWidth: 1, borderColor: '#a5b4fc' },
-  careAvatar: { width: 46, height: 46, borderRadius: 23, marginBottom: 5, borderWidth: 2, borderColor: '#fff' },
-  careAvatarEmpty: { backgroundColor: '#ede9fe', alignItems: 'center', justifyContent: 'center' },
-  careAvatarText: { color: '#5046bd', fontWeight: '800', fontSize: 16 },
-  careFlag: { backgroundColor: '#fff', borderWidth: 1, borderColor: '#e2e8f0', alignItems: 'center', justifyContent: 'center' },
-  careTileLabel: { fontSize: 10.5, color: '#64748b', fontWeight: '600' },
-  careTileTitle: { fontSize: 13, fontWeight: '800', color: '#0f172a', marginTop: 1, maxWidth: '100%' },
-  careTileLink: { fontSize: 11, fontWeight: '700', color: '#5046bd', marginTop: 3 },
-  careRoundWrap: { alignItems: 'center', width: 64, paddingTop: 8 },
   // A soft halo around a solid gradient disc: visible on the pale glass ground.
-  careRoundRing: {
-    width: 60, height: 60, borderRadius: 30, padding: 4, backgroundColor: 'rgba(16,185,129,0.18)',
-    shadowColor: '#059669', shadowOpacity: 0.35, shadowRadius: 10, shadowOffset: { width: 0, height: 5 }, elevation: 6,
-  },
-  careRoundRingCrisis: { backgroundColor: 'rgba(239,68,68,0.18)', shadowColor: '#dc2626' },
-  careRound: { flex: 1, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
-  careRoundCaption: { fontSize: 11.5, fontWeight: '800', color: '#047857', marginTop: 6 },
   actionRow: {
     flexDirection: 'row',
     alignItems: 'stretch',
@@ -1232,13 +1304,13 @@ const styles = StyleSheet.create({
   },
   findTherapistCard: {
     flexDirection: 'row',
-    backgroundColor: '#eef2ff',
+    backgroundColor: '#eef8f0',
     borderRadius: 16,
     padding: 16,
     alignItems: 'center',
     marginBottom: 20,
     borderWidth: 1,
-    borderColor: '#a5b4fc',
+    borderColor: '#9fd0ac',
   },
   therapistInfo: {
     marginLeft: 16,
@@ -1253,33 +1325,6 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: '600',
     color: Colors.text,
-  },
-  statsRow: {
-    flexDirection: 'row',
-    gap: 12,
-    marginBottom: 24,
-  },
-  statCard: {
-    flex: 1,
-        borderRadius: 16,
-    padding: 20,
-    alignItems: 'center',
-    elevation: 2,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-  },
-  statNumber: {
-    fontSize: 28,
-    fontWeight: 'bold',
-    color: Colors.text,
-    marginTop: 8,
-  },
-  statLabel: {
-    fontSize: 12,
-    color: Colors.textSecondary,
-    marginTop: 4,
   },
   section: {
     marginBottom: 24,
@@ -1317,7 +1362,7 @@ const styles = StyleSheet.create({
   goalRowTitleDone: { textDecorationLine: 'line-through', color: '#3d3d3d' },
   goalRowDesc: { fontSize: 12, color: '#0d0d0d', marginTop: 2 },
   goalRowMeta: { fontSize: 11, color: '#3d3d3d', marginTop: 2 },
-  goalRowPct: { fontSize: 12, fontWeight: '700', color: '#6366f1' },
+  goalRowPct: { fontSize: 12, fontWeight: '700', color: GREEN },
   emptyHint: { fontSize: 13, color: '#3d3d3d' },
   progressBarWrap: {
     backgroundColor: Colors.surface,
@@ -1339,11 +1384,6 @@ const styles = StyleSheet.create({
     color: Colors.textSecondary,
     marginTop: 8,
   },
-  calendarCard: {
-    backgroundColor: Colors.surface,
-    borderRadius: 16,
-    padding: 16,
-  },
   monthNav: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -1360,7 +1400,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   weekdayLabel: {
-    width: (width - 64) / 7,
+    width: `${100 / 7}%`,
     fontSize: 11,
     fontWeight: '600',
     color: Colors.textSecondary,
@@ -1371,7 +1411,7 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
   },
   calendarDay: {
-    width: (width - 64) / 7,
+    width: `${100 / 7}%`,
     paddingVertical: 8,
     alignItems: 'center',
     justifyContent: 'center',
@@ -1395,7 +1435,7 @@ const styles = StyleSheet.create({
     color: Colors.textSecondary,
   },
   calendarDayNumScheduled: {
-    color: '#0d0d0d',
+    color: '#ffffff',
   },
   calendarTick: {
     position: 'absolute',
@@ -1478,11 +1518,6 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '600',
   },
-  chartCard: {
-        borderRadius: 16,
-    padding: 12,
-    alignItems: 'center',
-  },
   chart: {
     marginVertical: 8,
     borderRadius: 12,
@@ -1507,107 +1542,19 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: Colors.textSecondary,
   },
-  actionsGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 12,
-  },
-  actionCard: {
-    width: '48%',
-        borderRadius: 12,
-    padding: 16,
-    alignItems: 'center',
-    elevation: 1,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 2,
-  },
-  actionIconContainer: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 8,
-  },
-  actionLabel: {
-    fontSize: 14,
-    color: Colors.text,
-    fontWeight: '500',
-  },
-  sessionCard: {
-    backgroundColor: Colors.surface,
-    borderRadius: 16,
-    padding: 16,
-    elevation: 2,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-  },
-  sessionHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 12,
-  },
-  sessionDate: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: Colors.text,
-    marginLeft: 12,
-  },
-  sessionNotes: {
-    fontSize: 14,
-    color: Colors.textSecondary,
-    marginBottom: 12,
-  },
-  viewDetailsButton: {
-    alignSelf: 'flex-start',
-    paddingVertical: 8,
-    paddingHorizontal: 16,
-  },
-  viewDetailsText: {
-    color: Colors.primary,
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  emptyState: {
-    backgroundColor: Colors.surface,
-    borderRadius: 16,
-    padding: 40,
-    alignItems: 'center',
-  },
-  emptyText: {
-    fontSize: 16,
-    color: Colors.textSecondary,
-    marginTop: 12,
-    marginBottom: 20,
-  },
-  scheduleButton: {
-    backgroundColor: Colors.primary,
-    paddingHorizontal: 24,
-    paddingVertical: 12,
-    borderRadius: 999,
-  },
-  scheduleButtonText: {
-    color: Colors.surface,
-    fontSize: 16,
-    fontWeight: '600',
-  },
   // Emergency banner
   coupleBanner: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: '#ecfdf5',
+    backgroundColor: '#eef8f0',
     borderWidth: 1,
-    borderColor: '#a7f3d0',
+    borderColor: '#9fd0ac',
     borderRadius: 12,
     padding: 14,
     marginBottom: 12,
   },
-  coupleBannerText: { flex: 1, color: '#047857', fontWeight: '600', fontSize: 14 },
+  coupleBannerText: { flex: 1, color: GREEN_DARK, fontWeight: '600', fontSize: 14 },
   emergencyBanner: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1695,7 +1642,7 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   messageTherapistText: {
-    color: '#0d0d0d',
+    color: '#ffffff',
     fontWeight: '600',
     fontSize: 15,
   },
@@ -1771,10 +1718,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   moodNextBtnDisabled: {
-    backgroundColor: '#9ca3af',
+    backgroundColor: '#6b7280',
   },
   moodNextText: {
-    color: '#0d0d0d',
+    color: '#ffffff',
     fontWeight: '600',
   },
   moodJournalLabel: {

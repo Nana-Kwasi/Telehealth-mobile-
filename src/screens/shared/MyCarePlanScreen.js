@@ -6,8 +6,9 @@ import { Ionicons } from '@expo/vector-icons';
 // Plain ground, the same as My Journal (no artwork behind the cards).
 const PlainGround = ({ children }) => <View style={{ flex: 1 }}>{children}</View>;
 import GlassFill, { glassStyle } from '../../components/GlassFill';
-import { ZC, zcStyles } from '../../constants/zencare';
+import { ZC as BASE_ZC, zcStyles as baseZcStyles } from '../../constants/zencare';
 import { api } from '../../services/apiClient';
+import { ZC_GREEN, toGreen, zcGreenStyles } from '../../constants/therapyGreen';
 
 /**
  * The patient's own care plan.
@@ -21,6 +22,10 @@ import { api } from '../../services/apiClient';
  * structured plan, which is written for them.
  */
 export default function MyCarePlanScreen({ peopleNoun = 'clinician' }) {
+  const green = peopleNoun === 'therapist';
+  const styles = green ? greenStyles : baseStyles;
+  const ZC = green ? ZC_GREEN : BASE_ZC;
+  const zcStyles = green ? zcGreenStyles : baseZcStyles;
   const [plans, setPlans] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -93,7 +98,7 @@ function fmt(iso) {
     d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
-const styles = StyleSheet.create({
+const baseStyles = StyleSheet.create({
   centered: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   content: { padding: 20, paddingBottom: 40, gap: 12 },
   title: { marginTop: 12 },
@@ -101,6 +106,7 @@ const styles = StyleSheet.create({
   card: { borderRadius: 20, padding: 18 },
   empty: { alignItems: 'center', gap: 10, paddingVertical: 34 },
   emptyText: { textAlign: 'center' },
-  meta: { fontSize: 11.5, color: ZC.ink3, marginBottom: 8 },
-  para: { fontSize: 15, lineHeight: 24, color: ZC.ink2, marginBottom: 8 },
+  meta: { fontSize: 11.5, color: BASE_ZC.ink3, marginBottom: 8 },
+  para: { fontSize: 15, lineHeight: 24, color: BASE_ZC.ink2, marginBottom: 8 },
 });
+const greenStyles = toGreen(baseStyles);

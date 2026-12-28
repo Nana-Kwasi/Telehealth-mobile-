@@ -465,7 +465,7 @@ const ClientVideoScreen = ({ navigation }) => {
         // was invisible. The simulator was in light mode, which is why it only
         // showed up on real hardware.
         themeVariant="light"
-        accentColor="#5046bd"
+        accentColor={Colors.primary}
                       value={scheduleForm.date ? new Date(scheduleForm.date) : new Date()}
                       mode="date"
                       display="default"
@@ -501,7 +501,7 @@ const ClientVideoScreen = ({ navigation }) => {
         // was invisible. The simulator was in light mode, which is why it only
         // showed up on real hardware.
         themeVariant="light"
-        accentColor="#5046bd"
+        accentColor={Colors.primary}
                       value={scheduleForm.time ? new Date(`2000-01-01T${scheduleForm.time}`) : new Date()}
                       mode="time"
                       display="default"
@@ -976,13 +976,13 @@ const styles = StyleSheet.create({
   viewCalendarButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#8b5cf6',
+    backgroundColor: Colors.primary,
     paddingHorizontal: 12,
     paddingVertical: 16,
     borderRadius: 999,
     gap: 6,
     borderWidth: 1,
-    borderColor: 'rgba(95,84,214,0.35)',
+    borderColor: 'rgba(255,255,255,0.6)',
   },
   viewCalendarText: {
     color: Colors.surface,
@@ -1042,13 +1042,13 @@ const styles = StyleSheet.create({
     backgroundColor: '#ffffff',
   },
   submitButton: {
-    backgroundColor: '#b794f6',
+    backgroundColor: Colors.primary,
     padding: 16,
     borderRadius: 999,
     alignItems: 'center',
     marginTop: 8,
     borderWidth: 1,
-    borderColor: 'rgba(95,84,214,0.35)',
+    borderColor: 'rgba(255,255,255,0.6)',
   },
   submitButtonDisabled: {
     opacity: 0.6,

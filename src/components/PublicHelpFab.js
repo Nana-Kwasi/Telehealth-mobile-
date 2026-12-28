@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from 'react';
-import { TouchableOpacity, StyleSheet, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { Animated, PanResponder, TouchableOpacity, StyleSheet, View, useWindowDimensions } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -16,6 +17,77 @@ import HelpCenterModal from './HelpCenterModal';
  * exists and comes back after sign-out.
  */
 const NEVER_ON = new Set(['Faq', 'VideoCallSession']);
+
+const SIZE = 58;
+const EDGE = 8;
+const SPOT_KEY = 'nessa.loginHelpSpot';
+
+/**
+ * Lets the login screen's help button be dragged anywhere on the screen. It
+ * stays where it is dropped, also the next time; a tap still opens help.
+ */
+function DraggableSpot({ insets, children }) {
+  const { width, height } = useWindowDimensions();
+  const bounds = useRef(null);
+  bounds.current = {
+    minX: EDGE,
+    maxX: width - SIZE - EDGE,
+    minY: insets.top + EDGE,
+    maxY: height - insets.bottom - SIZE - EDGE,
+  };
+  const keepInside = ({ x, y }) => {
+    const b = bounds.current;
+    return { x: Math.min(b.maxX, Math.max(b.minX, x)), y: Math.min(b.maxY, Math.max(b.minY, y)) };
+  };
+  // Starts low on the right, clear of the form.
+  const spot = useRef(null);
+  if (!spot.current) spot.current = keepInside({ x: width, y: height });
+  const pos = useRef(new Animated.ValueXY(spot.current)).current;
+
+  useEffect(() => {
+    let alive = true;
+    AsyncStorage.getItem(SPOT_KEY).then((raw) => {
+      const saved = raw ? JSON.parse(raw) : null;
+      if (!alive || !Number.isFinite(saved?.x) || !Number.isFinite(saved?.y)) return;
+      spot.current = keepInside(saved);
+      pos.setValue(spot.current);
+    }).catch(() => {});
+    return () => { alive = false; };
+  }, [pos]);
+
+  // A rotated or resized screen must not leave the button outside it.
+  useEffect(() => {
+    spot.current = keepInside(spot.current);
+    pos.setValue(spot.current);
+  }, [width, height, pos]);
+
+  const pan = useRef(null);
+  if (!pan.current) {
+    const at = (g) => keepInside({ x: spot.current.x + g.dx, y: spot.current.y + g.dy });
+    const drop = (_, g) => {
+      spot.current = at(g);
+      pos.setValue(spot.current);
+      AsyncStorage.setItem(SPOT_KEY, JSON.stringify(spot.current)).catch(() => {});
+    };
+    pan.current = PanResponder.create({
+      // Only a real movement is a drag, so a tap reaches the button.
+      onMoveShouldSetPanResponderCapture: (_, g) => Math.hypot(g.dx, g.dy) > 6,
+      onPanResponderMove: (_, g) => pos.setValue(at(g)),
+      onPanResponderRelease: drop,
+      onPanResponderTerminate: drop,
+      onPanResponderTerminationRequest: () => false,
+    });
+  }
+
+  return (
+    <Animated.View
+      {...pan.current.panHandlers}
+      style={{ position: 'absolute', left: 0, top: 0, width: SIZE, height: SIZE, transform: pos.getTranslateTransform() }}
+    >
+      {children}
+    </Animated.View>
+  );
+}
 
 export default function PublicHelpFab({ navigationRef }) {
   const insets = useSafeAreaInsets();
@@ -46,24 +118,31 @@ export default function PublicHelpFab({ navigationRef }) {
 
   if (signedIn || !route || NEVER_ON.has(route)) return null;
 
+  const button = (place) => (
+    <TouchableOpacity
+      onPress={() => setOpen(true)}
+      activeOpacity={0.85}
+      accessibilityRole="button"
+      accessibilityLabel="Help: ask Ness or read the FAQ"
+      style={[s.fab, place]}
+    >
+      <LinearGradient colors={['#5a9a6d', '#2f5e3f']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.disc}>
+        <Ionicons name="chatbubble-ellipses" size={26} color="#fff" />
+      </LinearGradient>
+      <View style={s.dot}><Ionicons name="help" size={12} color="#fff" /></View>
+    </TouchableOpacity>
+  );
+
   return (
     <>
       <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, { zIndex: 50 }]}>
-        <TouchableOpacity
-          onPress={() => setOpen(true)}
-          activeOpacity={0.85}
-          accessibilityLabel="Help: ask Ness or read the FAQ"
-          style={[s.fab, route === 'Intent'
-            // The intent screen's cards fill the bottom; its top-right corner,
-            // level with the logo, is empty.
-            ? { top: 70, right: 18 }
-            : { bottom: Math.max(insets.bottom, 16) + (route === 'IntroHome' ? 12 : 84), left: 18 }]}
-        >
-          <LinearGradient colors={['#5a9a6d', '#2f5e3f']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.disc}>
-            <Ionicons name="chatbubble-ellipses" size={26} color="#fff" />
-          </LinearGradient>
-          <View style={s.dot}><Ionicons name="help" size={12} color="#fff" /></View>
-        </TouchableOpacity>
+        {route === 'Login' ? (
+          <DraggableSpot insets={insets}>{button({ left: 0, top: 0 })}</DraggableSpot>
+        ) : button(route === 'Intent'
+          // The intent screen's cards fill the bottom; its top-right corner,
+          // level with the logo, is empty.
+          ? { top: 70, right: 18 }
+          : { bottom: Math.max(insets.bottom, 16) + (route === 'IntroHome' ? 12 : 84), left: 18 })}
       </View>
       <HelpCenterModal visible={open} onClose={() => setOpen(false)} audience="visitor" />
     </>

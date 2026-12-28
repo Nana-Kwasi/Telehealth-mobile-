@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { View, Text, StyleSheet, Animated, Easing, ScrollView, AccessibilityInfo } from 'react-native';
+import { View, Text, StyleSheet, Animated, Easing, ScrollView, AccessibilityInfo, TouchableOpacity } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { pickLocation } from './LocationSummaryCardMobile';
@@ -15,6 +15,7 @@ import { fetchCurrentWeather, weatherTheme } from '../services/weatherService';
  * phone has Reduce Motion on.
  *
  * Renders nothing without coordinates or when the service can't be reached.
+ * strip: one slim row; a tap opens the full card under it.
  * embedded: no outer margin (it sits inside another card).
  */
 
@@ -118,11 +119,12 @@ function AnimatedIcon({ theme, name, size, color, motion }) {
   );
 }
 
-export default function WeatherCardMobile({ profile, embedded = false, compact = false }) {
+export default function WeatherCardMobile({ profile, embedded = false, compact = false, strip = false }) {
   const { latitude, longitude, city, area, region, country } = pickLocation(profile);
   const [weather, setWeather] = useState(null);
   const [height, setHeight] = useState(0);
   const [motion, setMotion] = useState(true);
+  const [expanded, setExpanded] = useState(false);
 
   useEffect(() => {
     AccessibilityInfo.isReduceMotionEnabled?.().then((r) => setMotion(!r)).catch(() => {});
@@ -161,6 +163,34 @@ export default function WeatherCardMobile({ profile, embedded = false, compact =
     weather.rainChance != null ? { icon: 'umbrella-outline', label: 'Rain', value: `${weather.rainChance}%` } : null,
     weather.uvMax != null ? { icon: 'weather-sunny-alert', label: 'UV', value: `${weather.uvMax}` } : null,
   ].filter(Boolean);
+
+  if (strip) {
+    return (
+      <View>
+        <TouchableOpacity
+          style={st.strip}
+          onPress={() => setExpanded((v) => !v)}
+          activeOpacity={0.85}
+          accessibilityRole="button"
+          accessibilityState={{ expanded }}
+          accessibilityLabel={`${weather.label}, ${weather.tempC} degrees${place ? `, ${place}` : ''}`}
+        >
+          <MaterialCommunityIcons name={iconName} size={38} color={WEATHER_ICON_COLORS[theme] || fg} />
+          <View style={{ flexShrink: 1 }}>
+            <Text style={st.stripTemp}>{weather.tempC}°C</Text>
+            <Text style={st.stripText} numberOfLines={1}>{[weather.label, city || area].filter(Boolean).join(' • ')}</Text>
+          </View>
+          <View style={st.stripLine} />
+          <Text style={st.stripText}>Feels like {weather.feelsLikeC}°</Text>
+          <View style={st.footItem}>
+            <MaterialCommunityIcons name="weather-windy" size={17} color="#2f8a6b" />
+            <Text style={st.stripText}>{weather.windKph} km/h</Text>
+          </View>
+        </TouchableOpacity>
+        {expanded ? <View style={{ marginTop: 10 }}><WeatherCardMobile profile={profile} embedded /></View> : null}
+      </View>
+    );
+  }
 
   return (
     <LinearGradient
@@ -258,6 +288,14 @@ const st = StyleSheet.create({
     borderWidth: 1, borderColor: 'rgba(255,255,255,0.95)',
     shadowColor: '#0f172a', shadowOpacity: 0.08, shadowRadius: 18, shadowOffset: { width: 0, height: 8 }, elevation: 3,
   },
+  strip: {
+    flexDirection: 'row', alignItems: 'center', gap: 9, borderRadius: 22, paddingVertical: 10, paddingHorizontal: 14,
+    backgroundColor: 'rgba(255,255,255,0.72)', borderWidth: 1.5, borderColor: '#ffffff',
+    boxShadow: '0px 4px 14px rgba(23,64,42,0.10)',
+  },
+  stripTemp: { fontSize: 18, fontWeight: '800', color: '#14243a' },
+  stripText: { fontSize: 11.5, fontWeight: '500', color: '#3f5166' },
+  stripLine: { width: 1, alignSelf: 'stretch', marginVertical: 4, backgroundColor: '#cbd8d2' },
   embedded: { marginHorizontal: 0, marginVertical: 0 },
   compact: { padding: 12 },
   top: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },

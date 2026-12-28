@@ -59,7 +59,7 @@ const VARIANTS = {
   },
 };
 
-const THERAPY_COLORS = { ...MedicalColors, primary: '#5046bd', primaryDark: '#3f3796', primaryLight: '#eeecfb' };
+const THERAPY_COLORS = { ...MedicalColors, primary: '#2f7d43', primaryDark: '#1d4a2c', primaryLight: '#e6f5ea' };
 
 const QUICK_LINKS = {
   InsuranceDetails: { icon: 'shield-checkmark-outline', label: 'Insurance Details', color: '#1e6bb8' },
@@ -84,7 +84,7 @@ const DEFAULT_EMERGENCY = { medicalNotes: '', organDonor: false, preferredHospit
 
 export default function MedicalSettingsScreen({ navigation, variant = 'medical' }) {
   const V = VARIANTS[variant] || VARIANTS.medical;
-  // Therapy clients get the therapy violet, not the medical blue.
+  // Therapy clients get NessaHub green, not the medical blue.
   const therapy = variant === 'therapy';
   const C = therapy ? THERAPY_COLORS : MedicalColors;
   const s = useMemo(() => makeStyles(C), [C]);
@@ -921,7 +921,7 @@ export default function MedicalSettingsScreen({ navigation, variant = 'medical' 
   );
 }
 
-/** Styles for a palette: medical blue, or therapy violet for clients. */
+/** Styles for a palette: medical blue, or green for therapy clients. */
 const makeStyles = (MedicalColors) => StyleSheet.create({
   root: { flex: 1, backgroundColor: MedicalColors.background },
   centered: { flex: 1, justifyContent: 'center', alignItems: 'center' },

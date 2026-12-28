@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import {
-  ImageBackground,
+  Image,
   View,
   Text,
   TextInput,
@@ -13,8 +13,13 @@ import {
   Alert,
   Modal,
   DeviceEventEmitter,
+  useWindowDimensions,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
+import { BlurView } from 'expo-blur';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import NessaHubHeartLogo from '../components/NessaHubHeartLogo';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { signInWithEmailOrUsername, completeTwoFactorSignIn, signInWithRefreshToken } from '../services/authService';
 import { activeService } from '../utils/careServices';
@@ -44,7 +49,20 @@ const friendlyAuthError = (err) => {
   return msg;
 };
 
+const SMOKE = '#f5f5f5';
+const SMOKE_CLEAR = 'rgba(245,245,245,0)';
+const GREEN = '#2f7d43';
+const GREEN_DARK = '#1d4a2c';
+
 const LoginScreen = ({ navigation, route }) => {
+  const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  // The doctor is partly off the right side and carries on behind the glass
+  // card, so the frosting has something to show.
+  const doctorWidth = Math.min(width * 0.63, 340);
+  const doctorHeight = doctorWidth * (1060 / 1077);
+  const heroHeight = insets.top + Math.max(doctorHeight + 14, 254);
+  const [showPassword, setShowPassword] = useState(false);
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [verificationCode, setVerificationCode] = useState('');
@@ -143,6 +161,10 @@ const LoginScreen = ({ navigation, route }) => {
   };
 
   const handleBiometricLogin = async () => {
+    if (!biometricEnabled) {
+      setError(`Sign in with your password once, then turn on ${biometricLabel} when asked.`);
+      return;
+    }
     await attemptBiometricLogin(true);
   };
 
@@ -414,21 +436,75 @@ const LoginScreen = ({ navigation, route }) => {
   };
 
   return (
-    // The calm room photo behind the form; the form sits on frosted white so
-    // the fields stay readable over it.
-    <ImageBackground source={require('../../assets/login-bg.jpg')} style={styles.bg} resizeMode="cover">
+    // The clinic photo and the doctor fill only the top; it fades into smoke
+    // white behind the card.
+    <View style={styles.bg}>
     <KeyboardAvoidingView
       style={styles.container}
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContainer}>
-        <View style={styles.header}>
-          <Text style={styles.logo}>NessaHub</Text>
-          <Text style={styles.title}>Welcome Back!</Text>
-          <Text style={styles.subtitle}>Sign in to your account</Text>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        bounces={false}
+        contentContainerStyle={{ flexGrow: 1, paddingBottom: insets.bottom + 24 }}
+      >
+        <View style={[styles.heroArt, { height: heroHeight + 360 }]} pointerEvents="none">
+          <Image
+            source={require('../../assets/login-hero-bg.jpg')}
+            style={styles.heroImage}
+            resizeMode="cover"
+            accessible={false}
+          />
+          <Image
+            source={require('../../assets/login-doctor.png')}
+            style={{
+              position: 'absolute',
+              top: heroHeight - doctorHeight,
+              right: -doctorWidth * 0.11,
+              width: doctorWidth,
+              height: doctorWidth * (1461 / 1077),
+            }}
+            accessible={false}
+          />
+          <LinearGradient colors={[SMOKE_CLEAR, SMOKE]} style={styles.heroFade} />
+        </View>
+
+        <View style={{ height: heroHeight, paddingTop: insets.top + 4 }}>
+          {navigation.canGoBack() ? (
+            <TouchableOpacity
+              style={styles.backButton}
+              onPress={() => navigation.goBack()}
+              accessibilityRole="button"
+              accessibilityLabel="Go back"
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            >
+              <Ionicons name="chevron-back" size={22} color={GREEN_DARK} />
+            </TouchableOpacity>
+          ) : <View style={styles.backSpace} />}
+          <NessaHubHeartLogo width={Math.min(width * 0.52, 260)} />
+          <Text style={styles.title} maxFontSizeMultiplier={1.15}>Welcome Back!</Text>
+          <Text style={styles.subtitle} maxFontSizeMultiplier={1.15}>
+            Sign in to access your{'\n'}health services <Ionicons name="heart-outline" size={17} color="#3f9a55" />
+          </Text>
         </View>
 
         <View style={styles.formContainer}>
+          <View style={styles.glass} pointerEvents="none">
+            <BlurView
+              intensity={38}
+              tint="light"
+              experimentalBlurMethod={Platform.OS === 'android' ? 'dimezisBlurView' : undefined}
+              style={StyleSheet.absoluteFill}
+            />
+            <LinearGradient
+              colors={['rgba(255,255,255,0.30)', 'rgba(245,245,245,0.50)', 'rgba(214,240,222,0.55)', 'rgba(245,245,245,0.62)']}
+              locations={[0, 0.4, 0.72, 1]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={StyleSheet.absoluteFill}
+            />
+          </View>
           {error ? (
             <View style={styles.errorContainer}>
               <Text style={styles.errorText}>{error}</Text>
@@ -438,7 +514,7 @@ const LoginScreen = ({ navigation, route }) => {
           {challengeId ? (
             <>
               <View style={styles.inputContainer}>
-                <Text style={styles.label}>Verification code</Text>
+                <Text style={[styles.label, { marginBottom: 8 }]}>Verification code</Text>
                 <Text style={styles.challengeText}>
                   A 6-digit code was sent to {challengeEmail || 'you'}.
                 </Text>
@@ -481,73 +557,120 @@ const LoginScreen = ({ navigation, route }) => {
           ) : (
             <>
               <View style={styles.inputContainer}>
-                <Text style={styles.label}>Email or Username</Text>
+                <View style={styles.labelRow}>
+                  <View style={styles.iconCircle}><Ionicons name="mail" size={17} color={GREEN} /></View>
+                  <Text style={styles.label}>Email or Username</Text>
+                </View>
                 <TextInput
                   style={styles.input}
                   placeholder="Enter your email or username"
-                  placeholderTextColor={Colors.textLight}
+                  placeholderTextColor="#5b6470"
+                  accessibilityLabel="Email or Username"
                   value={identifier}
                   onChangeText={setIdentifier}
                   autoCapitalize="none"
                   autoCorrect={false}
                   keyboardType="email-address"
+                  autoComplete="username"
+                  textContentType="username"
                 />
               </View>
 
               <View style={styles.inputContainer}>
-                <View style={styles.passwordLabelRow}>
+                <View style={styles.labelRow}>
+                  <View style={styles.iconCircle}><Ionicons name="lock-closed" size={17} color={GREEN} /></View>
                   <Text style={styles.label}>Password</Text>
-                  <TouchableOpacity onPress={openForgotPassword}>
+                  <TouchableOpacity onPress={openForgotPassword} style={styles.forgotButton} accessibilityRole="button">
                     <Text style={styles.forgotLink}>Forgot Password?</Text>
                   </TouchableOpacity>
                 </View>
-                <TextInput
-                  style={styles.input}
-                  placeholder="Enter your password"
-                  placeholderTextColor={Colors.textLight}
-                  value={password}
-                  onChangeText={setPassword}
-                  secureTextEntry
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                />
+                <View>
+                  <TextInput
+                    style={[styles.input, styles.passwordInput]}
+                    placeholder="Enter your password"
+                    placeholderTextColor="#5b6470"
+                    accessibilityLabel="Password"
+                    value={password}
+                    onChangeText={setPassword}
+                    secureTextEntry={!showPassword}
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    autoComplete="current-password"
+                    textContentType="password"
+                    returnKeyType="go"
+                    onSubmitEditing={handleLogin}
+                  />
+                  <TouchableOpacity
+                    style={styles.eyeButton}
+                    onPress={() => setShowPassword((v) => !v)}
+                    accessibilityRole="button"
+                    accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
+                  >
+                    <Ionicons name={showPassword ? 'eye-outline' : 'eye-off-outline'} size={22} color="#6b7480" />
+                  </TouchableOpacity>
+                </View>
               </View>
 
               <TouchableOpacity
-                style={[styles.loginButton, loading && styles.loginButtonDisabled]}
+                style={[styles.signInShadow, loading && styles.loginButtonDisabled]}
                 onPress={handleLogin}
                 disabled={loading}
+                activeOpacity={0.85}
+                accessibilityRole="button"
+                accessibilityLabel="Sign In"
               >
-                {loading ? (
-                  <ActivityIndicator color={Colors.surface} />
-                ) : (
-                  <Text style={styles.loginButtonText}>Sign In</Text>
-                )}
+                <LinearGradient
+                  colors={['rgba(56,150,82,0.86)', 'rgba(33,108,58,0.92)', 'rgba(56,150,82,0.80)']}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                  style={styles.signInButton}
+                >
+                  <LinearGradient
+                    colors={['rgba(255,255,255,0.38)', 'rgba(255,255,255,0.04)']}
+                    style={styles.gloss}
+                    pointerEvents="none"
+                  />
+                  {loading ? (
+                    <ActivityIndicator color="#ffffff" />
+                  ) : (
+                    <>
+                      <Text style={styles.signInText}>Sign In</Text>
+                      <View style={styles.signInArrow}>
+                        <Ionicons name="arrow-forward" size={17} color="#ffffff" />
+                      </View>
+                    </>
+                  )}
+                </LinearGradient>
               </TouchableOpacity>
 
-              {biometricEnabled && biometricReady ? (
-                <TouchableOpacity
-                  style={styles.biometricButton}
-                  onPress={handleBiometricLogin}
-                  disabled={loading}
-                  activeOpacity={0.8}
-                >
-                  <Ionicons
-                    name={biometricLabel === 'Face ID' ? 'scan-outline' : 'finger-print-outline'}
-                    size={20}
-                    color={Colors.primary}
-                  />
-                  <Text style={styles.biometricButtonText}>Sign in with {biometricLabel}</Text>
-                </TouchableOpacity>
-              ) : biometricReady ? (
-                /* The device can do this but the account has not opted in.
-                   Say so here rather than leaving the feature invisible until
-                   someone happens to find it in Settings. */
-                <Text style={styles.biometricHint}>
-                  Sign in once, then turn on {biometricLabel} in Settings to skip
-                  your password next time.
-                </Text>
+              {biometricReady ? (
+                <>
+                  <View style={styles.orRow}>
+                    <View style={styles.orLine} />
+                    <Text style={styles.orText}>OR</Text>
+                    <View style={styles.orLine} />
+                  </View>
+                  <TouchableOpacity
+                    style={styles.biometricButton}
+                    onPress={handleBiometricLogin}
+                    disabled={loading}
+                    activeOpacity={0.8}
+                    accessibilityRole="button"
+                  >
+                    <Ionicons
+                      name={biometricLabel === 'Face ID' ? 'scan-outline' : 'finger-print-outline'}
+                      size={22}
+                      color={GREEN}
+                    />
+                    <Text style={styles.biometricButtonText}>Sign in with {biometricLabel}</Text>
+                  </TouchableOpacity>
+                </>
               ) : null}
+
+              <View style={styles.secureRow}>
+                <Ionicons name="shield-checkmark" size={18} color={GREEN} />
+                <Text style={styles.secureText}>Your data is secure with NessaHub</Text>
+              </View>
             </>
           )}
         </View>
@@ -611,60 +734,57 @@ const LoginScreen = ({ navigation, route }) => {
         </KeyboardAvoidingView>
       </Modal>
     </KeyboardAvoidingView>
-    </ImageBackground>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
-  bg: {
-    flex: 1,
-    backgroundColor: Colors.background,
-  },
-  container: {
-    flex: 1,
-  },
-  // Centred, then lifted: the extra bottom padding moves the card up into the
-  // middle of the screen rather than sitting low under the header.
-  scrollContainer: {
-    flexGrow: 1,
-    justifyContent: 'center',
-    paddingHorizontal: 20,
-    paddingTop: 20,
-    paddingBottom: 120,
-  },
-  header: {
-    alignItems: 'center',
-    marginBottom: 28,
-  },
-  logo: {
-    fontSize: 32,
-    fontWeight: 'bold',
-    color: Colors.primary,
-    marginBottom: 10,
-  },
-  // Brand green, like the NessaHub wordmark above, over the light photo.
-  title: {
-    fontSize: 28,
-    fontWeight: 'bold',
-    color: Colors.primary,
+  bg: { flex: 1, backgroundColor: SMOKE },
+  container: { flex: 1 },
+  heroArt: { position: 'absolute', top: 0, left: 0, right: 0, overflow: 'hidden' },
+  heroImage: { width: '100%', height: '100%' },
+  heroFade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 300 },
+  backButton: {
+    width: 34,
+    height: 34,
+    marginLeft: 16,
     marginBottom: 8,
+    borderRadius: 17,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255,255,255,0.75)',
+  },
+  backSpace: { height: 26 },
+  title: {
+    marginTop: 20,
+    marginLeft: 20,
+    fontSize: 27,
+    fontWeight: '800',
+    letterSpacing: -0.4,
+    color: GREEN_DARK,
   },
   subtitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#3f6b4c',
+    marginTop: 4,
+    marginLeft: 20,
+    fontSize: 15.5,
+    lineHeight: 21,
+    fontWeight: '500',
+    color: '#36454f',
   },
   formContainer: {
-    backgroundColor: 'rgba(255,255,255,0.9)',
-    borderRadius: 20,
-    padding: 24,
-    borderWidth: 1,
+    marginHorizontal: 12,
+    borderRadius: 28,
+    paddingHorizontal: 20,
+    paddingVertical: 20,
+    boxShadow: '0px 10px 28px rgba(23,64,42,0.16)',
+  },
+  // The frosted pane behind the form: blur, a light tint and a bright edge.
+  glass: {
+    ...StyleSheet.absoluteFillObject,
+    borderRadius: 28,
+    overflow: 'hidden',
+    borderWidth: 1.5,
     borderColor: 'rgba(255,255,255,0.95)',
-    elevation: 4,
-    shadowColor: '#0f172a',
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.12,
-    shadowRadius: 24,
   },
   errorContainer: {
     backgroundColor: '#ffebee',
@@ -677,40 +797,85 @@ const styles = StyleSheet.create({
     fontSize: 14,
     textAlign: 'center',
   },
-  inputContainer: {
-    marginBottom: 20,
-  },
-  passwordLabelRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+  inputContainer: { marginBottom: 18 },
+  labelRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 8 },
+  iconCircle: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
     alignItems: 'center',
-    marginBottom: 8,
+    justifyContent: 'center',
+    backgroundColor: '#d8efdd',
+    borderWidth: 1.5,
+    borderColor: '#ffffff',
   },
-  label: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: Colors.text,
-  },
-  forgotLink: {
-    fontSize: 13,
-    color: Colors.primary,
-    fontWeight: '600',
-  },
+  label: { fontSize: 15, fontWeight: '700', color: GREEN_DARK },
+  forgotButton: { marginLeft: 'auto', paddingVertical: 6 },
+  forgotLink: { fontSize: 14, color: GREEN, fontWeight: '700' },
   input: {
+    minHeight: 52,
     borderWidth: 1,
-    borderColor: Colors.border,
-    borderRadius: 12,
-    padding: 16,
+    borderColor: 'rgba(255,255,255,0.95)',
+    borderRadius: 26,
+    paddingHorizontal: 18,
+    paddingVertical: 14,
     fontSize: 16,
-    color: Colors.text,
-    backgroundColor: Colors.surface,
+    color: '#1f2937',
+    backgroundColor: 'rgba(255,255,255,0.42)',
+    boxShadow: 'inset 0px 1px 3px rgba(23,64,42,0.12), 0px 1px 2px rgba(23,64,42,0.10)',
   },
+  passwordInput: { paddingRight: 54 },
+  eyeButton: {
+    position: 'absolute',
+    right: 4,
+    top: 0,
+    bottom: 0,
+    width: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  signInShadow: {
+    marginTop: 6,
+    borderRadius: 28,
+    boxShadow: '0px 6px 16px rgba(23,64,42,0.24)',
+  },
+  signInButton: {
+    minHeight: 56,
+    borderRadius: 28,
+    overflow: 'hidden',
+    borderWidth: 1.5,
+    borderColor: 'rgba(255,255,255,0.75)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  // Light catching the top half of the glass button.
+  gloss: { position: 'absolute', top: 0, left: 0, right: 0, height: '46%' },
+  signInText: { color: '#ffffff', fontSize: 19, fontWeight: '700' },
+  signInArrow: {
+    position: 'absolute',
+    right: 18,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    borderWidth: 1.5,
+    borderColor: '#ffffff',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  orRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginVertical: 14 },
+  orLine: { flex: 1, height: 1, backgroundColor: '#c3cdc6' },
+  orText: { fontSize: 13, fontWeight: '700', color: '#36454f' },
+  secureRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 18 },
+  secureText: { fontSize: 13, fontWeight: '600', color: GREEN },
   loginButton: {
-    backgroundColor: Colors.primary,
-    borderRadius: 12,
+    backgroundColor: 'rgba(38,116,63,0.88)',
+    borderRadius: 28,
+    borderWidth: 1.5,
+    borderColor: 'rgba(255,255,255,0.75)',
     padding: 16,
     alignItems: 'center',
     marginTop: 10,
+    boxShadow: '0px 6px 16px rgba(23,64,42,0.24)',
   },
   loginButtonDisabled: {
     opacity: 0.6,
@@ -725,35 +890,24 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
-    marginTop: 14,
-    paddingVertical: 13,
-    borderRadius: 12,
+    gap: 10,
+    minHeight: 54,
+    borderRadius: 27,
     borderWidth: 1.5,
-    borderColor: Colors.primary,
-    backgroundColor: '#ffffff',
+    borderColor: 'rgba(47,125,67,0.75)',
+    backgroundColor: 'rgba(255,255,255,0.38)',
+    boxShadow: 'inset 0px 0px 0px 1.5px rgba(255,255,255,0.8), 0px 3px 10px rgba(23,64,42,0.10)',
   },
-  biometricButtonText: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: Colors.primary,
-  },
-  biometricHint: {
-    marginTop: 14,
-    fontSize: 12.5,
-    lineHeight: 18,
-    textAlign: 'center',
-    color: '#656b7d',
-  },
+  biometricButtonText: { fontSize: 16, fontWeight: '700', color: GREEN },
 
   secondaryButton: {
     marginTop: 12,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: Colors.border,
+    borderRadius: 27,
+    borderWidth: 1.5,
+    borderColor: 'rgba(47,125,67,0.75)',
     padding: 14,
     alignItems: 'center',
-    backgroundColor: Colors.surface,
+    backgroundColor: 'rgba(255,255,255,0.38)',
   },
   secondaryButtonText: {
     color: Colors.primary,

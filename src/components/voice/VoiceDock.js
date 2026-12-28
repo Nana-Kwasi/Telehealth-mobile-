@@ -9,7 +9,8 @@ import { speak, transcribe } from './speechApi';
 import { speakOnDevice } from './deviceVoice';
 import { ALL_PHRASES, DIDNT_CATCH, NO_CONNECTION, THINKING, STILL_THINKING, chooseAck, isSmallTalk, pickPhrase } from './voiceAcks';
 import { ALL_BACKCHANNELS, classifyTurn, pickBackchannel } from './voiceTurn';
-import { ZC } from '../../constants/zencare';
+import { ZC as BASE_ZC } from '../../constants/zencare';
+import { useGreen, toGreen } from '../../constants/therapyGreen';
 
 /**
  * Hands-free conversation with the assistant — ported from the Bankai care app's VoiceDock.
@@ -100,6 +101,7 @@ const removeFile = (uri) => {
 const RECORDING_OPTIONS = { ...Audio.RecordingOptionsPresets.HIGH_QUALITY, isMeteringEnabled: true };
 
 const VoiceDock = forwardRef(function VoiceDock({ onUtterance, onEscalation, onClose, onVoiceText, leading = null, endLabel = 'End', transparent = false }, ref) {
+  const styles = useGreen() ? greenStyles : baseStyles;
   const [phase, setPhase] = useState('warming');
   const [caption, setCaption] = useState('Getting ready…');
   const [heard, setHeard] = useState('');
@@ -946,18 +948,19 @@ export function useVoiceReveal(active) {
   return { onVoiceText, visible, beginReply, stoppedAt };
 }
 
-const styles = StyleSheet.create({
+const baseStyles = StyleSheet.create({
   dock: { alignItems: 'center', paddingTop: 4, paddingBottom: 10, paddingHorizontal: 16,
-    borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(0,0,0,0.08)', backgroundColor: ZC.surface },
+    borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: 'rgba(0,0,0,0.08)', backgroundColor: BASE_ZC.surface },
   dockClear: { backgroundColor: 'transparent', borderTopWidth: 0 },
-  caption: { marginTop: 2, minHeight: 40, fontSize: 16, lineHeight: 21, color: ZC.ink || '#14121f', textAlign: 'center' },
+  caption: { marginTop: 2, minHeight: 40, fontSize: 16, lineHeight: 21, color: BASE_ZC.ink || '#14121f', textAlign: 'center' },
   hint: { fontSize: 12, color: '#5b6170', marginTop: 2, minHeight: 16 },
   controls: { flexDirection: 'row', alignItems: 'center', marginTop: 10 },
   ctrl: { paddingHorizontal: 22, paddingVertical: 10, borderRadius: 22, marginHorizontal: 6,
-    backgroundColor: ZC.accentWash, minHeight: 44, justifyContent: 'center' },
-  ctrlActive: { backgroundColor: ZC.accent },
-  ctrlText: { color: ZC.accentDeep, fontWeight: '600', fontSize: 15 },
+    backgroundColor: BASE_ZC.accentWash, minHeight: 44, justifyContent: 'center' },
+  ctrlActive: { backgroundColor: BASE_ZC.accent },
+  ctrlText: { color: BASE_ZC.accentDeep, fontWeight: '600', fontSize: 15 },
   ctrlTextActive: { color: '#fff' },
   end: { backgroundColor: '#dc2626' },
   endText: { color: '#fff' },
 });
+const greenStyles = toGreen(baseStyles);

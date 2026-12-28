@@ -22,7 +22,9 @@ import { ZC } from '../constants/zencare';
  * page; holding it still makes the panels read as sheets of glass moving across
  * a fixed scene, which is the effect in the reference.
  */
-export default function ZCGround({ children, style }) {
+export default function ZCGround({ children, style, plain = false }) {
+  // Therapy clients: smoke white, no lavender artwork.
+  if (plain) return <View style={[styles.root, styles.plain, style]}>{children}</View>;
   return (
     <ImageBackground
       source={require('../../assets/zc-ground.jpg')}
@@ -41,4 +43,5 @@ const styles = StyleSheet.create({
   // The flat colour still matters: it shows for the frame before the image
   // decodes and anywhere the cover crop cannot reach.
   root: { flex: 1, backgroundColor: ZC.bg },
+  plain: { backgroundColor: '#f5f5f5' },
 });

@@ -25,14 +25,13 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getCachedClientData } from '../../services/clientDataService';
 import { TherapyColors as Colors } from '../../constants/colors';
 
-const ClientResourcesScreen = ({ navigation }) => {
+const ClientResourcesScreen = () => {
   const [resources, setResources] = useState([]);
   const [worksheets, setWorksheets] = useState([]);
   const [notes, setNotes] = useState([]);
   const [filteredItems, setFilteredItems] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('resources');
-  const [viewMode, setViewMode] = useState('grid');
   const [isLoading, setIsLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [favorites, setFavorites] = useState([]);
@@ -291,14 +290,14 @@ const ClientResourcesScreen = ({ navigation }) => {
 
   const getResourceTypeColor = (item) => {
     if (item.type === 'note') {
-      if (item.noteType === 'therapyBook') return '#8B5CF6';
-      return '#F59E0B';
+      if (item.noteType === 'therapyBook') return '#0f766e';
+      return '#b45309';
     }
     switch (item.type) {
       case 'assigned': return '#3B82F6';
       case 'public': return '#10B981';
-      case 'worksheet': return '#8B5CF6';
-      case 'resource': return '#6366F1';
+      case 'worksheet': return '#0f766e';
+      case 'resource': return Colors.primary;
       default: return Colors.textSecondary;
     }
   };
@@ -320,6 +319,7 @@ const ClientResourcesScreen = ({ navigation }) => {
       <TouchableOpacity
         key={item.id}
         style={styles.itemCard}
+        activeOpacity={0.8}
         onPress={() => {
           if (item.type === 'worksheet') {
             handleWorksheetView(item);
@@ -333,7 +333,7 @@ const ClientResourcesScreen = ({ navigation }) => {
           }
         }}
       >
-        <View style={[styles.itemIconContainer, { backgroundColor: `${color}20` }]}>
+        <View style={[styles.itemIconContainer, { backgroundColor: `${color}18` }]}>
           <Ionicons name={iconName} size={24} color={color} />
         </View>
         <View style={styles.itemContent}>
@@ -366,7 +366,7 @@ const ClientResourcesScreen = ({ navigation }) => {
             </Text>
           ) : null}
           <View style={styles.itemFooter}>
-            <View style={[styles.typeBadge, { backgroundColor: `${color}20` }]}>
+            <View style={[styles.typeBadge, { backgroundColor: `${color}18` }]}>
               <Text style={[styles.typeBadgeText, { color }]}>
                 {item.type === 'worksheet' ? 'Worksheet' : 
                  item.type === 'note' ? (item.noteType === 'therapyBook' ? 'Book' : 'Note') : 
@@ -423,28 +423,13 @@ const ClientResourcesScreen = ({ navigation }) => {
 
   return (
     <View style={styles.container}>
-      {/* Header */}
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()}>
-          <Ionicons name="arrow-back" size={24} color={Colors.text} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Resources</Text>
-        <TouchableOpacity onPress={() => setViewMode(viewMode === 'grid' ? 'list' : 'grid')}>
-          <Ionicons
-            name={viewMode === 'grid' ? 'list-outline' : 'grid-outline'}
-            size={24}
-            color={Colors.text}
-          />
-        </TouchableOpacity>
-      </View>
-
       {/* Search and Categories */}
       <View style={styles.searchContainer}>
         <View style={styles.searchInputContainer}>
           <Ionicons name="search-outline" size={20} color={Colors.textSecondary} />
           <TextInput
             style={styles.searchInput}
-            placeholder="Search resources..."
+            placeholder={`Search ${selectedCategory}`}
             placeholderTextColor={Colors.textSecondary}
             value={searchTerm}
             onChangeText={setSearchTerm}
@@ -457,31 +442,29 @@ const ClientResourcesScreen = ({ navigation }) => {
         </View>
       </View>
 
-      <View style={styles.categoriesContainer}>
-        {categories.map(category => (
-          <TouchableOpacity
-            key={category.id}
-            style={[
-              styles.categoryButton,
-              selectedCategory === category.id && styles.categoryButtonActive
-            ]}
-            onPress={() => setSelectedCategory(category.id)}
-          >
-            <Ionicons
-              name={category.icon}
-              size={20}
-              color={selectedCategory === category.id ? Colors.surface : Colors.textSecondary}
-            />
-            <Text
-              style={[
-                styles.categoryText,
-                selectedCategory === category.id && styles.categoryTextActive
-              ]}
+      <View style={styles.tabs} accessibilityRole="tablist">
+        {categories.map((category) => {
+          const on = selectedCategory === category.id;
+          const count = { resources, notes, worksheets }[category.id].length;
+          return (
+            <TouchableOpacity
+              key={category.id}
+              style={[styles.tab, on && styles.tabOn]}
+              onPress={() => setSelectedCategory(category.id)}
+              activeOpacity={0.8}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: on }}
+              accessibilityLabel={`${category.name}, ${count}`}
             >
-              {category.name}
-            </Text>
-          </TouchableOpacity>
-        ))}
+              <Text style={[styles.tabText, on && styles.tabTextOn]} numberOfLines={1}>{category.name}</Text>
+              {count > 0 ? (
+                <View style={[styles.tabCount, on && styles.tabCountOn]}>
+                  <Text style={[styles.tabCountText, on && styles.tabTextOn]}>{count}</Text>
+                </View>
+              ) : null}
+            </TouchableOpacity>
+          );
+        })}
       </View>
 
       {/* Resources List */}
@@ -494,12 +477,12 @@ const ClientResourcesScreen = ({ navigation }) => {
       >
         {filteredItems.length === 0 ? (
           <View style={styles.emptyState}>
-            <Ionicons name="book-outline" size={64} color={Colors.textSecondary} />
-            <><View style={{ alignItems: 'center', marginBottom: 8 }}><IconBubbleMobile icon="Book" tone="violet" size={30} /></View><Text style={styles.emptyText}>
-              {searchTerm ? 'No resources found' : `No ${selectedCategory} available`}
-            </Text></>
+            <IconBubbleMobile icon="Book" tone="emerald" size={36} />
+            <Text style={styles.emptyText}>
+              {searchTerm ? 'Nothing found' : `No ${selectedCategory} yet`}
+            </Text>
             <Text style={styles.emptySubtext}>
-              {searchTerm ? 'Try a different search term' : 'Check back later for new content'}
+              {searchTerm ? 'Try another word, or look in the other tabs.' : 'What your therapist shares with you will appear here.'}
             </Text>
           </View>
         ) : (
@@ -889,155 +872,35 @@ const styles = StyleSheet.create({
     color: Colors.textSecondary,
     fontSize: 14,
   },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    padding: 16,
-    backgroundColor: Colors.surface,
-    borderBottomWidth: 1,
-    borderBottomColor: Colors.border,
-  },
-  headerTitle: {
-    fontSize: 20,
-    fontWeight: '700',
-    color: Colors.text,
-  },
-  searchContainer: {
-    padding: 16,
-    paddingBottom: 8,
-    // Had neither a background nor a border, so the field was invisible
-    // against the page until you tapped it.
-    backgroundColor: '#ffffff',
-    borderWidth: 1,
-    borderColor: '#e4e7ee',
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-  },
-  searchInputContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: Colors.surface,
-    borderRadius: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    gap: 12,
-  },
-  searchInput: {
-    flex: 1,
-    fontSize: 16,
-    color: Colors.text,
-    backgroundColor: '#ffffff',
-    borderWidth: 1,
-    borderColor: 'rgba(16,16,16,0.16)',
-  },
-  categoriesContainer: {
-    flexDirection: 'row',
-    paddingHorizontal: 16,
-    paddingBottom: 16,
-    gap: 8,
-  },
-  categoryButton: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-    borderRadius: 999,
-    backgroundColor: Colors.surface,
-    borderWidth: 1,
-    borderColor: Colors.border,
-    gap: 8,
-  },
-  categoryButtonActive: {
-    backgroundColor: Colors.primary,
-    borderColor: Colors.primary,
-  },
-  categoryText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: Colors.textSecondary,
-  },
-  categoryTextActive: {
-    color: Colors.surface,
-  },
+  searchContainer: { paddingHorizontal: 16, paddingTop: 16 },
+  searchInputContainer: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingHorizontal: 16, borderRadius: 24, backgroundColor: '#ffffff', borderWidth: 1, borderColor: '#dde8e0' },
+  searchInput: { flex: 1, fontSize: 15.5, color: Colors.text, paddingVertical: 10 },
+  // One white track holding three equal tabs; the chosen one is filled green.
+  tabs: { flexDirection: 'row', marginHorizontal: 16, marginTop: 12, padding: 4, borderRadius: 24, backgroundColor: '#ffffff', boxShadow: '0 2px 10px rgba(23,64,42,0.07)' },
+  tab: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, minHeight: 40, borderRadius: 20 },
+  tabOn: { backgroundColor: Colors.primary },
+  tabText: { fontSize: 14, fontWeight: '600', color: '#4d5f56' },
+  tabTextOn: { color: '#ffffff' },
+  tabCount: { minWidth: 20, height: 20, paddingHorizontal: 5, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: '#e9f5ec' },
+  tabCountOn: { backgroundColor: 'rgba(255,255,255,0.24)' },
+  tabCountText: { fontSize: 11.5, fontWeight: '700', color: Colors.primary },
   scrollView: {
     flex: 1,
   },
-  scrollContent: {
-    padding: 16,
-  },
-  emptyState: {
-    paddingVertical: 60,
-    alignItems: 'center',
-  },
-  emptyText: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: Colors.text,
-    marginTop: 16,
-  },
-  emptySubtext: {
-    fontSize: 14,
-    color: Colors.textSecondary,
-    marginTop: 8,
-    textAlign: 'center',
-  },
-  itemCard: {
-    flexDirection: 'row',
-    backgroundColor: Colors.surface,
-    borderRadius: 16,
-    padding: 16,
-    marginBottom: 12,
-    elevation: 2,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-  },
-  itemIconContainer: {
-    width: 56,
-    height: 56,
-    borderRadius: 12,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: 12,
-  },
+  scrollContent: { padding: 16, paddingBottom: 110 },
+  emptyState: { marginTop: 8, paddingVertical: 44, paddingHorizontal: 24, alignItems: 'center', borderRadius: 20, backgroundColor: '#ffffff' },
+  emptyText: { fontSize: 18, fontWeight: '700', letterSpacing: -0.2, color: '#17302a', marginTop: 16 },
+  emptySubtext: { fontSize: 14.5, lineHeight: 21, color: '#5a6b63', marginTop: 6, textAlign: 'center' },
+  itemCard: { flexDirection: 'row', backgroundColor: '#ffffff', borderRadius: 20, padding: 16, marginBottom: 12, boxShadow: '0 4px 14px rgba(23,64,42,0.07)' },
+  itemIconContainer: { width: 46, height: 46, borderRadius: 23, justifyContent: 'center', alignItems: 'center', marginRight: 14 },
   itemContent: {
     flex: 1,
   },
-  itemHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    marginBottom: 8,
-  },
-  itemTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: Colors.text,
-    flex: 1,
-    marginRight: 8,
-  },
-  itemDescription: {
-    fontSize: 14,
-    color: Colors.textSecondary,
-    marginBottom: 12,
-  },
-  itemFooter: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  typeBadge: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 6,
-  },
+  itemHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 4 },
+  itemTitle: { fontSize: 16.5, lineHeight: 22, fontWeight: '600', letterSpacing: -0.2, color: '#17302a', flex: 1, marginRight: 10 },
+  itemDescription: { fontSize: 14.5, lineHeight: 21, color: '#5a6b63' },
+  itemFooter: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 12 },
+  typeBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
   typeBadgeText: {
     fontSize: 12,
     fontWeight: '600',
@@ -1046,15 +909,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
     marginTop: 20, paddingVertical: 13, borderRadius: 999, backgroundColor: Colors.primary,
   },
-  resourceDownloadText: { color: '#0d0d0d', fontSize: 14, fontWeight: '700' },
-  downloadBtn: {
-    marginLeft: 10,
-    padding: 4,
-  },
-  itemDate: {
-    fontSize: 12,
-    color: Colors.textSecondary,
-  },
+  resourceDownloadText: { color: '#ffffff', fontSize: 14, fontWeight: '700' },
+  downloadBtn: { marginLeft: 'auto', width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: '#e9f5ec' },
+  itemDate: { fontSize: 13, color: '#5a6b63' },
   completedBadge: {
     flexDirection: 'row',
     alignItems: 'center',

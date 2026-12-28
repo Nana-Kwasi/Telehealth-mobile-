@@ -190,6 +190,7 @@ import SecondOpinionHomeScreen from '../screens/second-opinion/SecondOpinionHome
 import BecomeMemberScreen from '../screens/second-opinion/BecomeMemberScreen';
 import NotificationBellButton from '../components/NotificationBellButton';
 import { ZC } from '../constants/zencare';
+import { ZC_GREEN } from '../constants/therapyGreen';
 import MedPsychSignUpScreen from '../screens/medpsych/MedPsychSignUpScreen';
 import MedPsychPsychiatristsScreen from '../screens/medpsych/MedPsychPsychiatristsScreen';
 import MedPsychBookingScreen from '../screens/medpsych/MedPsychBookingScreen';
@@ -878,11 +879,11 @@ const TherapyDrawerNavigator = ({ profile }) => {
         headerTintColor: ZC.ink,
         headerTitleStyle: { fontWeight: '700', color: ZC.ink },
         drawerStyle: { backgroundColor: ZC.surface },
-        drawerActiveTintColor: ZC.accentDeep,
+        drawerActiveTintColor: ZC_GREEN.accentDeep,
         drawerInactiveTintColor: ZC.ink2,
-        drawerActiveBackgroundColor: ZC.accentWash,
+        drawerActiveBackgroundColor: ZC_GREEN.accentWash,
         drawerLabelStyle: { fontWeight: '600' },
-        sceneContainerStyle: { backgroundColor: ZC.bg },
+        sceneContainerStyle: { backgroundColor: ZC_GREEN.bg },
       }}
     >
       {/* A Second Opinion client bought ONE review, not a programme. They get
@@ -892,7 +893,8 @@ const TherapyDrawerNavigator = ({ profile }) => {
       <TherapyDrawer.Screen
         name="Home"
         component={isSecondOpinion ? SecondOpinionHomeScreen : ClientHomeScreen}
-        options={{ title: isSecondOpinion ? 'My case' : 'Home' }}
+        // The therapy Home draws its own top bar (menu, logo, bell, photo).
+        options={{ title: isSecondOpinion ? 'My case' : 'Home', headerShown: isSecondOpinion }}
       />
       <TherapyDrawer.Screen name="Messages" component={ClientMessagesScreen} />
       <TherapyDrawer.Screen name="Video" component={ClientVideoScreen} />
@@ -934,10 +936,10 @@ const TherapyDrawerNavigator = ({ profile }) => {
         {(props) => <MyWellnessScreen {...props} peopleNoun="therapist" />}
       </TherapyDrawer.Screen>
       <TherapyDrawer.Screen name="TherapyJournal" options={{ title: 'My Journal' }}>
-        {(props) => <JournalScreen {...props} />}
+        {(props) => <JournalScreen {...props} accent={ZC_GREEN.accent} />}
       </TherapyDrawer.Screen>
       <TherapyDrawer.Screen name="TherapyCommunity" options={{ title: 'Community' }}>
-        {(props) => <CommunityScreen {...props} side="therapy" />}
+        {(props) => <CommunityScreen {...props} accent={ZC_GREEN.accent} side="therapy" />}
       </TherapyDrawer.Screen>
       <TherapyDrawer.Screen name="TherapyNotificationPrefs" component={NotificationPreferencesScreen} options={{ title: 'Notification settings' }} />
       <TherapyDrawer.Screen name="Settings" component={ClientSettingsScreen} />
@@ -1281,7 +1283,7 @@ const AppNavigator = () => {
         <Stack.Screen name="IntroHome" component={IntroHomeScreen} options={{ headerShown: false }} />
         <Stack.Screen name="Intent" component={IntentScreen} options={{ headerShown: false }} />
         <Stack.Screen name="Welcome" component={WelcomeScreen} options={{ headerShown: false }} />
-        <Stack.Screen name="Login" component={LoginScreen} options={{ title: 'Login' }} />
+        <Stack.Screen name="Login" component={LoginScreen} options={{ title: 'Login', headerShown: false }} />
         <Stack.Screen name="Questionnaire" component={QuestionnaireScreen} options={{ title: 'Getting to know you' }} />
         <Stack.Screen name="SignUp" component={SignUpScreen} options={{ title: 'Create Account' }} />
         <Stack.Screen name="MatchTherapist" component={MatchTherapistScreen} options={{ title: 'Choose your therapist' }} />

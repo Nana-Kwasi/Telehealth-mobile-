@@ -441,7 +441,7 @@ const TIMES = [['08:00', 'Morning', 'sunny-outline'], ['13:00', 'Midday', 'partl
 
 /** Therapy purple or medical blue, from the menu that opened the screen. */
 const PALETTES = {
-  therapy: { accent: '#5046bd', accent2: '#3f37a0', soft: '#eeedfb', line: '#c9c5f2' },
+  therapy: { accent: '#2f7d43', accent2: '#1d5a30', soft: '#e6f5ea', line: '#b5dcc0' },
   medical: { accent: '#1e6bb8', accent2: '#155a9c', soft: '#e8f1fb', line: '#bfdbfe' },
 };
 

@@ -5,6 +5,7 @@ import {
   ActivityIndicator, RefreshControl, ScrollView,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { GREEN, toGreen } from '../constants/therapyGreen';
 import {
   fetchNotifications, fetchNotification, markNotificationRead,
   markAllNotificationsRead, iconForEvent, timeAgo,
@@ -17,7 +18,11 @@ import {
  * the detail is a few lines, and pushing a screen for it would mean a navigator
  * entry every dashboard would have to register separately.
  */
-export default function NotificationsScreen({ navigation }) {
+export default function NotificationsScreen({ navigation, route }) {
+  // 'Notifications' is the therapy client's route; every other role has its own name.
+  const green = route?.name === 'Notifications';
+  const styles = green ? greenStyles : baseStyles;
+  const accent = green ? GREEN : '#2563eb';
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -69,7 +74,7 @@ export default function NotificationsScreen({ navigation }) {
         </View>
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.detailBody}>
           <View style={styles.detailIcon}>
-            <Ionicons name={iconForEvent(detail.eventType)} size={24} color="#2563eb" />
+            <Ionicons name={iconForEvent(detail.eventType)} size={24} color={accent} />
           </View>
           <Text style={styles.detailTitle}>{detail.title}</Text>
           <Text style={styles.detailTime}>{new Date(detail.createdAt).toLocaleString()}</Text>
@@ -91,7 +96,7 @@ export default function NotificationsScreen({ navigation }) {
       </View>
 
       {loading ? (
-        <View style={styles.center}><ActivityIndicator size="large" color="#2563eb" /></View>
+        <View style={styles.center}><ActivityIndicator size="large" color={accent} /></View>
       ) : (
         <FlatList showsVerticalScrollIndicator={false}
           data={items}
@@ -116,7 +121,7 @@ export default function NotificationsScreen({ navigation }) {
                 <Ionicons
                   name={iconForEvent(item.eventType)}
                   size={17}
-                  color={item.readAt ? '#64748b' : '#1d4ed8'}
+                  color={item.readAt ? '#64748b' : green ? GREEN : '#1d4ed8'}
                 />
               </View>
               <View style={{ flex: 1 }}>
@@ -134,7 +139,7 @@ export default function NotificationsScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
+const baseStyles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#f8fafc' },
   header: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
@@ -176,3 +181,4 @@ const styles = StyleSheet.create({
   detailTime: { fontSize: 12, color: '#94a3b8', marginTop: 4, marginBottom: 16 },
   detailText: { fontSize: 15, color: '#334155', lineHeight: 23 },
 });
+const greenStyles = toGreen(baseStyles);

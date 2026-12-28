@@ -6,8 +6,9 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import ZCGround from '../../components/ZCGround';
 import GlassFill, { glassStyle } from '../../components/GlassFill';
-import { ZC, zcStyles } from '../../constants/zencare';
+import { ZC as BASE_ZC, zcStyles as baseZcStyles } from '../../constants/zencare';
 import { api } from '../../services/apiClient';
+import { ZC_GREEN, toGreen, zcGreenStyles } from '../../constants/therapyGreen';
 import {
   getPushStatus, sendTestPush, registerForPushNotifications,
 } from '../../services/notificationService';
@@ -21,7 +22,11 @@ import {
  * says so, because a switch that looks like it covers everything is worse than
  * no switch at all.
  */
-export default function NotificationPreferencesScreen() {
+export default function NotificationPreferencesScreen({ route }) {
+  const green = route?.name === 'TherapyNotificationPrefs';
+  const styles = green ? greenStyles : baseStyles;
+  const ZC = green ? ZC_GREEN : BASE_ZC;
+  const zcStyles = green ? zcGreenStyles : baseZcStyles;
   const [prefs, setPrefs] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -104,7 +109,7 @@ export default function NotificationPreferencesScreen() {
 
   if (loading) {
     return (
-      <ZCGround>
+      <ZCGround plain={green}>
         <View style={styles.centered}><ActivityIndicator color={ZC.accent} size="large" /></View>
       </ZCGround>
     );
@@ -118,7 +123,7 @@ export default function NotificationPreferencesScreen() {
   ];
 
   return (
-    <ZCGround>
+    <ZCGround plain={green}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
         <View style={zcStyles.badge}><Text style={zcStyles.badgeText}>Notifications</Text></View>
         <Text style={[zcStyles.display, styles.title]}>How we contact you</Text>
@@ -227,6 +232,7 @@ export default function NotificationPreferencesScreen() {
 
 /** One plain true/false fact about push on this device. */
 function StatusLine({ ok, label }) {
+  const styles = baseStyles;
   return (
     <View style={styles.statusLine}>
       <Ionicons
@@ -239,7 +245,7 @@ function StatusLine({ ok, label }) {
   );
 }
 
-const styles = StyleSheet.create({
+const baseStyles = StyleSheet.create({
   centered: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   content: { padding: 20, paddingBottom: 40, gap: 12 },
   title: { marginTop: 12, marginBottom: 6 },
@@ -247,15 +253,15 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 14, paddingHorizontal: 12, gap: 12 },
   rowDivider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: 'rgba(13,13,13,0.09)' },
   rowText: { flex: 1 },
-  rowLabel: { fontSize: 15, fontWeight: '600', color: ZC.ink },
-  rowDesc: { fontSize: 12, color: ZC.ink3, marginTop: 2, lineHeight: 17 },
-  footnote: { fontSize: 12, color: ZC.ink3, paddingHorizontal: 6, lineHeight: 18 },
+  rowLabel: { fontSize: 15, fontWeight: '600', color: BASE_ZC.ink },
+  rowDesc: { fontSize: 12, color: BASE_ZC.ink3, marginTop: 2, lineHeight: 17 },
+  footnote: { fontSize: 12, color: BASE_ZC.ink3, paddingHorizontal: 6, lineHeight: 18 },
 
   deviceCard: { padding: 18, gap: 10, marginTop: 6 },
   statusLine: { flexDirection: 'row', alignItems: 'flex-start', gap: 9 },
   // flex on the text only — never the row, or the icon stretches.
-  statusText: { flex: 1, fontSize: 13.5, color: ZC.ink2, lineHeight: 19 },
-  deviceNote: { fontSize: 12, color: ZC.ink3, lineHeight: 17 },
+  statusText: { flex: 1, fontSize: 13.5, color: BASE_ZC.ink2, lineHeight: 19 },
+  deviceNote: { fontSize: 12, color: BASE_ZC.ink3, lineHeight: 17 },
   deviceActions: { marginTop: 4 },
   deviceBtn: {
     alignSelf: 'flex-start',
@@ -264,5 +270,6 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     backgroundColor: 'rgba(80,70,189,0.10)',
   },
-  deviceBtnText: { fontSize: 13, fontWeight: '700', color: ZC.accent },
+  deviceBtnText: { fontSize: 13, fontWeight: '700', color: BASE_ZC.accent },
 });
+const greenStyles = toGreen(baseStyles);
