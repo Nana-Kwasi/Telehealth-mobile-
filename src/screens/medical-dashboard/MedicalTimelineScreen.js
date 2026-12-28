@@ -23,6 +23,10 @@ const STATUS_CONFIG = {
   PENDING:     { bg: '#fef3c7', text: '#92400e' },
   IN_PROGRESS: { bg: '#dbeafe', text: '#1e40af' },
   COMPLETED:   { bg: '#dcfce7', text: '#14532d' },
+  COLLECTED:   { bg: '#dcfce7', text: '#14532d' },
+  CANCELLED:   { bg: '#f1f5f9', text: '#475569' },
+  REJECTED:    { bg: '#fee2e2', text: '#991b1b' },
+  EXPIRED:     { bg: '#f1f5f9', text: '#475569' },
 };
 
 function groupByDate(items) {
@@ -84,7 +88,8 @@ export default function MedicalTimelineScreen({ navigation }) {
             if (!rx) return;
             const pharmacyDone = rx.pharmacyStatus === 'delivered';
             const patientDone = rx.status === 'completed';
-            evt.status = patientDone ? 'COMPLETED' : (pharmacyDone ? 'IN_PROGRESS' : 'PENDING');
+            // The server now says where it stands (cancelled, part given out …).
+            evt.status = patientDone ? 'COMPLETED' : (evt.status && evt.status !== 'PENDING' ? evt.status : (pharmacyDone ? 'COLLECTED' : 'PENDING'));
             evt.title = `Prescription · Pharmacy: ${pharmacyDone ? 'Delivered' : 'Not delivered'} · Patient: ${patientDone ? 'Completed' : 'Not completed'}`;
           } catch {}
         }));
@@ -122,7 +127,7 @@ export default function MedicalTimelineScreen({ navigation }) {
           <View style={styles.itemHeader}>
             <Text style={[styles.itemTypeLabel, { color: cfg.color }]}>{cfg.label}</Text>
             <View style={[styles.statusPill, { backgroundColor: sc.bg }]}>
-              <Text style={[styles.statusPillText, { color: sc.text }]}>{item.status}</Text>
+              <Text style={[styles.statusPillText, { color: sc.text }]}>{String(item.status || '').replace(/_/g, ' ')}</Text>
             </View>
           </View>
           <Text style={styles.itemTitle}>{item.title}</Text>

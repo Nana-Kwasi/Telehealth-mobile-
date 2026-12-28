@@ -363,7 +363,7 @@ export default function PharmacyRxOpsScreen({ profile, mode = 'branch' }) {
         const canTransfer = !inTransfer && (isParent || med.drugStatus === 'not_available');
         const altReady = !!(altDraft[i] || '').trim() && !!(altRationaleDraft[i] || '').trim();
         const noteReady = !!(noteDraft[i] || '').trim();
-        const stockLocked = saving || !canManage || pendingDoctor || (inTransfer && !isIncomingTransfer);
+        const stockLocked = saving || !!med.pickupDeliveredAt || !canManage || pendingDoctor || (inTransfer && !isIncomingTransfer);
         const reason = (reasonDraft[i] ?? med.partialFillReasoning ?? '');
         const more = moreOpen[i];
 

@@ -21,6 +21,10 @@ const STATUS_COLORS = {
   PENDING:     { bg: '#fef3c7', text: '#92400e' },
   IN_PROGRESS: { bg: '#dbeafe', text: '#1e40af' },
   COMPLETED:   { bg: '#dcfce7', text: '#14532d' },
+  COLLECTED:   { bg: '#dcfce7', text: '#14532d' },
+  CANCELLED:   { bg: '#f1f5f9', text: '#475569' },
+  REJECTED:    { bg: '#fee2e2', text: '#991b1b' },
+  EXPIRED:     { bg: '#f1f5f9', text: '#475569' },
 };
 
 // createdAt may arrive as a Firestore-style { seconds } object OR as an ISO
@@ -78,7 +82,7 @@ export default function DoctorPatientTimelineScreen({ route }) {
           <View style={styles.cardHeader}>
             <Text style={[styles.typeLabel, { color: cfg.color }]}>{cfg.label}</Text>
             <View style={[styles.statusPill, { backgroundColor: sc.bg }]}>
-              <Text style={[styles.statusText, { color: sc.text }]}>{item.status}</Text>
+              <Text style={[styles.statusText, { color: sc.text }]}>{String(item.status || 'PENDING').replace(/_/g, ' ')}</Text>
             </View>
           </View>
           <Text style={styles.title}>{item.title}</Text>
