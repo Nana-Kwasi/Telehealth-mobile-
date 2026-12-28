@@ -1,4 +1,5 @@
 import { IconBubbleMobile } from '../../components/EmptyStateMobile';
+import { collectAt } from '../../utils/pharmacyTransfers';
 import { plainWhen, plainFrequency } from '../../utils/doseTimes';
 import React, { useState, useEffect } from 'react';
 import {
@@ -290,9 +291,9 @@ const MedicalPrescriptionsScreen = () => {
                         {m.alternativeRationale ? ` · Why: ${m.alternativeRationale}` : ''}
                       </Text>
                     ) : null}
-                    {m.drugStatus === 'transferred' && m.transferBranchName ? (
+                    {collectAt(m, viewingRx) ? (
                       <Text style={[styles.altApproved, { color: '#0369a1' }]}>
-                        Collect {m.name || 'this medicine'} at {m.transferBranchName}{m.transferBranchAddress ? `, ${m.transferBranchAddress}` : ''}.
+                        Collect {m.name || 'this medicine'} at {collectAt(m, viewingRx)}.
                       </Text>
                     ) : null}
                     {/* Pharmacy notes reach the patient only once the doctor has approved them. */}
@@ -407,9 +408,9 @@ function RxCard({ rx, onTick, onOpen, onTransferDecision, transferActionKey }) {
             {m.alternativeSuggested && m.drugStatus === 'approved_replacement' && (
               <Text style={styles.altApproved}>✅ Approved replacement: {m.alternativeSuggested} · Approved · Dr. {m.approvedByDoctorName || rx.doctorName || 'Doctor'}{m.alternativeRationale ? ` · Why: ${m.alternativeRationale}` : ''}</Text>
             )}
-            {m.drugStatus === 'transferred' && m.transferBranchName && (
+            {!!collectAt(m, rx) && (
               <Text style={[styles.altApproved, { color: '#0369a1' }]}>
-                Collect {m.name || 'this medicine'} at {m.transferBranchName}{m.transferBranchAddress ? `, ${m.transferBranchAddress}` : ''}.
+                Collect {m.name || 'this medicine'} at {collectAt(m, rx)}.
               </Text>
             )}
             {m.transferRequestStatus === 'superseded' && (

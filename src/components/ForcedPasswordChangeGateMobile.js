@@ -57,6 +57,7 @@ export default function ForcedPasswordChangeGateMobile({ active, userRole, profi
   const [confirmPw, setConfirmPw] = useState('');
   const [pwError, setPwError] = useState('');
   const [pwSaving, setPwSaving] = useState(false);
+  const [show, setShow] = useState(false);
 
   const handleChangePassword = async () => {
     setPwError('');
@@ -95,7 +96,8 @@ export default function ForcedPasswordChangeGateMobile({ active, userRole, profi
             <Text style={styles.pwLabel}>New password</Text>
             <TextInput
               style={styles.pwInput}
-              secureTextEntry
+              secureTextEntry={!show}
+              autoCorrect={false}
               value={newPw}
               onChangeText={setNewPw}
               placeholder="••••••••"
@@ -106,13 +108,17 @@ export default function ForcedPasswordChangeGateMobile({ active, userRole, profi
             <Text style={styles.pwLabel}>Confirm new password</Text>
             <TextInput
               style={styles.pwInput}
-              secureTextEntry
+              secureTextEntry={!show}
+              autoCorrect={false}
               value={confirmPw}
               onChangeText={setConfirmPw}
               placeholder="••••••••"
               autoCapitalize="none"
             />
           </View>
+          <TouchableOpacity onPress={() => setShow((v) => !v)} hitSlop={8} accessibilityRole="button" style={{ alignSelf: 'flex-start', marginBottom: 14 }}>
+            <Text style={styles.pwLabel}>{show ? 'Hide passwords' : 'Show passwords'}</Text>
+          </TouchableOpacity>
           <TouchableOpacity
             style={[styles.pwBtn, pwSaving && { opacity: 0.6 }]}
             onPress={handleChangePassword}

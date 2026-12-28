@@ -1,4 +1,5 @@
 import { IconBubbleMobile } from '../../components/EmptyStateMobile';
+import { collectAt } from '../../utils/pharmacyTransfers';
 import { plainWhen, plainFrequency } from '../../utils/doseTimes';
 import React, { useState, useEffect } from 'react';
 import {
@@ -315,10 +316,10 @@ export default function EPharmacyScreen() {
                         </View>
                       </View>
                     ))}
-                  {meds.filter((m) => m.drugStatus === 'transferred' && m.transferBranchName).map((m, i) => (
+                  {meds.filter((m) => collectAt(m, rx)).map((m, i) => (
                     <View key={`${rx.id}-moved-${i}`} style={styles.transferConsentCard}>
                       <Text style={styles.transferConsentText}>
-                        Collect {m.name || 'this medicine'} at {m.transferBranchName}{m.transferBranchAddress ? `, ${m.transferBranchAddress}` : ''}.
+                        Collect {m.name || 'this medicine'} at {collectAt(m, rx)}.
                       </Text>
                     </View>
                   ))}
@@ -476,9 +477,9 @@ export default function EPharmacyScreen() {
                             {m.alternativeRationale ? ` · Why: ${m.alternativeRationale}` : ''}
                           </Text>
                         ) : null}
-                        {m.drugStatus === 'transferred' && m.transferBranchName ? (
+                        {collectAt(m, viewingRx) ? (
                           <Text style={[styles.altText, { color: '#0369a1' }]}>
-                            Collect {m.name || 'this medicine'} at {m.transferBranchName}{m.transferBranchAddress ? `, ${m.transferBranchAddress}` : ''}.
+                            Collect {m.name || 'this medicine'} at {collectAt(m, viewingRx)}.
                           </Text>
                         ) : null}
                         {m.drugStatus === 'transfer_requested' && m.transferRequestStatus === 'pending_patient' ? (

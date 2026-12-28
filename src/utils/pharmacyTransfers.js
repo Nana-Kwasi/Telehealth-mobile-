@@ -23,7 +23,7 @@ export function transferStage(med) {
     return { key: 'pending_patient', label: 'Awaiting patient approval', tone: 'warn' };
   }
   if (med?.drugStatus === 'transferred') {
-    return { key: 'pending_receipt', label: 'Awaiting receiving branch confirmation', tone: 'info' };
+    return { key: 'pending_receipt', label: 'Awaiting confirmation', tone: 'info' };
   }
   // Carries transfer history but nothing is live any more (e.g. the request was
   // cleared, or the line was reset). Saying "in progress" here would have a
@@ -75,4 +75,11 @@ export function buildTransferRows(prescriptions = [], branchId) {
   });
   rows.sort((a, b) => new Date(b.at || 0) - new Date(a.at || 0));
   return rows;
+}
+
+/** Where the patient collects a medicine that moved to another branch; '' when it did not move or is already handed over. */
+export function collectAt(med, rx) {
+  const status = String(rx?.pharmacyStatus || rx?.rxStatus || '').toLowerCase();
+  if (status === 'delivered' || med?.pickupDeliveredAt || !med?.transferBranchName || !['transferred', 'available'].includes(med.drugStatus)) return '';
+  return [med.transferBranchName, med.transferBranchAddress].filter(Boolean).join(', ');
 }

@@ -375,7 +375,8 @@ export default function PharmacyRxOpsScreen({ profile, mode = 'branch' }) {
               <View style={[styles.banner, styles.bannerInfo]}><Ionicons name="time-outline" size={16} color="#1e40af" />
                 <Text style={[styles.bannerText, { color: '#1e40af' }]}>Transfer to {med.transferRequestBranchName || 'another branch'} is waiting for the patient's approval.</Text></View>
             )}
-            {med.transferBranchName && !isIncomingTransfer && med.transferOutcome !== 'not_received' && (
+            {med.transferBranchName && !isIncomingTransfer && !isTransferTargetHere && !med.pickupDeliveredAt
+              && med.transferOutcome !== 'not_received' && med.drugStatus !== 'not_available' && (
               <View style={[styles.banner, med.transferOutcome === 'received' ? styles.bannerOk : styles.bannerInfo]}>
                 <Ionicons name={med.transferOutcome === 'received' ? 'checkmark-circle' : 'swap-horizontal'} size={16} color={med.transferOutcome === 'received' ? '#166534' : '#1e40af'} />
                 <Text style={[styles.bannerText, { color: med.transferOutcome === 'received' ? '#166534' : '#1e40af' }]}>
@@ -392,7 +393,7 @@ export default function PharmacyRxOpsScreen({ profile, mode = 'branch' }) {
               <View style={[styles.banner, styles.bannerWarn]}><Ionicons name="close-circle-outline" size={16} color="#92400e" />
                 <Text style={[styles.bannerText, { color: '#92400e' }]}>{med.transferFailedByBranchName || 'The other branch'} could not supply it — it is back with you.</Text></View>
             )}
-            {med.transferOutcome === 'received' && isTransferTargetHere && (
+            {med.transferOutcome === 'received' && isTransferTargetHere && med.drugStatus !== 'not_available' && (
               <Text style={styles.doneLine}>✓ Received from {med.transferFromBranchName || 'the sending branch'} and available here.</Text>
             )}
             {med.pickupDeliveredAt && (
