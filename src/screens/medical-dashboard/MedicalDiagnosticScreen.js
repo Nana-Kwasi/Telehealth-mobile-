@@ -10,6 +10,7 @@ import { api, getStoredUserId } from '../../services/apiClient';
 import { MedicalColors as C } from '../../constants/colors';
 import { normalizeDiagnosticOrderStatus, patientMobileStatusStyleKey } from '../../utils/diagnosticOrderStatus';
 import { formatDate } from '../../utils/dateDisplay';
+import LabValuesMobile from '../../components/LabValuesMobile';
 import DiagnosticCodeCardMobile from '../../components/DiagnosticCodeCardMobile';
 
 const STATUS_CONFIG = {
@@ -147,6 +148,7 @@ export default function MedicalDiagnosticScreen({ navigation }) {
                   <View style={{ backgroundColor: '#eff6ff', borderColor: '#bfdbfe', borderWidth: 1.5, borderRadius: 12, padding: 14, marginBottom: 12 }}>
                     <Text style={{ fontWeight: '800', color: '#1e40af', marginBottom: 8 }}>Your result</Text>
                     {res.doctorNote ? (<><Text style={styles.detailLabel}>Note from Dr. {selected.doctorName || 'your doctor'}</Text><Text style={{ color: C.text, marginBottom: 8, lineHeight: 19 }}>{res.doctorNote}</Text></>) : null}
+                    <LabValuesMobile result={res} forPatient />
                     {res.findings ? (<><Text style={styles.detailLabel}>Findings</Text><Text style={{ color: C.text, marginBottom: 8, lineHeight: 19 }}>{res.findings}</Text></>) : null}
                     {res.conclusion ? (<><Text style={styles.detailLabel}>Conclusion</Text><Text style={{ color: C.text, marginBottom: 8, lineHeight: 19 }}>{res.conclusion}</Text></>) : null}
                     {file && /^https?:/i.test(file) ? (

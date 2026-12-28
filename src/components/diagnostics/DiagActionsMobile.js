@@ -208,7 +208,6 @@ function ResultSheet({ type, order, catalogItem, accent, onClose, onDone }) {
     <Sheet visible title={type === 'lab' ? 'Enter lab result' : 'Write scan report'}
       sub={`${order.patientName || 'Patient'} · ${order.testType || ''}${order.accessionNo ? ` · ${order.accessionNo}` : ''}`} onClose={onClose}
       footer={<><Btn label="Cancel" onPress={onClose} accent={accent} /><Btn primary label={anyCritical ? 'Submit & alert' : 'Submit'} busy={busy} disabled={!canSave} onPress={save} accent={accent} /></>}>
-      {anyCritical ? <View style={s.crit}><Text style={s.critText}>🚨 Critical {type === 'lab' ? 'value' : 'finding'} — the doctor gets an urgent alert.</Text></View> : null}
       {type === 'lab' ? (
         <>
           {flagged.map((r, i) => (
@@ -247,6 +246,8 @@ function ResultSheet({ type, order, catalogItem, accent, onClose, onDone }) {
           </View>
         </>
       )}
+      {/* Below the fields, so the rows never move while a value is being typed. */}
+      {anyCritical ? <View style={s.crit}><Text style={s.critText}>🚨 Critical {type === 'lab' ? 'value' : 'finding'} — the doctor gets an urgent alert.</Text></View> : null}
       <Btn label={file ? `📎 ${file.name}` : '📎 Attach report (PDF or photo)'} onPress={pick} accent={accent} />
       <Text style={s.label}>Internal note (not for the patient)</Text>
       <TextInput style={s.input} value={techNote} onChangeText={setTechNote} placeholder="Analyser, QC lot, repeat run…" placeholderTextColor="#94a3b8" />

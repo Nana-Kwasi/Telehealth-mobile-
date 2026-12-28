@@ -18,6 +18,7 @@ import {
 } from 'react-native';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
+import LabValuesMobile from '../../components/LabValuesMobile';
 import DiagnosticCodeCardMobile from '../../components/DiagnosticCodeCardMobile';
 import { api, getStoredUserId } from '../../services/apiClient';
 import { DoctorColors as C } from '../../constants/colors';
@@ -240,8 +241,8 @@ export default function DoctorDiagnosticResultsScreen() {
             <Ionicons name={icon} size={14} color={color} />
             <Text style={[styles.typeText, { color }]}>{item.type?.toUpperCase()}</Text>
           </View>
-          <View style={styles.newBadge}>
-            <Text style={styles.newText}>Result Ready</Text>
+          <View style={[styles.newBadge, item.critical && { backgroundColor: '#dc2626' }]}>
+            <Text style={[styles.newText, item.critical && { color: '#fff' }]}>{item.critical ? 'Critical' : 'Result Ready'}</Text>
           </View>
         </View>
         <Text style={styles.testType}>{item.testType}</Text>
@@ -346,6 +347,7 @@ export default function DoctorDiagnosticResultsScreen() {
               )}
               {selected?.kind === 'result' && (
                 <>
+                  <LabValuesMobile result={selected} />
                   <View style={styles.detailRow}><Text style={styles.detailLabel}>Type</Text><Text style={styles.detailValue}>{selected?.type?.toUpperCase()}</Text></View>
                   <View style={styles.detailRow}><Text style={styles.detailLabel}>Test</Text><Text style={styles.detailValue}>{selected?.testType}</Text></View>
                   <View style={styles.detailRow}><Text style={styles.detailLabel}>Ref</Text><Text style={styles.detailValue}>{rowRef(selected || {}) || '—'}</Text></View>
