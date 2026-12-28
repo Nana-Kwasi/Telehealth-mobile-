@@ -5,7 +5,7 @@ import {
 import { api } from '../../services/apiClient';
 import { getFlow, updateFlow } from '../../services/medpsychFlow';
 import { ZC, zcStyles, ZC_SERIF } from '../../constants/zencare';
-import { therapistFee, formatFee } from '../../utils/therapistFee';
+import { therapistFee, formatFee, seesCouples } from '../../utils/therapistFee';
 import { resolveFileUrl } from '../../utils/mediaUrl';
 
 /**
@@ -43,7 +43,8 @@ export default function MedPsychPsychiatristsScreen({ navigation }) {
       if (!flow.details?.email) { navigation.replace('MedPsychSignUp'); return; }
       setChosen(flow.therapist?.id || null);
       const data = await api('/api/v1/therapists', { authenticated: false }).catch(() => []);
-      setList(Array.isArray(data) ? data : []);
+      const all = Array.isArray(data) ? data : [];
+      setList(flow.therapyType === 'couples' ? all.filter(seesCouples) : all);
       setLoading(false);
     })();
   }, [navigation]);
@@ -53,8 +54,8 @@ export default function MedPsychPsychiatristsScreen({ navigation }) {
       step: 'booking',
       therapist: {
         id: t.id || t.uid,
-        name: t.name || t.fullName || 'Psychiatrist',
-        specialization: t.specialization || t.specialty || 'Psychiatry',
+        name: t.name || t.fullName || (isSecondOpinion ? 'Specialist' : 'Therapist'),
+        specialization: t.specialization || t.specialty || (isSecondOpinion ? 'Psychiatry' : 'Therapist'),
         photoURL: resolveFileUrl(t.photoURL) || null,
         // No invented default — 80 was a made-up price being charged for real.
         rate: therapistFee(t),
@@ -92,7 +93,7 @@ export default function MedPsychPsychiatristsScreen({ navigation }) {
       ) : (
         list.map((t) => {
           const id = t.id || t.uid;
-          const name = t.name || t.fullName || 'Psychiatrist';
+          const name = t.name || t.fullName || (isSecondOpinion ? 'Specialist' : 'Therapist');
           const on = chosen === id;
           return (
             <TouchableOpacity
@@ -115,12 +116,14 @@ export default function MedPsychPsychiatristsScreen({ navigation }) {
                 )}
                 <View style={{ flex: 1 }}>
                   <Text style={styles.docName}>{name}</Text>
-                  <Text style={styles.docSpec}>{t.specialization || t.specialty || 'Psychiatry'}</Text>
+                  <Text style={styles.docSpec}>{t.specialization || t.specialty || (isSecondOpinion ? 'Psychiatry' : 'Therapist')}</Text>
                 </View>
               </View>
               <Text style={styles.docBody} numberOfLines={3}>
                 {t.bio || t.about
-                  || 'Reviews medication and diagnoses for people already under treatment elsewhere.'}
+                  || (isSecondOpinion
+                        ? 'Reviews medication and diagnoses for people already under treatment elsewhere.'
+                        : 'Offers ongoing talking therapy.')}
               </Text>
               <View style={styles.docFoot}>
                 <Text style={styles.rate}>{formatFee(t)}</Text>

@@ -248,8 +248,8 @@ export default function CoupleWaitingPartnerScreen({ navigation, route }) {
               therapyType: 'couples',
               step: 'therapist',
               details: {
-                fullName: (await AsyncStorage.getItem(COUPLE_STORAGE_KEYS.myPartnerName)) || '',
-                email: (await AsyncStorage.getItem(COUPLE_STORAGE_KEYS.myRegistrationEmail)) || '',
+                fullName: draft?.invitedByName || (await AsyncStorage.getItem(COUPLE_STORAGE_KEYS.myPartnerName)) || '',
+                email: draft?.invitedByEmail || (await AsyncStorage.getItem(COUPLE_STORAGE_KEYS.myRegistrationEmail)) || '',
               },
             });
             navigation.replace('MedPsychPsychiatrists', { draftToken });

@@ -60,3 +60,10 @@ export function formatFee(therapist, currency = 'GHS') {
   if (fee === 0) return 'Free';
   return `${currency} ${fee.toLocaleString()}`;
 }
+
+/** May this therapist be offered for couple therapy? Only a stated care list without couples rules them out. */
+export function seesCouples(t) {
+  const raw = t?.careFormats || t?.metadata?.careFormats;
+  const formats = (Array.isArray(raw) ? raw : raw ? String(raw).split(',') : []).map((f) => String(f).toLowerCase());
+  return !formats.length || formats.some((f) => f.includes('couple') || f.includes('marriage'));
+}

@@ -54,6 +54,24 @@ export default function MedPsychBookingScreen({ navigation }) {
     })();
   }, [navigation]);
 
+  const [openTimes, setOpenTimes] = useState(null);   // null while checking
+  const [paidKept, setPaidKept] = useState(false);
+  const [taken, setTaken] = useState(0);              // bumped when a time turns out to be gone
+  const therapistId = flow?.therapist?.id;
+  const isSecondOpinion = (flow?.serviceType || 'medpsych') === 'second_opinion';
+  useEffect(() => {
+    if (!therapistId) return undefined;
+    let live = true;
+    setOpenTimes(null);
+    api(`/api/v1/therapists/${therapistId}/open-times?day=${day}&times=${SLOTS.join(',')}&minutes=50`, { authenticated: false })
+      .then((r) => { if (live) setOpenTimes(r?.times || []); })
+      .catch(() => { if (live) setOpenTimes(SLOTS); });   // the server checks again before any payment
+    return () => { live = false; };
+  }, [therapistId, day, taken]);
+  useEffect(() => {
+    if (openTimes && time && !openTimes.includes(time)) setTime('');
+  }, [openTimes, time]);
+
   // Carried from the selection step, which read it through therapistFee.
   const rate = Number(flow?.therapist?.rate ?? 0);
 
@@ -94,12 +112,21 @@ export default function MedPsychBookingScreen({ navigation }) {
       // leaves any way other than tapping Done, which is how a real payment
       // succeeded on Paystack while the app sat waiting and never booked.
       // payForBooking polls the verify endpoint instead — see services/paystack.
-      const paid = await payForBooking({
-        email: flow.details.email,
-        amount: rate,
-        purpose: 'medpsych',
-        metadata: { therapistId: flow.therapist.id },
-      });
+      // Paid already, but the first time was taken: use that payment, never charge twice.
+      const prior = (await getFlow())?.payment;
+      if (prior?.paid && prior.therapistId && prior.therapistId !== flow.therapist.id) {
+        Alert.alert('Already paid', 'You have already paid for a session with another therapist. Go back and choose them again, or contact support.');
+        setBusy(false);
+        return;
+      }
+      const paid = prior?.paid && prior.reference
+        ? { ok: true, reference: prior.reference, amount: prior.amount, currency: prior.currency }
+        : await payForBooking({
+          email: flow.details.email,
+          amount: rate,
+          purpose: 'medpsych',
+          metadata: { therapistId: flow.therapist.id, scheduledAt: `${day}T${time}:00`, durationMinutes: 50 },
+        });
 
       if (!paid.ok) {
         Alert.alert('Payment not completed', paid.reason || 'You have not been charged for an account.');
@@ -115,7 +142,7 @@ export default function MedPsychBookingScreen({ navigation }) {
           sessionType: 'video',
           reasonForVisit: reason.trim(),
         },
-        payment: { reference: paid.reference, amount: paid.amount, currency: paid.currency },
+        payment: { reference: paid.reference, amount: paid.amount, currency: paid.currency, paid: true, therapistId: flow.therapist.id },
       });
 
       // A couple sign-up commits its DRAFT instead: two accounts, one couple,
@@ -195,7 +222,12 @@ export default function MedPsychBookingScreen({ navigation }) {
       // booking existed, and the app simply never moved.
       navigation.reset({ index: 0, routes: [{ name: 'Main' }] });
     } catch (e) {
-      Alert.alert('Could not complete', e?.message || 'Please try again.');
+      const kept = (await getFlow().catch(() => null))?.payment?.paid;
+      setTaken((n) => n + 1);
+      setPaidKept(Boolean(kept));
+      Alert.alert('Could not complete', kept
+        ? `${e?.message || 'The booking did not finish.'} Your payment is safe: choose a time and finish booking, you will not be charged again.`
+        : e?.message || 'Please try again.');
       setBusy(false);
     }
   };
@@ -213,7 +245,7 @@ export default function MedPsychBookingScreen({ navigation }) {
       </View>
 
       <Text style={[zcStyles.display, styles.title]}>Book your</Text>
-      <Text style={[zcStyles.display, styles.titleEm]}>consultation.</Text>
+      <Text style={[zcStyles.display, styles.titleEm]}>{isSecondOpinion ? 'consultation.' : 'session.'}</Text>
 
       <View style={[zcStyles.card, styles.card]}>
         <Text style={zcStyles.eyebrow}>Pick a day</Text>
@@ -231,7 +263,9 @@ export default function MedPsychBookingScreen({ navigation }) {
 
         <Text style={[zcStyles.eyebrow, { marginTop: 18 }]}>Pick a time</Text>
         <View style={styles.slotWrap}>
-          {SLOTS.map((t) => (
+          {openTimes === null ? <Text style={zcStyles.meta}>Checking times…</Text> : null}
+          {openTimes?.length === 0 ? <Text style={zcStyles.meta}>No times left on this day. Please choose another day.</Text> : null}
+          {(openTimes || []).map((t) => (
             <TouchableOpacity
               key={t}
               style={[styles.slot, time === t && styles.slotOn]}
@@ -244,27 +278,27 @@ export default function MedPsychBookingScreen({ navigation }) {
 
         <View style={zcStyles.rule} />
 
-        <Text style={zcStyles.label}>What would you like reviewed?</Text>
+        <Text style={zcStyles.label}>{isSecondOpinion ? 'What would you like reviewed?' : 'What would you like help with? (optional)'}</Text>
         <TextInput
           style={[zcStyles.input, styles.textarea]}
           value={reason}
           onChangeText={setReason}
           multiline
-          placeholder="e.g. I take sertraline 50mg and would like a second view on the dose."
+          placeholder={isSecondOpinion ? 'e.g. I take sertraline 50mg and would like a second view on the dose.' : 'e.g. I have been feeling low and not sleeping well.'}
           placeholderTextColor={ZC.faint}
         />
       </View>
 
       <View style={[zcStyles.card, styles.card]}>
         <Text style={zcStyles.eyebrow}>Summary</Text>
-        <Row label="Psychiatrist" value={flow.therapist?.name} />
+        <Row label={isSecondOpinion ? 'Specialist' : 'Therapist'} value={flow.therapist?.name} />
         <Row label="When" value={`${days.find((d) => d.ymd === day)?.label}${time ? `, ${time}` : ''}`} />
         <Row label="Length" value="50 minutes" />
         <View style={styles.totalRow}>
           <Text style={styles.totalLabel}>Total</Text>
           <Text style={styles.totalValue}>GHS {rate.toFixed(2)}</Text>
         </View>
-        <FollowUpOffer clinicianId={getFlow()?.therapist?.id} />
+        <FollowUpOffer clinicianId={flow.therapist?.id} />
 
         <TouchableOpacity
           style={[zcStyles.btnPrimary, { marginTop: 18 }, (busy || !time) && { opacity: 0.5 }]}
@@ -272,7 +306,7 @@ export default function MedPsychBookingScreen({ navigation }) {
           disabled={busy || !time}
         >
           <Text style={zcStyles.btnPrimaryText}>
-            {busy ? 'Completing…' : `Pay GHS ${rate.toFixed(0)} and book`}
+            {busy ? 'Completing…' : paidKept ? 'Finish booking (already paid)' : `Pay GHS ${rate.toFixed(0)} and book`}
           </Text>
         </TouchableOpacity>
 

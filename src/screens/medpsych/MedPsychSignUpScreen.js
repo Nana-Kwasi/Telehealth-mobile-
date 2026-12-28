@@ -222,7 +222,7 @@ export default function MedPsychSignUpScreen({ navigation, route }) {
             disabled={!detailsComplete || !policiesDone}
             activeOpacity={0.85}
           >
-            <Text style={zcStyles.btnPrimaryText}>Choose a psychiatrist</Text>
+            <Text style={zcStyles.btnPrimaryText}>Continue</Text>
           </TouchableOpacity>
 
           {!policiesDone && (

@@ -22,6 +22,15 @@ import {
 import { mergeLocationProfile, fetchAuthLocationProfile } from '../../utils/locationProfile';
 import { useCoupleSignOutHeader } from '../../hooks/useCoupleSignOutHeader';
 
+const STATUS_LABELS = {
+  pending: 'Waiting for your partner',
+  waiting_intake: 'Waiting for your partner',
+  matching: 'Ready to choose a therapist',
+  therapist_proposed: 'Therapist waiting for confirmation',
+  matched: 'Therapist chosen',
+  active: 'Therapist chosen',
+};
+
 export default function CoupleDashboardScreen({ navigation, route }) {
   useCoupleSignOutHeader(navigation);
   const coupleId = route.params?.coupleId;
@@ -96,7 +105,7 @@ export default function CoupleDashboardScreen({ navigation, route }) {
       <View style={styles.card}>
         <Text style={styles.cardTitle}>Couple profile</Text>
         <Row label="Relationship" value={couple?.relationshipType} />
-        <Row label="Status" value={couple?.status} />
+        <Row label="Status" value={STATUS_LABELS[couple?.status] || couple?.status} />
         <Row
           label="Your intake"
           value={data?.myRole === 'partnerA' ? (couple?.partnerA?.intakeComplete ? 'Complete' : 'Incomplete') : couple?.partnerB?.intakeComplete ? 'Complete' : 'Incomplete'}
@@ -105,7 +114,7 @@ export default function CoupleDashboardScreen({ navigation, route }) {
           label="Your consent"
           value={data?.myRole === 'partnerA' ? (couple?.partnerA?.consentComplete ? 'Signed' : 'Pending') : couple?.partnerB?.consentComplete ? 'Signed' : 'Pending'}
         />
-        <Row label={`${other} intake`} value={couple?.partnerA?.intakeComplete && couple?.partnerB?.intakeComplete ? 'Complete' : 'Pending'} />
+        <Row label={`${other}: intake`} value={data?.waitingForPartner ? 'Pending' : 'Complete'} />
         {couple?.therapistName ? <Row label="Therapist" value={couple.therapistName} /> : null}
       </View>
 
@@ -119,7 +128,7 @@ export default function CoupleDashboardScreen({ navigation, route }) {
         </TouchableOpacity>
       ) : null}
 
-      {browse && !proposal?.therapistId ? (
+      {browse && !proposal?.therapistId && !couple?.therapistId ? (
         <TouchableOpacity style={styles.primaryBtn} onPress={() => navigation.navigate('MatchTherapist', { coupleId: couple.id, therapyType: 'couples' })}>
           <Text style={styles.primaryBtnText}>Browse therapists</Text>
         </TouchableOpacity>
