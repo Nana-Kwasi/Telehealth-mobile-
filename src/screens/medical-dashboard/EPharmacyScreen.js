@@ -1,5 +1,5 @@
 import { IconBubbleMobile } from '../../components/EmptyStateMobile';
-import { doseWhen } from '../../utils/doseTimes';
+import { plainWhen, plainFrequency } from '../../utils/doseTimes';
 import React, { useState, useEffect } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity,
@@ -467,7 +467,7 @@ export default function EPharmacyScreen() {
                     <View key={i} style={styles.medRow}>
                       <View style={{ flex: 1 }}>
                         <Text style={styles.medName}>{m.name}{m.strength ? ` (${m.strength})` : ''}</Text>
-                        <Text style={styles.medDetail}>{[m.dosage, m.frequency, doseWhen(m), [m.duration, m.durationUnit].filter(Boolean).join(' ')].filter(Boolean).join(' · ')}</Text>
+                        <Text style={styles.medDetail}>{[m.dosage, plainFrequency(m.frequency), plainWhen(m), [m.duration, m.durationUnit].filter(Boolean).join(' ')].filter(Boolean).join(' · ')}</Text>
                         {m.alternativeSuggested ? (
                           <Text style={styles.altText}>
                             🔁 Alt: {m.alternativeSuggested}{m.drugStatus === 'approved_replacement'

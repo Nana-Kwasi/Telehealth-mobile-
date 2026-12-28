@@ -89,10 +89,10 @@ const MedicalVideoScreen = ({ navigation }) => {
         </View>
       </View>
 
-      {/* Confirmed / Ready to Join */}
+      {/* Confirmed calls */}
       {upcoming.length > 0 && (
         <>
-          <Text style={styles.sectionTitle}>Ready to Join</Text>
+          <Text style={styles.sectionTitle}>Upcoming calls</Text>
           {upcoming.map((appt) => (
             (() => {
               // A call that has come and gone used to look exactly like

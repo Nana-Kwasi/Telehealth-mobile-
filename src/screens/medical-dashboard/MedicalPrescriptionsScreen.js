@@ -1,5 +1,5 @@
 import { IconBubbleMobile } from '../../components/EmptyStateMobile';
-import { doseWhen } from '../../utils/doseTimes';
+import { plainWhen, plainFrequency } from '../../utils/doseTimes';
 import React, { useState, useEffect } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity,
@@ -281,7 +281,7 @@ const MedicalPrescriptionsScreen = () => {
                 {(viewingRx.medications || []).map((m, i) => (
                   <View key={i} style={styles.rxDetails}>
                     <Text style={styles.rxDetailLabel}>{m.name || 'Medication'}{m.strength ? ` (${m.strength})` : ''}</Text>
-                    <Text style={styles.rxDetailValue}>{[m.dosage, m.frequency, doseWhen(m), m.duration].filter(Boolean).join(' · ') || '—'}</Text>
+                    <Text style={styles.rxDetailValue}>{[m.dosage, plainFrequency(m.frequency), plainWhen(m), m.duration].filter(Boolean).join(' · ') || '—'}</Text>
                     {m.alternativeSuggested ? (
                       <Text style={m.drugStatus === 'approved_replacement' ? styles.altApproved : styles.altSuggested}>
                         🔁 {m.alternativeSuggested} {m.drugStatus === 'approved_replacement'
@@ -392,8 +392,8 @@ function RxCard({ rx, onTick, onOpen, onTransferDecision, transferActionKey }) {
           <View key={i} style={styles.rxDetails}>
             {i > 0 && <Text style={[styles.rxDetailLabel, { marginBottom: 4 }]}>{m.name}</Text>}
             {m.dosage ? <View style={styles.rxDetailRow}><Text style={styles.rxDetailLabel}>Dosage</Text><Text style={styles.rxDetailValue}>{m.dosage}</Text></View> : null}
-            {m.frequency ? <View style={styles.rxDetailRow}><Text style={styles.rxDetailLabel}>Frequency</Text><Text style={styles.rxDetailValue}>{m.frequency}</Text></View> : null}
-            {doseWhen(m) ? <View style={styles.rxDetailRow}><Text style={styles.rxDetailLabel}>When</Text><Text style={styles.rxDetailValue}>{doseWhen(m)}</Text></View> : null}
+            {m.frequency ? <View style={styles.rxDetailRow}><Text style={styles.rxDetailLabel}>Frequency</Text><Text style={styles.rxDetailValue}>{plainFrequency(m.frequency)}</Text></View> : null}
+            {plainWhen(m) ? <View style={styles.rxDetailRow}><Text style={styles.rxDetailLabel}>When</Text><Text style={styles.rxDetailValue}>{plainWhen(m)}</Text></View> : null}
             {m.duration ? <View style={styles.rxDetailRow}><Text style={styles.rxDetailLabel}>Duration</Text><Text style={styles.rxDetailValue}>{m.duration}</Text></View> : null}
             {m.quantity ? <View style={styles.rxDetailRow}><Text style={styles.rxDetailLabel}>Quantity</Text><Text style={styles.rxDetailValue}>{m.quantity}{m.quantityUnit ? ` ${m.quantityUnit}` : ''}</Text></View> : null}
             {ds && (

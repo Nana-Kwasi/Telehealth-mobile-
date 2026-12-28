@@ -1,5 +1,5 @@
 import { IconBubbleMobile } from '../../components/EmptyStateMobile';
-import { doseWhen } from '../../utils/doseTimes';
+import { plainWhen, plainFrequency } from '../../utils/doseTimes';
 import React, { useState, useEffect } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity,
@@ -167,8 +167,8 @@ const MedicalHistoryScreen = () => {
                   {meds.map((m, i) => (
                     <View key={i}>
                       {m.dosage && <View style={styles.rxRow}><Text style={styles.rxLabel}>Dosage</Text><Text style={styles.rxValue}>{m.dosage}</Text></View>}
-                      {m.frequency && <View style={styles.rxRow}><Text style={styles.rxLabel}>Frequency</Text><Text style={styles.rxValue}>{m.frequency}</Text></View>}
-                      {!!doseWhen(m) && <View style={styles.rxRow}><Text style={styles.rxLabel}>When</Text><Text style={styles.rxValue}>{doseWhen(m)}</Text></View>}
+                      {m.frequency && <View style={styles.rxRow}><Text style={styles.rxLabel}>Frequency</Text><Text style={styles.rxValue}>{plainFrequency(m.frequency)}</Text></View>}
+                      {!!plainWhen(m) && <View style={styles.rxRow}><Text style={styles.rxLabel}>When</Text><Text style={styles.rxValue}>{plainWhen(m)}</Text></View>}
                       {m.duration && <View style={styles.rxRow}><Text style={styles.rxLabel}>Duration</Text><Text style={styles.rxValue}>{m.duration}</Text></View>}
                     </View>
                   ))}

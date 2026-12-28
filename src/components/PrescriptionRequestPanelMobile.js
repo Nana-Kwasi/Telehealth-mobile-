@@ -98,7 +98,7 @@ export default function PrescriptionRequestPanelMobile({ onChanged }) {
   const clinicians = opts.clinicians || [];
 
   return (
-    <View style={{ marginHorizontal: 16, marginBottom: 12, gap: 10 }}>
+    <View style={{ marginBottom: 12, gap: 10 }}>
       {/* Verified phone for SMS codes and updates (hidden until SMS is set up). */}
       <PhoneForSmsMobile />
       <View style={s.card}>

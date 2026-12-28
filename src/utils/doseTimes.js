@@ -43,3 +43,22 @@ export function doseWhen(med) {
   const times = Array.isArray(med?.schedule) ? med.schedule.join(', ') : '';
   return [times, med?.specialInstructions].filter(Boolean).join(' · ');
 }
+
+const PLAIN = {
+  'BID (2x/day)': 'Twice a day', 'TID (3x/day)': '3 times a day', 'Once per Day': 'Once a day',
+};
+
+/** Prescriber's shorthand in words a patient knows: "Q8H (every 8h)" is "Every 8 hours". */
+export function plainFrequency(frequency) {
+  const every = /^Q\d+H \(every (\d+)h\)$/.exec(frequency || '');
+  return every ? `Every ${every[1]} hours` : PLAIN[frequency] || frequency || '';
+}
+
+/** When to take it, for the patient: the times if known, otherwise what the prescriber wrote. */
+export function plainWhen(med) {
+  const times = Array.isArray(med?.schedule) ? med.schedule.join(', ') : '';
+  const note = (med?.specialInstructions || '').trim();
+  const shorthand = /^(nocte|noct|qhs|hs|mane|qam)$/i.test(note);
+  if (shorthand) return times || (/^(mane|qam)$/i.test(note) ? 'In the morning' : 'At night');
+  return [times, note].filter(Boolean).join(' · ');
+}

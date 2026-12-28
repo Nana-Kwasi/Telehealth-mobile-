@@ -73,10 +73,10 @@ export function getCallWindow(appt, now = new Date()) {
 
 /** "in 3 days" / "in 4 hrs" / "in 12 min" — how long until the call opens. */
 function formatWait(ms) {
-  const mins = Math.max(1, Math.round(ms / MIN));
+  const mins = Math.max(1, Math.ceil(ms / MIN));
   if (mins < 60) return `in ${mins} min`;
-  const hrs = Math.round(mins / 60);
+  const hrs = Math.floor(mins / 60);
   if (hrs < 24) return `in ${hrs} hr${hrs === 1 ? '' : 's'}`;
-  const days = Math.round(hrs / 24);
+  const days = Math.floor(hrs / 24);
   return `in ${days} day${days === 1 ? '' : 's'}`;
 }
