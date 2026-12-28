@@ -30,7 +30,10 @@ export default function RxHoldAndDispenseMobile({ rx, onChanged, backRoute }) {
     api(`/api/v1/insurance/pharmacy/prescriptions/${rx.id}`).then(d => {
       const usable = (d?.cards || []).filter(c => c.status === 'VERIFIED' && c.pharmacyInNetwork);
       setCards(usable);
-      if (usable.length) setCardId((usable.find(c => c.isDefault) || usable[0]).id);
+      // The card the prescriber attached comes first, and means the insurer is paying.
+      const prescribed = usable.find(c => c.prescribed);
+      if (usable.length) setCardId((prescribed || usable.find(c => c.isDefault) || usable[0]).id);
+      if (prescribed) setPayer('INSURANCE');
     }).catch(() => {});
   }, [rx?.id]);
   const insuredLines = () => Object.entries(amounts)

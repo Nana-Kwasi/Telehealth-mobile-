@@ -360,7 +360,7 @@ const BranchDrawerNavigator = ({ profile }) => (
     }}
   >
     <BranchDrawer.Screen name="BranchHome"          options={{ title: 'Branch Dashboard' }}>
-      {() => <BranchHomeScreen profile={profile} />}
+      {(props) => <BranchHomeScreen {...props} profile={profile} />}
     </BranchDrawer.Screen>
     <BranchDrawer.Screen name="BranchPrescriptions" options={{ title: 'Prescriptions' }}>
       {() => <BranchPrescriptionsScreen profile={profile} />}

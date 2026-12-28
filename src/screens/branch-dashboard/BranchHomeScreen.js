@@ -2,7 +2,7 @@ import useReloadOnReturn from '../../hooks/useReloadOnReturn';
 import React, { useState, useEffect } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, ActivityIndicator,
-  RefreshControl,
+  RefreshControl, TouchableOpacity,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { api } from '../../services/apiClient';
@@ -55,11 +55,12 @@ export default function BranchHomeScreen({ profile, navigation }) {
         ) : (
           <View style={styles.statsGrid}>
             {STATS.map(s => (
-              <View key={s.label} style={styles.statCard}>
+              <TouchableOpacity key={s.label} style={styles.statCard} activeOpacity={0.75} accessibilityRole="button"
+                accessibilityLabel={`${s.label}: ${s.value}. Open prescriptions`} onPress={() => navigation.navigate('BranchPrescriptions')}>
                 <Ionicons name={s.icon} size={28} color={s.color} />
                 <Text style={[styles.statValue, { color: s.color }]}>{s.value}</Text>
                 <Text style={styles.statLabel}>{s.label}</Text>
-              </View>
+              </TouchableOpacity>
             ))}
           </View>
         )}
