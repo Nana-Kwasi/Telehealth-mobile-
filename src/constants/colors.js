@@ -147,12 +147,12 @@ export const ScanColors = {
 // Ground values are sampled from assets/zencare-emblem.png — the artwork ships
 // with its navy baked in, so the app's navy has to be that same navy.
 export const TherapistColors = {
-  primary: '#5046bd',         // Violet — the only saturated accent (5.64:1 on white)
-  primaryDark: '#3f3796',     // Deeper violet, for pressed states and chrome (7.85:1)
-  primaryLight: '#7870e8',    // The raw sampled violet — borders and icon tiles only, 3.98:1
-  secondary: '#7870e8',
-  accent: '#5046bd',
-  background: '#eceaf2',      // Warm off-white page ground
+  primary: '#2f7d43',         // NessaHub green — the only saturated accent (5.1:1 on white)
+  primaryDark: '#1d4a2c',     // Deeper green, for pressed states and chrome
+  primaryLight: '#4fa565',    // Borders and icon tiles only
+  secondary: '#4fa565',
+  accent: '#2f7d43',
+  background: '#f5f5f5',      // Smoke-white page ground
   surface: '#ffffff',         // Card — sits above the ground
   // ── Ink ramp ────────────────────────────────────────────────────────────
   // These were ALL pure white for the navy ground. On the light ground white
@@ -169,11 +169,11 @@ export const TherapistColors = {
   error: '#8c322d',
   info: '#2f5d7d',
   border: 'rgba(16,16,16,0.10)',
-  shadow: 'rgba(38, 34, 70, 0.10)',
+  shadow: 'rgba(23, 64, 42, 0.10)',
   overlay: 'rgba(13, 13, 13, 0.45)',
   cardBg: '#ffffff',
   sidebarBg: '#ffffff',       // The drawer is a light rail now, not a dark one
-  activeItem: '#5046bd',      // Violet on white — reads clearly
+  activeItem: '#2f7d43',      // Green on white
   inactiveItem: '#3d3d3d',    // Dark enough that drawer labels stay legible
 };
 

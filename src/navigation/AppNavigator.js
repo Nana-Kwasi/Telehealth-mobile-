@@ -722,21 +722,21 @@ const TherapistDrawerNavigator = ({ profile }) => {
         // One line puts the bell on every screen in this navigator. It was
         // previously unreachable: the screen was registered but nothing
         // anywhere linked to it.
-        headerRight: () => <NotificationBellButton screen="TherapistNotifications" tint={ZC.ink} />,
-        headerStyle: { backgroundColor: ZC.surface },
+        headerRight: () => <NotificationBellButton screen="TherapistNotifications" tint={ZC_GREEN.ink} />,
+        headerStyle: { backgroundColor: ZC_GREEN.surface },
         // Dark: the header is white now, so the back arrow and the hamburger
         // were painting white on white and vanished entirely.
-        headerTintColor: ZC.ink,
-        headerTitleStyle: { fontWeight: '700', color: ZC.ink },
-        drawerStyle: { backgroundColor: ZC.surface, width: 280 },
-        drawerActiveTintColor: ZC.accentDeep,
-        drawerInactiveTintColor: ZC.ink2,
-        drawerActiveBackgroundColor: ZC.accentWash,
+        headerTintColor: ZC_GREEN.ink,
+        headerTitleStyle: { fontWeight: '700', color: ZC_GREEN.ink },
+        drawerStyle: { backgroundColor: ZC_GREEN.surface, width: 280 },
+        drawerActiveTintColor: ZC_GREEN.accentDeep,
+        drawerInactiveTintColor: ZC_GREEN.ink2,
+        drawerActiveBackgroundColor: ZC_GREEN.accentWash,
         drawerLabelStyle: { fontWeight: '600' },
-        sceneContainerStyle: { backgroundColor: ZC.bg },
+        sceneContainerStyle: { backgroundColor: ZC_GREEN.bg },
       }}
     >
-      <TherapistDrawer.Screen name="TherapistHome" options={{ title: 'Dashboard' }}>
+      <TherapistDrawer.Screen name="TherapistHome" options={{ title: 'Dashboard', headerShown: false }}>
         {(props) => <TherapistHomeScreen {...props} profile={profile} />}
       </TherapistDrawer.Screen>
       <TherapistDrawer.Screen name="TherapistClients" options={{ title: 'My Clients', headerShown: false }}>
@@ -777,7 +777,7 @@ const TherapistDrawerNavigator = ({ profile }) => {
         {(props) => <ReferralComposerScreen {...props} role="THERAPIST" />}
       </TherapistDrawer.Screen>
       <TherapistDrawer.Screen name="TherapistEarnings" options={{ title: 'Earnings' }}>
-        {(props) => <EarningsScreen {...props} serviceKey="therapy" accent="#4f46e5" />}
+        {(props) => <EarningsScreen {...props} serviceKey="therapy" accent="#2f7d43" />}
       </TherapistDrawer.Screen>
       <TherapistDrawer.Screen name="TherapistTransfers" options={{ title: 'Transfers' }}>
         {(props) => <TransfersScreen {...props} role="THERAPIST" />}

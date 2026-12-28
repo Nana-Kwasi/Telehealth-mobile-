@@ -254,7 +254,7 @@ export default function TherapistScheduleCallModal({
         // was invisible. The simulator was in light mode, which is why it only
         // showed up on real hardware.
         themeVariant="light"
-        accentColor="#5046bd"
+        accentColor="#2f7d43"
           value={scheduleDateTime}
           mode={schedulePicker}
           display="default"
@@ -307,7 +307,7 @@ function InlineDateTimePicker({ title, value, mode, minimumDate, onConfirm, onCa
         // was invisible. The simulator was in light mode, which is why it only
         // showed up on real hardware.
         themeVariant="light"
-        accentColor="#5046bd"
+        accentColor="#2f7d43"
         value={draft}
         mode={mode}
         display={Platform.OS === 'ios' ? 'spinner' : 'default'}

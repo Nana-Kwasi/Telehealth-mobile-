@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useContext } from 'react';
+import { NavigationRouteContext } from '@react-navigation/native';
 import { View, ImageBackground, StyleSheet } from 'react-native';
 import { ZC } from '../constants/zencare';
 
@@ -23,8 +24,9 @@ import { ZC } from '../constants/zencare';
  * a fixed scene, which is the effect in the reference.
  */
 export default function ZCGround({ children, style, plain = false }) {
-  // Therapy clients: smoke white, no lavender artwork.
-  if (plain) return <View style={[styles.root, styles.plain, style]}>{children}</View>;
+  // Therapy clients and therapists: smoke white, no lavender artwork.
+  const route = useContext(NavigationRouteContext);
+  if (plain || route?.name?.startsWith('Therapist')) return <View style={[styles.root, styles.plain, style]}>{children}</View>;
   return (
     <ImageBackground
       source={require('../../assets/zc-ground.jpg')}

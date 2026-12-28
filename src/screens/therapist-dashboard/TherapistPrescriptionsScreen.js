@@ -1303,8 +1303,8 @@ export default function TherapistPrescriptionsScreen() {
               </View>
 
               {/* Insurance cover, cheaper same-ingredient options, diagnosis fit. */}
-              {!editing && <RxInsurancePickerMobile patientId={form.patientId} value={rxCardId} onChange={setRxCardId} accent={'#5046bd'} />}
-              <RxAdviceMobile patientId={form.patientId} patientName={form.patientName} medications={form.medications} diagnosis={form.diagnosis} accent={'#5046bd'}
+              {!editing && <RxInsurancePickerMobile patientId={form.patientId} value={rxCardId} onChange={setRxCardId} accent={'#2f7d43'} />}
+              <RxAdviceMobile patientId={form.patientId} patientName={form.patientName} medications={form.medications} diagnosis={form.diagnosis} accent={'#2f7d43'}
                 onSwitch={(i, name, strength) => i >= 0 && setForm(p => ({ ...p, medications: p.medications.map((m, j) => (j === i ? { ...m, name, strength: strength || m.strength } : m)) }))} />
               {/* Medications */}
               <View style={styles.fieldGroup}>

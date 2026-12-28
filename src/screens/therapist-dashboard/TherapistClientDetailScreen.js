@@ -1120,16 +1120,16 @@ const styles = StyleSheet.create({
   rxBtn: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
     paddingVertical: 13, borderRadius: 999, marginBottom: 12,
-    backgroundColor: '#5046bd',
+    backgroundColor: '#2f7d43',
   },
   rxBtnText: { color: '#ffffff', fontSize: 14.5, fontWeight: '800' },
   caseBox: {
     padding: 14,
     marginBottom: 12,
     borderRadius: 14,
-    backgroundColor: 'rgba(80,70,189,0.07)',
+    backgroundColor: 'rgba(47, 125, 67,0.07)',
     borderWidth: 1,
-    borderColor: 'rgba(80,70,189,0.22)',
+    borderColor: 'rgba(47, 125, 67,0.22)',
     gap: 8,
   },
   caseTitle: {
@@ -1137,7 +1137,7 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     letterSpacing: 0.6,
     textTransform: 'uppercase',
-    color: '#3f3796',
+    color: '#1d4a2c',
   },
   caseRow: { gap: 2 },
   caseLabel: { fontSize: 12, fontWeight: '600', color: '#44474f' },

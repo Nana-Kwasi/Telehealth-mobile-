@@ -897,7 +897,7 @@ function DatePickerSheet({ visible, title, value, mode, minimumDate, maximumDate
         // was invisible. The simulator was in light mode, which is why it only
         // showed up on real hardware.
         themeVariant="light"
-        accentColor="#5046bd"
+        accentColor="#2f7d43"
         value={value}
         mode={mode}
         display="default"
@@ -931,7 +931,7 @@ function DatePickerSheet({ visible, title, value, mode, minimumDate, maximumDate
         // was invisible. The simulator was in light mode, which is why it only
         // showed up on real hardware.
         themeVariant="light"
-        accentColor="#5046bd"
+        accentColor="#2f7d43"
             value={draft}
             mode={mode}
             display="spinner"

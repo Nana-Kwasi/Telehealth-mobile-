@@ -546,7 +546,7 @@ export default function TherapistVideoScreen({ navigation, profile }) {
         // was invisible. The simulator was in light mode, which is why it only
         // showed up on real hardware.
         themeVariant="light"
-        accentColor="#5046bd"
+        accentColor="#2f7d43"
           value={scheduleDate}
           mode="date"
           display={Platform.OS === 'ios' ? 'spinner' : 'default'}
@@ -564,7 +564,7 @@ export default function TherapistVideoScreen({ navigation, profile }) {
         // was invisible. The simulator was in light mode, which is why it only
         // showed up on real hardware.
         themeVariant="light"
-        accentColor="#5046bd"
+        accentColor="#2f7d43"
           value={scheduleDate}
           mode="time"
           display={Platform.OS === 'ios' ? 'spinner' : 'default'}

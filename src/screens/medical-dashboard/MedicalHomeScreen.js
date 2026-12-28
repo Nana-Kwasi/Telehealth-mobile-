@@ -513,6 +513,54 @@ const MedicalHomeScreen = ({ navigation }) => {
           )}
         </View>
       </View>
+
+      {/* New booking banner */}
+      {newBookingDoctor && (
+        <View style={styles.bookingBanner}>
+          <View style={styles.bookingBannerAvatar}>
+            <Text style={styles.bookingBannerAvatarText}>
+              {(newBookingDoctor.doctorName || 'D')[0].toUpperCase()}
+            </Text>
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.bookingBannerTitle}>
+              Appointment booked with Dr. {newBookingDoctor.doctorName}
+            </Text>
+            {newBookingDoctor.date ? (
+              <Text style={styles.bookingBannerSub}>
+                {newBookingDoctor.date}{newBookingDoctor.time ? ' at ' + newBookingDoctor.time : ''} · Awaiting confirmation
+              </Text>
+            ) : null}
+          </View>
+          <View style={styles.bookingBannerBadge}>
+            <Text style={styles.bookingBannerBadgeText}>Pending</Text>
+          </View>
+        </View>
+      )}
+
+      {/* Until their phone is verified (only while SMS is set up). */}
+      <PhoneVerifyBannerMobile />
+      <ClaimConfirmationsMobile />
+
+      {/* Quick Stats */}
+      <View style={styles.statsGrid}>
+        <View style={styles.statCard}>
+          <Ionicons name="calendar-outline" size={24} color={MedicalColors.primary} />
+          <Text style={styles.statNumber}>{upcomingAppointments.length}</Text>
+          <Text style={styles.statLabel}>Upcoming</Text>
+        </View>
+        <View style={styles.statCard}>
+          <Ionicons name="checkmark-circle-outline" size={24} color={MedicalColors.success} />
+          <Text style={styles.statNumber}>{completedCount}</Text>
+          <Text style={styles.statLabel}>Completed</Text>
+        </View>
+        <View style={styles.statCard}>
+          <Ionicons name="document-text-outline" size={24} color={MedicalColors.accent} />
+          <Text style={styles.statNumber}>{prescriptions.length}</Text>
+          <Text style={styles.statLabel}>Prescriptions</Text>
+        </View>
+      </View>
+
       {/* Your Doctor Card */}
       {primaryDoctor && (
         <View style={styles.yourDoctorCard}>
@@ -557,58 +605,6 @@ const MedicalHomeScreen = ({ navigation }) => {
         </View>
       )}
 
-      {/* Quick Actions */}
-      <Text style={styles.sectionTitle}>Quick Actions</Text>
-      <View style={styles.quickActionsCard}>
-        <View style={styles.quickGrid}>
-          {quickActions.map((action) => {
-            const isPrimary = action.label === 'Book Appointment';
-            return (
-              <TouchableOpacity
-                key={action.label}
-                style={[styles.quickBtn, isPrimary && styles.quickBtnPrimary]}
-                onPress={action.onPress}
-                activeOpacity={0.9}
-              >
-                <View style={[styles.quickIcon, { backgroundColor: action.bg }]}>
-                  <Ionicons name={action.icon} size={20} color={action.color} />
-                </View>
-                <Text style={[styles.quickLabel, { color: action.color }]}>{action.label}</Text>
-              </TouchableOpacity>
-            );
-          })}
-        </View>
-      </View>
-
-      {/* One card, not two. Both answer "where am I and what is it like" —
-          as separate surfaces with their own padding the row read as clutter.
-          The weather re-reads whenever the coordinates change, so updating
-          the location updates the weather. */}
-      <View style={styles.metaCard}>
-        <View style={styles.metaCardLeft}>
-          <LocationSummaryCardMobile
-            embedded
-            profile={locationProfile}
-            onEdit={() => navigation.navigate('MedicalSettings')}
-          />
-        </View>
-      </View>
-
-
-      {/* Until their phone is verified (only while SMS is set up). */}
-      <PhoneVerifyBannerMobile />
-      <ClaimConfirmationsMobile />
-      {/* Medication reminders set in My Care, with today's doses. */}
-      <TodaysMedsCardMobile navigation={navigation} careRoute="MedicalCare" accent="#1e6bb8" />
-
-      {/* Level-of-care suggestion before booking, matching web. The server's
-          pattern-based safety layer outranks the model, and the card hides the
-          booking button when it says "go now". */}
-      <SymptomTriageCard
-        accent={MedicalColors.primary}
-        onBook={() => navigation.navigate('MedicalAppointments')}
-      />
-
       {/* Find Doctor CTA Banner */}
       {!primaryDoctor && !newBookingDoctor && (
         <TouchableOpacity
@@ -626,285 +622,28 @@ const MedicalHomeScreen = ({ navigation }) => {
         </TouchableOpacity>
       )}
 
-      {/* Daily check-in history. Mobile could log a check-in but never showed one
-          back, so a patient had no way to see what they had recorded — the web
-          dashboard has charted these all along. */}
-      {feelingHistory.length > 0 && (
-        <View style={styles.checkInCard}>
-          <View style={styles.checkInHeader}>
-            <Ionicons name="happy-outline" size={18} color="#2563eb" />
-            <Text style={styles.checkInTitle}>Daily Check-Ins</Text>
-            <TouchableOpacity onPress={openDailyCheckIn} activeOpacity={0.8}>
-              <Text style={styles.checkInAction}>Log today</Text>
-            </TouchableOpacity>
-          </View>
-          {feelingHistory.map((f, i) => (
-            <View key={f.id || i} style={[styles.checkInRow, i === feelingHistory.length - 1 && { borderBottomWidth: 0 }]}>
-              <View style={[styles.checkInMoodChip, { backgroundColor: MOOD_TINT[f.mood] || '#e2e8f0' }]}>
-                <Text style={styles.checkInMoodText}>{f.mood || '—'}</Text>
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.checkInMeta}>
-                  Pain {f.painLevel != null ? f.painLevel : '—'}/10
-                  {Array.isArray(f.symptoms) && f.symptoms.length ? ` \u00b7 ${f.symptoms.join(', ')}` : ''}
-                </Text>
-                {f.notes ? <Text style={styles.checkInNotes} numberOfLines={1}>{f.notes}</Text> : null}
-              </View>
-              <Text style={styles.checkInDate}>{formatDate(f.createdAt)}</Text>
-            </View>
-          ))}
-        </View>
-      )}
-
-      {/* Vitals row — big button (first time only) + always-visible "+" quick log button */}
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 12, zIndex: 50 }}>
-        {!hasLoggedVitals ? (
-          <TouchableOpacity style={[styles.vitalsBtn, { flex: 1, marginBottom: 0 }]} onPress={() => setShowVitalsModal(true)} activeOpacity={0.85}>
-            <View style={styles.vitalsBtnIcon}>
-              <Ionicons name="pulse" size={22} color="#fff" />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.vitalsBtnTitle}>Log Your Vitals</Text>
-              <Text style={styles.vitalsBtnSub}>Blood pressure, heart rate, SpO2, temperature</Text>
-            </View>
-            <Ionicons name="chevron-forward" size={16} color="#fff" />
-          </TouchableOpacity>
-        ) : (
-          <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#f0fdf4', borderRadius: 14, padding: 12, borderWidth: 1.5, borderColor: '#bbf7d0' }}>
-            <Ionicons name="checkmark-circle" size={18} color="#16a34a" />
-            <View style={{ flex: 1 }}>
-              <Text style={{ fontSize: 13, fontWeight: '700', color: '#0f5628' }}>Vitals logged</Text>
-              <Text style={{ fontSize: 11, color: '#4d9c68', marginTop: 1 }} numberOfLines={1}>
-                {summariseVitals(latestVitals) || 'Tap view to see your readings'}
-              </Text>
-            </View>
-            {/* View reads the most recent entry back; Edit opens it prefilled so
-                saving updates it rather than starting from blank. */}
-            <TouchableOpacity style={styles.vitalsMiniBtn} onPress={() => openVitals('view')} activeOpacity={0.8}>
-              <Text style={styles.vitalsMiniBtnText}>View</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={[styles.vitalsMiniBtn, styles.vitalsMiniBtnSolid]} onPress={() => openVitals('edit')} activeOpacity={0.8}>
-              <Text style={[styles.vitalsMiniBtnText, { color: '#fff' }]}>Edit</Text>
-            </TouchableOpacity>
-          </View>
-        )}
-
-        {/* + Quick Log dropdown button */}
-        <View style={{ position: 'relative' }}>
-          <TouchableOpacity
-            style={styles.plusLogBtn}
-            onPress={() => setShowLogDropdown(v => !v)}
-            activeOpacity={0.8}
-          >
-            <Ionicons name={showLogDropdown ? 'close' : 'add'} size={22} color="#fff" />
-          </TouchableOpacity>
-
-          {showLogDropdown && (
-            <View style={styles.logDropdown}>
-              <TouchableOpacity
-                style={styles.logDropdownItem}
-                onPress={() => { setShowLogDropdown(false); setShowVitalsModal(true); }}
-                activeOpacity={0.7}
-              >
-                <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: '#fef2f2', justifyContent: 'center', alignItems: 'center' }}>
-                  <Ionicons name="pulse-outline" size={16} color="#dc2626" />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.logDropdownTitle}>Log Vitals</Text>
-                  <Text style={styles.logDropdownSub}>Update your readings</Text>
-                </View>
-              </TouchableOpacity>
-
-              <View style={styles.logDropdownDivider} />
-
-              <TouchableOpacity
-                style={styles.logDropdownItem}
-                onPress={openDailyCheckIn}
-                activeOpacity={0.7}
-              >
-                <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: '#eff6ff', justifyContent: 'center', alignItems: 'center' }}>
-                  <Ionicons name="happy-outline" size={16} color={MedicalColors.primary} />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.logDropdownTitle}>Log Daily Check-In</Text>
-                  <Text style={styles.logDropdownSub}>{latestFeeling ? 'Pre-filled from last entry' : 'How are you feeling?'}</Text>
-                </View>
-              </TouchableOpacity>
-            </View>
-          )}
-        </View>
-      </View>
-
-      {/* Tell doctor what's wrong — for patients who skipped onboarding */}
-      {showIntakeBtn && primaryDoctor && (
-        <TouchableOpacity style={styles.intakeBtn} onPress={() => setShowIntakeModal(true)}>
-          <View style={styles.intakeBtnIcon}>
-            <Ionicons name="chatbubble-ellipses-outline" size={20} color="#dc2626" />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.intakeBtnTitle}>Tell your doctor what's wrong</Text>
-            <Text style={styles.intakeBtnSub}>Let Dr. {primaryDoctor?.name} know your symptoms</Text>
-          </View>
-          <Ionicons name="chevron-forward" size={16} color="#dc2626" />
-        </TouchableOpacity>
-      )}
-
-      {/* New booking banner */}
-      {newBookingDoctor && (
-        <View style={styles.bookingBanner}>
-          <View style={styles.bookingBannerAvatar}>
-            <Text style={styles.bookingBannerAvatarText}>
-              {(newBookingDoctor.doctorName || 'D')[0].toUpperCase()}
-            </Text>
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.bookingBannerTitle}>
-              Appointment booked with Dr. {newBookingDoctor.doctorName}
-            </Text>
-            {newBookingDoctor.date ? (
-              <Text style={styles.bookingBannerSub}>
-                {newBookingDoctor.date}{newBookingDoctor.time ? ' at ' + newBookingDoctor.time : ''} · Awaiting confirmation
-              </Text>
-            ) : null}
-          </View>
-          <View style={styles.bookingBannerBadge}>
-            <Text style={styles.bookingBannerBadgeText}>Pending</Text>
-          </View>
-        </View>
-      )}
-
-
-
-      {/* Quick Stats */}
-      <View style={styles.statsGrid}>
-        <View style={styles.statCard}>
-          <Ionicons name="calendar-outline" size={24} color={MedicalColors.primary} />
-          <Text style={styles.statNumber}>{upcomingAppointments.length}</Text>
-          <Text style={styles.statLabel}>Upcoming</Text>
-        </View>
-        <View style={styles.statCard}>
-          <Ionicons name="checkmark-circle-outline" size={24} color={MedicalColors.success} />
-          <Text style={styles.statNumber}>{completedCount}</Text>
-          <Text style={styles.statLabel}>Completed</Text>
-        </View>
-        <View style={styles.statCard}>
-          <Ionicons name="document-text-outline" size={24} color={MedicalColors.accent} />
-          <Text style={styles.statNumber}>{prescriptions.length}</Text>
-          <Text style={styles.statLabel}>Prescriptions</Text>
-        </View>
-      </View>
-
-      {/* Appointments calendar — the home screen had no calendar at all, so a
-          patient could not see their scheduled dates without opening another
-          screen. Marks any day that has an appointment, same as the therapy
-          client home. */}
-      <Text style={styles.sectionTitle}>My appointments calendar</Text>
-      <View style={styles.calCard}>
-        <View style={styles.calNav}>
-          <TouchableOpacity
-            onPress={() => setCalendarMonth(new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() - 1))}
-            hitSlop={8}
-          >
-            <Ionicons name="chevron-back" size={22} color={MedicalColors.text} />
-          </TouchableOpacity>
-          <Text style={styles.calMonthTitle}>
-            {calendarMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
-          </Text>
-          <TouchableOpacity
-            onPress={() => setCalendarMonth(new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + 1))}
-            hitSlop={8}
-          >
-            <Ionicons name="chevron-forward" size={22} color={MedicalColors.text} />
-          </TouchableOpacity>
-        </View>
-
-        <View style={styles.calWeekRow}>
-          {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => (
-            <Text key={d} style={styles.calWeekLabel}>{d}</Text>
-          ))}
-        </View>
-
-        <View style={styles.calGrid}>
-          {getCalendarDays(calendarMonth).map((day, i) => {
-            const key = ymdLocal(day);
-            const booked = appointmentDates.has(key);
-            const inMonth = day.getMonth() === calendarMonth.getMonth();
-            const today = ymdLocal(new Date()) === key;
-            const past = key < ymdLocal(new Date());
+      {/* Quick Actions */}
+      <Text style={styles.sectionTitle}>Quick Actions</Text>
+      <View style={styles.quickActionsCard}>
+        <View style={styles.quickGrid}>
+          {quickActions.map((action) => {
+            const isPrimary = action.label === 'Book Appointment';
             return (
               <TouchableOpacity
-                key={i}
-                activeOpacity={0.7}
-                onPress={() => {
-                  // A booked day shows its appointment; a free day from today on opens the
-                  // booking form on that date — as on the therapist home.
-                  if (!booked && past) { Alert.alert('Invalid date', 'You cannot book appointments in the past.'); return; }
-                  navigation.navigate('MedicalAppointments', { focusDate: key });
-                }}
-                accessibilityLabel={booked ? 'View this appointment' : 'Book an appointment on this day'}
-                style={[
-                  styles.calDay,
-                  today && styles.calDayToday,
-                  booked && styles.calDayBooked,
-                ]}
+                key={action.label}
+                style={[styles.quickBtn,isPrimary && styles.quickBtnPrimary]}
+                onPress={action.onPress}
+                activeOpacity={0.9}
               >
-                <Text style={[
-                  styles.calDayNum,
-                  !inMonth && styles.calDayNumOther,
-                  booked && styles.calDayNumBooked,
-                ]}>
-                  {day.getDate()}
-                </Text>
-                {booked ? <View style={styles.calDot} /> : null}
+                <View style={[styles.quickIcon, { backgroundColor: action.bg }]}>
+                  <Ionicons name={action.icon} size={20} color={action.color} />
+                </View>
+                <Text style={[styles.quickLabel, { color: action.color }]}>{action.label}</Text>
               </TouchableOpacity>
             );
           })}
         </View>
-
-        <Text style={styles.calLegend}>
-          {appointmentDates.size > 0
-            ? 'Highlighted days have an appointment. Tap a free day to book.'
-            : 'No appointments yet — tap a day to book one.'}
-        </Text>
       </View>
-
-      {/* Charts Section */}
-    
-
-      {/* Recent Activity */}
-      {recentActivity.length > 0 && (
-        <>
-          <Text style={[styles.sectionTitle, { marginTop: 8 }]}>Recent Activity</Text>
-          <View style={styles.activityCard}>
-            {recentActivity.map((item, idx) => (
-              <View
-                key={item.id}
-                style={[styles.activityRow, idx < recentActivity.length - 1 && styles.activityRowBorder]}
-              >
-                <View style={[styles.activityIcon, { backgroundColor: item.iconBg }]}>
-                  <Ionicons name={item.icon} size={18} color={item.iconColor} />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.activityTitle} numberOfLines={1}>{item.title}</Text>
-                  <Text style={styles.activitySub} numberOfLines={1}>{item.subtitle}</Text>
-                </View>
-                {item.type === 'appointment' && (
-                  <View style={[styles.activityBadge, { backgroundColor: getStatusColor(item.status) + '20' }]}>
-                    <Text style={[styles.activityBadgeText, { color: getStatusColor(item.status) }]}>
-                      {item.status ? item.status.charAt(0).toUpperCase() + item.status.slice(1) : 'Pending'}
-                    </Text>
-                  </View>
-                )}
-                {item.type === 'prescription' && (
-                  <View style={[styles.activityBadge, { backgroundColor: '#f0fdf4' }]}>
-                    <Text style={[styles.activityBadgeText, { color: '#059669' }]}>Active</Text>
-                  </View>
-                )}
-              </View>
-            ))}
-          </View>
-        </>
-      )}
 
       {/* Upcoming Appointments */}
       <Text style={[styles.sectionTitle, { marginTop: 8 }]}>Upcoming Appointments</Text>
@@ -1005,12 +744,274 @@ const MedicalHomeScreen = ({ navigation }) => {
           )}
         </>
       )}
-      {/* Shared FAQ (backend /api/v1/faq) — same answers as the website. */}
-      <FaqSection compact audience="patient" />
+
+      {/* Vitals row — big button (first time only) + always-visible "+" quick log button */}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 12, zIndex: 50 }}>
+        {!hasLoggedVitals ? (
+          <TouchableOpacity style={[styles.vitalsBtn, { flex: 1, marginBottom: 0 }]} onPress={() => setShowVitalsModal(true)} activeOpacity={0.85}>
+            <View style={styles.vitalsBtnIcon}>
+              <Ionicons name="pulse" size={22} color="#fff" />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.vitalsBtnTitle}>Log Your Vitals</Text>
+              <Text style={styles.vitalsBtnSub}>Blood pressure, heart rate, SpO2, temperature</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={16} color="#fff" />
+          </TouchableOpacity>
+        ) : (
+          <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#f0fdf4', borderRadius: 14, padding: 12, borderWidth: 1.5, borderColor: '#bbf7d0' }}>
+            <Ionicons name="checkmark-circle" size={18} color="#16a34a" />
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontSize: 13, fontWeight: '700', color: '#0f5628' }}>Vitals logged</Text>
+              <Text style={{ fontSize: 11, color: '#4d9c68', marginTop: 1 }} numberOfLines={1}>
+                {summariseVitals(latestVitals) || 'Tap view to see your readings'}
+              </Text>
+            </View>
+            {/* View reads the most recent entry back; Edit opens it prefilled so
+                saving updates it rather than starting from blank. */}
+            <TouchableOpacity style={styles.vitalsMiniBtn} onPress={() => openVitals('view')} activeOpacity={0.8}>
+              <Text style={styles.vitalsMiniBtnText}>View</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={[styles.vitalsMiniBtn, styles.vitalsMiniBtnSolid]} onPress={() => openVitals('edit')} activeOpacity={0.8}>
+              <Text style={[styles.vitalsMiniBtnText, { color: '#fff' }]}>Edit</Text>
+            </TouchableOpacity>
+          </View>
+        )}
+
+        {/* + Quick Log dropdown button */}
+        <View style={{ position: 'relative' }}>
+          <TouchableOpacity
+            style={styles.plusLogBtn}
+            onPress={() => setShowLogDropdown(v => !v)}
+            activeOpacity={0.8}
+          >
+            <Ionicons name={showLogDropdown ? 'close' : 'add'} size={22} color="#fff" />
+          </TouchableOpacity>
+
+          {showLogDropdown && (
+            <View style={styles.logDropdown}>
+              <TouchableOpacity
+                style={styles.logDropdownItem}
+                onPress={() => { setShowLogDropdown(false); setShowVitalsModal(true); }}
+                activeOpacity={0.7}
+              >
+                <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: '#fef2f2', justifyContent: 'center', alignItems: 'center' }}>
+                  <Ionicons name="pulse-outline" size={16} color="#dc2626" />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.logDropdownTitle}>Log Vitals</Text>
+                  <Text style={styles.logDropdownSub}>Update your readings</Text>
+                </View>
+              </TouchableOpacity>
+
+              <View style={styles.logDropdownDivider} />
+
+              <TouchableOpacity
+                style={styles.logDropdownItem}
+                onPress={openDailyCheckIn}
+                activeOpacity={0.7}
+              >
+                <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: '#eff6ff', justifyContent: 'center', alignItems: 'center' }}>
+                  <Ionicons name="happy-outline" size={16} color={MedicalColors.primary} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.logDropdownTitle}>Log Daily Check-In</Text>
+                  <Text style={styles.logDropdownSub}>{latestFeeling ? 'Pre-filled from last entry' : 'How are you feeling?'}</Text>
+                </View>
+              </TouchableOpacity>
+            </View>
+          )}
+        </View>
+      </View>
+
+      {/* Tell doctor what's wrong — for patients who skipped onboarding */}
+      {showIntakeBtn && primaryDoctor && (
+        <TouchableOpacity style={styles.intakeBtn} onPress={() => setShowIntakeModal(true)}>
+          <View style={styles.intakeBtnIcon}>
+            <Ionicons name="chatbubble-ellipses-outline" size={20} color="#dc2626" />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.intakeBtnTitle}>Tell your doctor what's wrong</Text>
+            <Text style={styles.intakeBtnSub}>Let Dr. {primaryDoctor?.name} know your symptoms</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={16} color="#dc2626" />
+        </TouchableOpacity>
+      )}
+
+      {/* Medication reminders set in My Care, with today's doses. */}
+      <TodaysMedsCardMobile navigation={navigation} careRoute="MedicalCare" accent="#1e6bb8" />
+
+      {/* Daily check-in history. Mobile could log a check-in but never showed one
+          back, so a patient had no way to see what they had recorded — the web
+          dashboard has charted these all along. */}
+      {feelingHistory.length > 0 && (
+        <View style={styles.checkInCard}>
+          <View style={styles.checkInHeader}>
+            <Ionicons name="happy-outline" size={18} color="#2563eb" />
+            <Text style={styles.checkInTitle}>Daily Check-Ins</Text>
+            <TouchableOpacity onPress={openDailyCheckIn} activeOpacity={0.8}>
+              <Text style={styles.checkInAction}>Log today</Text>
+            </TouchableOpacity>
+          </View>
+          {feelingHistory.map((f, i) => (
+            <View key={f.id || i} style={[styles.checkInRow, i === feelingHistory.length - 1 && { borderBottomWidth: 0 }]}>
+              <View style={[styles.checkInMoodChip, { backgroundColor: MOOD_TINT[f.mood] || '#e2e8f0' }]}>
+                <Text style={styles.checkInMoodText}>{f.mood || '—'}</Text>
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.checkInMeta}>
+                  Pain {f.painLevel != null ? f.painLevel : '—'}/10
+                  {Array.isArray(f.symptoms) && f.symptoms.length ? ` \u00b7 ${f.symptoms.join(', ')}` : ''}
+                </Text>
+                {f.notes ? <Text style={styles.checkInNotes} numberOfLines={1}>{f.notes}</Text> : null}
+              </View>
+              <Text style={styles.checkInDate}>{formatDate(f.createdAt)}</Text>
+            </View>
+          ))}
+        </View>
+      )}
+
+      {/* Level-of-care suggestion before booking, matching web. The server's
+          pattern-based safety layer outranks the model, and the card hides the
+          booking button when it says "go now". */}
+      <SymptomTriageCard
+        accent={MedicalColors.primary}
+        onBook={() => navigation.navigate('MedicalAppointments')}
+      />
+
+      {/* Appointments calendar — the home screen had no calendar at all, so a
+          patient could not see their scheduled dates without opening another
+          screen. Marks any day that has an appointment, same as the therapy
+          client home. */}
+      <Text style={styles.sectionTitle}>My appointments calendar</Text>
+      <View style={styles.calCard}>
+        <View style={styles.calNav}>
+          <TouchableOpacity
+            onPress={() => setCalendarMonth(new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() - 1))}
+            hitSlop={8}
+          >
+            <Ionicons name="chevron-back" size={22} color={MedicalColors.text} />
+          </TouchableOpacity>
+          <Text style={styles.calMonthTitle}>
+            {calendarMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+          </Text>
+          <TouchableOpacity
+            onPress={() => setCalendarMonth(new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() + 1))}
+            hitSlop={8}
+          >
+            <Ionicons name="chevron-forward" size={22} color={MedicalColors.text} />
+          </TouchableOpacity>
+        </View>
+
+        <View style={styles.calWeekRow}>
+          {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => (
+            <Text key={d} style={styles.calWeekLabel}>{d}</Text>
+          ))}
+        </View>
+
+        <View style={styles.calGrid}>
+          {getCalendarDays(calendarMonth).map((day, i) => {
+            const key = ymdLocal(day);
+            const booked = appointmentDates.has(key);
+            const inMonth = day.getMonth() === calendarMonth.getMonth();
+            const today = ymdLocal(new Date()) === key;
+            const past = key < ymdLocal(new Date());
+            return (
+              <TouchableOpacity
+                key={i}
+                activeOpacity={0.7}
+                onPress={() => {
+                  // A booked day shows its appointment; a free day from today on opens the
+                  // booking form on that date — as on the therapist home.
+                  if (!booked && past) { Alert.alert('Invalid date', 'You cannot book appointments in the past.'); return; }
+                  navigation.navigate('MedicalAppointments', { focusDate: key });
+                }}
+                accessibilityLabel={booked ? 'View this appointment' : 'Book an appointment on this day'}
+                style={[
+                  styles.calDay,
+                  today && styles.calDayToday,
+                  booked && styles.calDayBooked,
+                ]}
+              >
+                <Text style={[
+                  styles.calDayNum,
+                  !inMonth && styles.calDayNumOther,
+                  booked && styles.calDayNumBooked,
+                ]}>
+                  {day.getDate()}
+                </Text>
+                {booked ? <View style={styles.calDot} /> : null}
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+
+        <Text style={styles.calLegend}>
+          {appointmentDates.size > 0
+            ? 'Highlighted days have an appointment. Tap a free day to book.'
+            : 'No appointments yet — tap a day to book one.'}
+        </Text>
+      </View>
+
+      {/* Charts Section */}
+
+      {/* Recent Activity */}
+      {recentActivity.length > 0 && (
+        <>
+          <Text style={[styles.sectionTitle, { marginTop: 8 }]}>Recent Activity</Text>
+          <View style={styles.activityCard}>
+            {recentActivity.map((item, idx) => (
+              <View
+                key={item.id}
+                style={[styles.activityRow, idx < recentActivity.length - 1 && styles.activityRowBorder]}
+              >
+                <View style={[styles.activityIcon, { backgroundColor: item.iconBg }]}>
+                  <Ionicons name={item.icon} size={18} color={item.iconColor} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.activityTitle} numberOfLines={1}>{item.title}</Text>
+                  <Text style={styles.activitySub} numberOfLines={1}>{item.subtitle}</Text>
+                </View>
+                {item.type === 'appointment' && (
+                  <View style={[styles.activityBadge, { backgroundColor: getStatusColor(item.status) + '20' }]}>
+                    <Text style={[styles.activityBadgeText, { color: getStatusColor(item.status) }]}>
+                      {item.status ? item.status.charAt(0).toUpperCase() + item.status.slice(1) : 'Pending'}
+                    </Text>
+                  </View>
+                )}
+                {item.type === 'prescription' && (
+                  <View style={[styles.activityBadge, { backgroundColor: '#f0fdf4' }]}>
+                    <Text style={[styles.activityBadgeText, { color: '#059669' }]}>Active</Text>
+                  </View>
+                )}
+              </View>
+            ))}
+          </View>
+        </>
+      )}
+
+      {/* One card, not two. Both answer "where am I and what is it like" —
+          as separate surfaces with their own padding the row read as clutter.
+          The weather re-reads whenever the coordinates change, so updating
+          the location updates the weather. */}
+      <View style={styles.metaCard}>
+        <View style={styles.metaCardLeft}>
+          <LocationSummaryCardMobile
+            embedded
+            profile={locationProfile}
+            onEdit={() => navigation.navigate('MedicalSettings')}
+          />
+        </View>
+      </View>
+
       {/* Weather: the last card on the page. */}
       {/* Full width: squeezed into half the row it
           wrapped the temperature and condition one letter per line. */}
-      <WeatherCardMobile profile={locationProfile} />
+      <View style={styles.fullBleed}><WeatherCardMobile profile={locationProfile} /></View>
+
+      {/* Shared FAQ (backend /api/v1/faq) — same answers as the website. */}
+      <View style={styles.fullBleed}><FaqSection compact audience="patient" /></View>
+
       <View style={{ height: 32 }} />
     </ScrollView>
 
@@ -1241,7 +1242,6 @@ const styles = StyleSheet.create({
     borderColor: '#e4e7ee',
     paddingVertical: 4,
     paddingHorizontal: 6,
-    marginHorizontal: 16,
     marginBottom: 14,
     overflow: 'hidden',
   },
@@ -1263,7 +1263,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     backgroundColor: MedicalColors.primary,
-    borderRadius: 16,
+    borderRadius: 24,
     padding: 20,
     minHeight: 185,
     marginBottom: 14,
@@ -1496,19 +1496,9 @@ const styles = StyleSheet.create({
   },
 
   /* Stats */
-  statsGrid: {
-    flexDirection: 'row',
-    gap: 10,
-    marginBottom: 24,
-  },
+  statsGrid: { flexDirection: 'row', gap: 9, marginBottom: 14 },
   statCard: {
-    flex: 1,
-    backgroundColor: MedicalColors.surface,
-    borderRadius: 14,
-    padding: 16,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: MedicalColors.border,
+    flexGrow: 1, flexBasis: '30%', alignItems: 'center', paddingVertical: 13, paddingHorizontal: 6, borderRadius: 20, backgroundColor: MedicalColors.surface, boxShadow: '0px 4px 14px rgba(19,60,100,0.08)',
   },
   statNumber: {
     fontSize: 22,
@@ -1516,16 +1506,12 @@ const styles = StyleSheet.create({
     color: MedicalColors.text,
     marginTop: 6,
   },
-  statLabel: {
-    fontSize: 11,
-    color: MedicalColors.textSecondary,
-    marginTop: 2,
-  },
+  statLabel: { fontSize: 12, fontWeight: '600', color: MedicalColors.textSecondary, marginTop: 2 },
 
   /* Section title */
   calCard: {
-    backgroundColor: '#fff', borderRadius: 16, padding: 14,
-    marginHorizontal: 16, marginBottom: 20,
+    backgroundColor: '#fff', borderRadius: 20, padding: 14,
+    marginBottom: 20,
     borderWidth: 1, borderColor: '#e2e8f0',
   },
   calNav: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 },
@@ -1547,66 +1533,23 @@ const styles = StyleSheet.create({
   calDayNumBooked: { color: '#fff', fontWeight: '700' },
   calDot: { width: 4, height: 4, borderRadius: 2, backgroundColor: '#fff', marginTop: 2 },
   calLegend: { fontSize: 11, color: '#94a3b8', textAlign: 'center', marginTop: 10 },
-  sectionTitle: {
-    fontSize: 17,
-    fontWeight: '700',
-    color: MedicalColors.text,
-    marginBottom: 12,
-  },
+  sectionTitle: { fontSize: 18, fontWeight: '800', letterSpacing: -0.3, color: MedicalColors.text, marginBottom: 10 },
 
+  // For shared cards that already carry the page's side margin.
+  fullBleed: { marginHorizontal: -16 },
   /* Quick Actions */
-  quickActionsCard: {
-    backgroundColor: '#fff',
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: '#e2e8f0',
-    padding: 12,
-    marginBottom: 20,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 8,
-    elevation: 1,
-  },
-  quickGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    gap: 8,
-  },
+  quickActionsCard: { marginBottom: 20 },
+  quickGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 9 },
   quickBtn: {
-    width: '48%',
-    minHeight: 78,
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#f8fafc',
-    borderRadius: 14,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    borderWidth: 1,
-    borderColor: '#edf2f7',
+    flexGrow: 1, flexBasis: '30%', minHeight: 92, alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 11, paddingHorizontal: 5,
+    backgroundColor: '#ffffff', borderRadius: 20, boxShadow: '0px 4px 14px rgba(19,60,100,0.08)',
   },
   quickBtnPrimary: {
     borderColor: '#dfeafc',
     backgroundColor: '#ffffff',
   },
-  quickIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 12,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: 10,
-    borderWidth: 1,
-    borderColor: 'rgba(15,23,42,0.04)',
-  },
-  quickLabel: {
-    fontSize: 11,
-    fontWeight: '700',
-    lineHeight: 14,
-    letterSpacing: 0.1,
-    flexShrink: 1,
-  },
+  quickIcon: { width: 42, height: 42, borderRadius: 21, justifyContent: 'center', alignItems: 'center' },
+  quickLabel: { fontSize: 12, fontWeight: '700', lineHeight: 15, textAlign: 'center' },
 
   /* Charts */
   chartCard: {

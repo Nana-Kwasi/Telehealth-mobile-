@@ -146,7 +146,7 @@ const TherapistDrawerContent = ({ navigation, profile, state }) => {
                 <Ionicons
                   name={item.icon}
                   size={20}
-                  color={isActive ? '#ffffff' : '#5046bd'}
+                  color={isActive ? '#ffffff' : '#2f7d43'}
                 />
               </View>
               <Text style={[styles.menuText, isActive && styles.menuTextActive]}>
@@ -193,7 +193,7 @@ const styles = StyleSheet.create({
   logoText: {
     fontSize: 21,
     fontWeight: '800',
-    color: '#3f3796',
+    color: '#1d4a2c',
     letterSpacing: -0.4,
   },
   logoSubtitle: {
@@ -218,7 +218,7 @@ const styles = StyleSheet.create({
     width: 54,
     height: 54,
     borderRadius: 27,
-    backgroundColor: 'rgba(80,70,189,0.14)',
+    backgroundColor: 'rgba(47, 125, 67,0.14)',
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 2,
@@ -227,7 +227,7 @@ const styles = StyleSheet.create({
   avatarText: {
     fontSize: 21,
     fontWeight: '800',
-    color: '#3f3796',
+    color: '#1d4a2c',
   },
   userMeta: {
     flex: 1,
@@ -284,7 +284,7 @@ const styles = StyleSheet.create({
     borderBottomColor: 'rgba(16,16,16,0.06)',
   },
   menuItemActive: {
-    backgroundColor: 'rgba(80,70,189,0.09)',
+    backgroundColor: 'rgba(47, 125, 67,0.09)',
   },
   iconWrap: {
     width: 38,
@@ -292,12 +292,12 @@ const styles = StyleSheet.create({
     borderRadius: 11,
     // Pale lavender with a violet OUTLINE glyph — uniform across rows. Solid
     // per-row colours competed with the labels instead of supporting them.
-    backgroundColor: 'rgba(80,70,189,0.10)',
+    backgroundColor: 'rgba(47, 125, 67,0.10)',
     justifyContent: 'center',
     alignItems: 'center',
   },
   iconWrapActive: {
-    backgroundColor: '#5046bd',
+    backgroundColor: '#2f7d43',
   },
   menuText: {
     fontSize: 15,
@@ -306,7 +306,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   menuTextActive: {
-    color: '#3f3796',
+    color: '#1d4a2c',
     fontWeight: '800',
   },
   footer: {

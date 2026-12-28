@@ -422,7 +422,7 @@ export default function TherapistAppointmentsScreen({ navigation }) {
         // was invisible. The simulator was in light mode, which is why it only
         // showed up on real hardware.
         themeVariant="light"
-        accentColor="#5046bd"
+        accentColor="#2f7d43"
                     value={rescheduleAt}
                     mode={reschedulePicker}
                     display={Platform.OS === 'ios' ? 'spinner' : 'default'}

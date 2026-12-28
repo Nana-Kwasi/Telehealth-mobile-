@@ -493,10 +493,82 @@ export default function DoctorHomeScreen({ navigation }) {
           )}
         </View>
       </View>
-      <View style={styles.locationCardSlot}>
-        <LocationSummaryCardMobile profile={profile} onEdit={() => navigation.navigate('DoctorSettings')} />
-        {/* Weather at the doctor's saved location — every role's home has it now. */}
-        <View style={{ marginTop: 10 }}><WeatherCardMobile profile={profile} embedded /></View>
+
+      {/* Stats: a row of numbers under the header, as on the client home */}
+      <View style={styles.statsGrid}>
+        {[
+          { label: 'Patients',    value: stats.patients,                        icon: 'people',           color: '#1e40af' },
+          { label: 'Today',       value: stats.todayAppts,                      icon: 'calendar',         color: '#166534' },
+          { label: 'Pending',     value: stats.pending,                         icon: 'time',             color: '#92400e' },
+          { label: 'Completed',   value: stats.completed,                       icon: 'checkmark-circle', color: '#4c1d95' },
+          { label: 'Revenue',     value: `₵${stats.revenue.toLocaleString()}`,  icon: 'trending-up',      color: '#0f766e' },
+          { label: 'This Week',   value: stats.weekAppts,                       icon: 'pulse',            color: '#075985' },
+        ].map((s, i) => (
+          <View key={i} style={styles.statCard}>
+            <Ionicons name={`${s.icon}-outline`} size={22} color={s.color} style={{ marginBottom: 6 }} />
+            <Text style={[styles.statValue, { color: s.color }]}>{s.value}</Text>
+            <Text style={[styles.statLabel, { color: s.color + 'aa' }]}>{s.label}</Text>
+          </View>
+        ))}
+      </View>
+
+      {/* Quick Actions */}
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>Quick Actions</Text>
+        <View>
+          <View style={styles.quickGrid}>
+            {[
+              { label: 'Patients',      icon: 'people',         screen: 'DoctorPatients',      color: '#2563eb', bg: '#eff6ff' },
+              { label: 'Appointments',  icon: 'calendar',       screen: 'DoctorAppointments',  color: '#16a34a', bg: '#dcfce7' },
+              { label: 'Video Calls',   icon: 'videocam',       screen: 'DoctorVideo',         color: '#7c3aed', bg: '#f3e8ff' },
+              { label: 'Prescriptions', icon: 'medkit',         screen: 'DoctorPrescriptions', color: '#d97706', bg: '#fef3c7' },
+              { label: 'Messages',      icon: 'chatbubbles',    screen: 'DoctorMessages',      color: '#0284c7', bg: '#e0f2fe' },
+              { label: 'Notes',         icon: 'document-text',  screen: 'DoctorNotes',         color: '#dc2626', bg: '#fee2e2' },
+              { label: 'E-Pharmacy',    icon: 'storefront',     onPress: openEPharmacy,         color: '#0f766e', bg: '#ccfbf1' },
+            ].map((a, i) => (
+              <TouchableOpacity key={i} style={styles.quickBtn} onPress={() => a.onPress ? a.onPress() : navigation.navigate(a.screen)}>
+                <View style={[styles.quickIcon, { backgroundColor: a.bg }]}>
+                  <Ionicons name={`${a.icon}-outline`} size={20} color={a.color} />
+                </View>
+                <Text style={[styles.quickLabel, { color: a.color }]}>{a.label}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        </View>
+      </View>
+
+      {/* Today's Schedule */}
+      <View style={styles.section}>
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>Today's Schedule</Text>
+          <TouchableOpacity onPress={() => navigation.navigate('DoctorAppointments')}>
+            <Text style={styles.seeAll}>See all</Text>
+          </TouchableOpacity>
+        </View>
+        {todaySchedule.length === 0 ? (
+          <View style={styles.emptyCard}>
+            <View style={{ marginBottom: 8 }}><IconBubbleMobile icon="Calendar" tone="sky" size={26} /></View>
+            <Text style={styles.emptyText}>No appointments today</Text>
+          </View>
+        ) : (
+          todaySchedule.map(appt => {
+            const sc = STATUS_COLORS[appt.status] || STATUS_COLORS.pending;
+            return (
+              <View key={appt.id} style={styles.scheduleCard}>
+                <View style={[styles.timeBox, { backgroundColor: DoctorColors.primaryLight }]}>
+                  <Text style={styles.timeBoxText}>{(appt.time || '--:--').slice(0, 5)}</Text>
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.schedPatient}>{appt.clientName || 'Patient'}</Text>
+                  <Text style={styles.schedMeta}>{appt.consultationType || 'Consultation'}</Text>
+                </View>
+                <View style={[styles.badge, { backgroundColor: sc.bg }]}>
+                  <Text style={[styles.badgeText, { color: sc.text }]}>{appt.status}</Text>
+                </View>
+              </View>
+            );
+          })
+        )}
       </View>
 
       {/* Counted server-side; the model only writes the sentence over those
@@ -522,47 +594,30 @@ export default function DoctorHomeScreen({ navigation }) {
         onOpen={() => navigation.navigate('DoctorMessages')}
       />
 
-      {/* Stats — horizontal scroll */}
-      <ScrollView showsVerticalScrollIndicator={false} horizontal showsHorizontalScrollIndicator={false} style={styles.statsScroll} contentContainerStyle={styles.statsScrollContent}>
-        {[
-          { label: 'Patients',    value: stats.patients,                        icon: 'people',           color: '#1e40af' },
-          { label: 'Today',       value: stats.todayAppts,                      icon: 'calendar',         color: '#166534' },
-          { label: 'Pending',     value: stats.pending,                         icon: 'time',             color: '#92400e' },
-          { label: 'Completed',   value: stats.completed,                       icon: 'checkmark-circle', color: '#4c1d95' },
-          { label: 'Revenue',     value: `₵${stats.revenue.toLocaleString()}`,  icon: 'trending-up',      color: '#0f766e' },
-          { label: 'This Week',   value: stats.weekAppts,                       icon: 'pulse',            color: '#075985' },
-        ].map((s, i) => (
-          <View key={i} style={styles.statCard}>
-            <Ionicons name={`${s.icon}-outline`} size={22} color={s.color} style={{ marginBottom: 6 }} />
-            <Text style={[styles.statValue, { color: s.color }]}>{s.value}</Text>
-            <Text style={[styles.statLabel, { color: s.color + 'aa' }]}>{s.label}</Text>
-          </View>
-        ))}
-      </ScrollView>
-
-      {/* Quick Actions */}
+      {/* Recent Patients */}
       <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Quick Actions</Text>
-        <View style={styles.quickActionsCard}>
-          <View style={styles.quickGrid}>
-            {[
-              { label: 'Patients',      icon: 'people',         screen: 'DoctorPatients',      color: '#2563eb', bg: '#eff6ff' },
-              { label: 'Appointments',  icon: 'calendar',       screen: 'DoctorAppointments',  color: '#16a34a', bg: '#dcfce7' },
-              { label: 'Video Calls',   icon: 'videocam',       screen: 'DoctorVideo',         color: '#7c3aed', bg: '#f3e8ff' },
-              { label: 'Prescriptions', icon: 'medkit',         screen: 'DoctorPrescriptions', color: '#d97706', bg: '#fef3c7' },
-              { label: 'Messages',      icon: 'chatbubbles',    screen: 'DoctorMessages',      color: '#0284c7', bg: '#e0f2fe' },
-              { label: 'Notes',         icon: 'document-text',  screen: 'DoctorNotes',         color: '#dc2626', bg: '#fee2e2' },
-              { label: 'E-Pharmacy',    icon: 'storefront',     onPress: openEPharmacy,         color: '#0f766e', bg: '#ccfbf1' },
-            ].map((a, i) => (
-              <TouchableOpacity key={i} style={styles.quickBtn} onPress={() => a.onPress ? a.onPress() : navigation.navigate(a.screen)}>
-                <View style={[styles.quickIcon, { backgroundColor: a.bg }]}>
-                  <Ionicons name={`${a.icon}-outline`} size={20} color={a.color} />
-                </View>
-                <Text style={[styles.quickLabel, { color: a.color }]}>{a.label}</Text>
-              </TouchableOpacity>
-            ))}
-          </View>
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>Recent Patients</Text>
+          <TouchableOpacity onPress={() => navigation.navigate('DoctorPatients')}>
+            <Text style={styles.seeAll}>See all</Text>
+          </TouchableOpacity>
         </View>
+        {recentPatients.map(p => (
+          <TouchableOpacity
+            key={p.id}
+            style={styles.patientRow}
+            onPress={() => navigation.getParent()?.navigate('DoctorPatientDetail', { patientId: p.id, patientName: p.name, patientEmail: p.email })}
+          >
+            <View style={styles.patientAvatar}>
+              <Text style={styles.patientAvatarText}>{(p.name || 'P')[0].toUpperCase()}</Text>
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.patientName}>{p.name}</Text>
+              <Text style={styles.patientMeta}>Last visit: {p.lastDate || '—'}</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={16} color="#94a3b8" />
+          </TouchableOpacity>
+        ))}
       </View>
 
       {/* Mini Calendar */}
@@ -630,40 +685,6 @@ export default function DoctorHomeScreen({ navigation }) {
             );
           })}
         </View>
-      </View>
-
-      {/* Today's Schedule */}
-      <View style={styles.section}>
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Today's Schedule</Text>
-          <TouchableOpacity onPress={() => navigation.navigate('DoctorAppointments')}>
-            <Text style={styles.seeAll}>See all</Text>
-          </TouchableOpacity>
-        </View>
-        {todaySchedule.length === 0 ? (
-          <View style={styles.emptyCard}>
-            <View style={{ marginBottom: 8 }}><IconBubbleMobile icon="Calendar" tone="sky" size={26} /></View>
-            <Text style={styles.emptyText}>No appointments today</Text>
-          </View>
-        ) : (
-          todaySchedule.map(appt => {
-            const sc = STATUS_COLORS[appt.status] || STATUS_COLORS.pending;
-            return (
-              <View key={appt.id} style={styles.scheduleCard}>
-                <View style={[styles.timeBox, { backgroundColor: DoctorColors.primaryLight }]}>
-                  <Text style={styles.timeBoxText}>{(appt.time || '--:--').slice(0, 5)}</Text>
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.schedPatient}>{appt.clientName || 'Patient'}</Text>
-                  <Text style={styles.schedMeta}>{appt.consultationType || 'Consultation'}</Text>
-                </View>
-                <View style={[styles.badge, { backgroundColor: sc.bg }]}>
-                  <Text style={[styles.badgeText, { color: sc.text }]}>{appt.status}</Text>
-                </View>
-              </View>
-            );
-          })
-        )}
       </View>
 
       {/* Recent Activity */}
@@ -755,30 +776,10 @@ export default function DoctorHomeScreen({ navigation }) {
         </View>
       )}
 
-      {/* Recent Patients */}
-      <View style={styles.section}>
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Recent Patients</Text>
-          <TouchableOpacity onPress={() => navigation.navigate('DoctorPatients')}>
-            <Text style={styles.seeAll}>See all</Text>
-          </TouchableOpacity>
-        </View>
-        {recentPatients.map(p => (
-          <TouchableOpacity
-            key={p.id}
-            style={styles.patientRow}
-            onPress={() => navigation.getParent()?.navigate('DoctorPatientDetail', { patientId: p.id, patientName: p.name, patientEmail: p.email })}
-          >
-            <View style={styles.patientAvatar}>
-              <Text style={styles.patientAvatarText}>{(p.name || 'P')[0].toUpperCase()}</Text>
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.patientName}>{p.name}</Text>
-              <Text style={styles.patientMeta}>Last visit: {p.lastDate || '—'}</Text>
-            </View>
-            <Ionicons name="chevron-forward" size={16} color="#94a3b8" />
-          </TouchableOpacity>
-        ))}
+      <View style={styles.locationCardSlot}>
+        <LocationSummaryCardMobile profile={profile} onEdit={() => navigation.navigate('DoctorSettings')} />
+        {/* Weather at the doctor's saved location — every role's home has it now. */}
+        <View style={{ marginTop: 10 }}><WeatherCardMobile profile={profile} embedded /></View>
       </View>
 
       {/* Shared FAQ (backend /api/v1/faq) — same answers as the website. */}
@@ -1019,9 +1020,13 @@ const styles = StyleSheet.create({
     // absolutely positioned child is not clipped by borderRadius alone.
     overflow: 'hidden',
     backgroundColor: DoctorColors.primaryDark,
-    paddingHorizontal: 20,
-    paddingTop: 20,
+    marginHorizontal: 16,
+    marginTop: 12,
+    borderRadius: 24,
+    paddingHorizontal: 18,
+    paddingTop: 18,
     paddingBottom: 16,
+    boxShadow: '0px 5px 16px rgba(19,60,100,0.16)',
   },
   headerTopRow: {
     flexDirection: 'row',
@@ -1050,70 +1055,23 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10, paddingVertical: 4, borderRadius: 20,
   },
   badgeText: { fontSize: 12, fontWeight: '600', color: DoctorColors.primary },
-  statsScroll: { paddingVertical: 14, paddingTop: 8 },
-  statsScrollContent: { paddingHorizontal: 14, gap: 10, paddingBottom: 4 },
+  statsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 9, marginHorizontal: 16, marginTop: 12, marginBottom: 18 },
   statCard: {
-    width: 96,
-    borderRadius: 16,
-    padding: 14,
-    alignItems: 'center',
-    backgroundColor: '#fff',
-    borderWidth: 1,
-    borderColor: '#e2e8f0',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.06,
-    shadowRadius: 4,
-    elevation: 2,
+    flexGrow: 1, flexBasis: '30%', alignItems: 'center', paddingVertical: 13, paddingHorizontal: 6, borderRadius: 20, backgroundColor: '#fff', boxShadow: '0px 4px 14px rgba(19,60,100,0.08)',
   },
   statValue: { fontSize: 22, fontWeight: '900', marginBottom: 2 },
-  statLabel: { fontSize: 10, textAlign: 'center', fontWeight: '600' },
+  statLabel: { fontSize: 12, textAlign: 'center', fontWeight: '600' },
   section: { paddingHorizontal: 16, marginBottom: 20 },
   sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
-  sectionTitle: { fontSize: 15, fontWeight: '700', color: DoctorColors.text, marginBottom: 12 },
+  sectionTitle: { fontSize: 18, fontWeight: '800', letterSpacing: -0.3, color: DoctorColors.text, marginBottom: 10 },
   seeAll: { fontSize: 13, color: DoctorColors.primary, fontWeight: '600' },
-  quickActionsCard: {
-    backgroundColor: '#fff',
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: '#e2e8f0',
-    padding: 12,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 8,
-    elevation: 1,
-  },
-  quickGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    gap: 8,
-  },
+  quickGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 9 },
   quickBtn: {
-    width: '48%',
-    minHeight: 78,
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#f8fafc',
-    borderRadius: 14,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    borderWidth: 1,
-    borderColor: '#edf2f7',
+    flexGrow: 1, flexBasis: '30%', minHeight: 92, alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 11, paddingHorizontal: 5,
+    backgroundColor: '#ffffff', borderRadius: 20, boxShadow: '0px 4px 14px rgba(19,60,100,0.08)',
   },
-  quickIcon: {
-    width: 36, height: 36, borderRadius: 12,
-    justifyContent: 'center', alignItems: 'center', marginRight: 10,
-    borderWidth: 1, borderColor: 'rgba(15,23,42,0.04)',
-  },
-  quickLabel: {
-    fontSize: 11,
-    fontWeight: '700',
-    lineHeight: 14,
-    letterSpacing: 0.1,
-    flexShrink: 1,
-  },
+  quickIcon: { width: 42, height: 42, borderRadius: 21, justifyContent: 'center', alignItems: 'center' },
+  quickLabel: { fontSize: 12, fontWeight: '700', lineHeight: 15, textAlign: 'center' },
   // Calendar
   calHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
   calNav: { padding: 6, borderRadius: 8, backgroundColor: '#f1f5f9' },
