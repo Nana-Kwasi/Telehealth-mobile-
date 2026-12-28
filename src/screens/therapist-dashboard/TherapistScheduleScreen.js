@@ -1158,7 +1158,7 @@ const styles = StyleSheet.create({
   dayLabel: { flex: 1, textAlign: 'center', fontSize: 11, fontWeight: '700', color: '#3d3d3d' },
   calGrid: { flexDirection: 'row', flexWrap: 'wrap' },
   calDay: {
-    width: `${100 / 7}%`,
+    width: '14.28%',
     minHeight: 72,
     padding: 4,
     borderRadius: 8,

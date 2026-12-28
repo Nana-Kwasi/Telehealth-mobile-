@@ -8,14 +8,17 @@ import { Ionicons } from '@expo/vector-icons';
 import { api, getStoredUserId } from '../../services/apiClient';
 import { fetchClientPrescriptions } from '../../services/doctorDataService';
 import { MedicalColors } from '../../constants/colors';
+import { useGreen, toGreen, greenTokens } from '../../constants/therapyGreen';
 import { patientVisibleNotes } from '../../utils/pharmacyRxNotes';
 import PrescriptionCodeCardMobile from '../../components/PrescriptionCodeCardMobile';
 import PrescriptionRequestPanelMobile from '../../components/PrescriptionRequestPanelMobile';
 
-const C = MedicalColors;
 const DEFAULT_TRANSFER_APPROVAL_TTL_HOURS = 6;
 
 const MedicalPrescriptionsScreen = () => {
+  const green = useGreen();
+  const styles = green ? greenStyles : blueStyles;
+  const C = green ? GREEN_COLORS : MedicalColors;
   const [prescriptions, setPrescriptions] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -336,6 +339,9 @@ const PHARMACY_STATUS_META = {
 };
 
 function RxCard({ rx, onTick, onOpen, onTransferDecision, transferActionKey }) {
+  const green = useGreen();
+  const styles = green ? greenStyles : blueStyles;
+  const C = green ? GREEN_COLORS : MedicalColors;
   const meds = Array.isArray(rx.medications) && rx.medications.length > 0
     ? rx.medications
     : [{ name: rx.medication || rx.medicationName || 'Prescription', dosage: rx.dosage, frequency: rx.frequency, duration: rx.duration }];
@@ -456,31 +462,31 @@ function RxCard({ rx, onTick, onOpen, onTransferDecision, transferActionKey }) {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: C.background, padding: 16 },
-  loading: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: C.background },
+const blueStyles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: MedicalColors.background, padding: 16 },
+  loading: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: MedicalColors.background },
   infoCard: {
     flexDirection: 'row', alignItems: 'center',
-    backgroundColor: C.primaryLight, padding: 16, borderRadius: 14,
-    marginBottom: 20, borderWidth: 1, borderColor: C.primary + '30',
+    backgroundColor: MedicalColors.primaryLight, padding: 16, borderRadius: 14,
+    marginBottom: 20, borderWidth: 1, borderColor: MedicalColors.primary + '30',
   },
-  infoTitle: { fontSize: 15, fontWeight: '700', color: C.text, marginBottom: 2 },
-  infoSub: { fontSize: 12, color: C.textSecondary },
+  infoTitle: { fontSize: 15, fontWeight: '700', color: MedicalColors.text, marginBottom: 2 },
+  infoSub: { fontSize: 12, color: MedicalColors.textSecondary },
   emptyState: { alignItems: 'center', paddingVertical: 60 },
-  emptyTitle: { fontSize: 17, fontWeight: '600', color: C.text, marginTop: 14 },
-  emptySub: { fontSize: 13, color: C.textSecondary, textAlign: 'center', marginTop: 6, paddingHorizontal: 24, lineHeight: 19 },
-  sectionLabel: { fontSize: 11, fontWeight: '700', color: C.textSecondary, letterSpacing: 0.8, marginBottom: 8 },
+  emptyTitle: { fontSize: 17, fontWeight: '600', color: MedicalColors.text, marginTop: 14 },
+  emptySub: { fontSize: 13, color: MedicalColors.textSecondary, textAlign: 'center', marginTop: 6, paddingHorizontal: 24, lineHeight: 19 },
+  sectionLabel: { fontSize: 11, fontWeight: '700', color: MedicalColors.textSecondary, letterSpacing: 0.8, marginBottom: 8 },
   rxCard: {
-    backgroundColor: C.surface, borderRadius: 14, padding: 16, marginBottom: 12,
-    borderWidth: 1, borderColor: C.border,
+    backgroundColor: MedicalColors.surface, borderRadius: 14, padding: 16, marginBottom: 12,
+    borderWidth: 1, borderColor: MedicalColors.border,
   },
   rxCardDone: { opacity: 0.8, borderColor: '#bbf7d0' },
   rxCardHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 10 },
   rxIconWrap: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#f0fdf4', justifyContent: 'center', alignItems: 'center' },
-  rxName: { fontSize: 15, fontWeight: '700', color: C.text, marginBottom: 2 },
-  rxNameDone: { textDecorationLine: 'line-through', color: C.textSecondary },
-  rxDiagnosis: { fontSize: 11, color: C.textSecondary, marginBottom: 1 },
-  rxDoctor: { fontSize: 12, color: C.textSecondary },
+  rxName: { fontSize: 15, fontWeight: '700', color: MedicalColors.text, marginBottom: 2 },
+  rxNameDone: { textDecorationLine: 'line-through', color: MedicalColors.textSecondary },
+  rxDiagnosis: { fontSize: 11, color: MedicalColors.textSecondary, marginBottom: 1 },
+  rxDoctor: { fontSize: 12, color: MedicalColors.textSecondary },
   rxPharmacy: { fontSize: 11, color: '#0891b2', marginTop: 2, fontWeight: '600' },
   pharmacyBanner: { borderRadius: 8, padding: 8, marginBottom: 8, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   pharmacyBannerText: { fontSize: 12, fontWeight: '700' },
@@ -500,12 +506,12 @@ const styles = StyleSheet.create({
   transferConsentRejectText: { color: '#be123c', fontSize: 11, fontWeight: '700' },
   tickBtn: { padding: 4 },
   tickBtnDone: { opacity: 0.7 },
-  rxDetails: { gap: 5, paddingTop: 10, borderTopWidth: 1, borderTopColor: C.border },
+  rxDetails: { gap: 5, paddingTop: 10, borderTopWidth: 1, borderTopColor: MedicalColors.border },
   rxDetailRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  rxDetailLabel: { fontSize: 12, fontWeight: '600', color: C.textSecondary },
-  rxDetailValue: { fontSize: 13, color: C.text, fontWeight: '500' },
-  rxInstructions: { marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: C.border, gap: 4 },
-  rxInstructionsText: { fontSize: 13, color: C.textSecondary, lineHeight: 18, marginTop: 2 },
+  rxDetailLabel: { fontSize: 12, fontWeight: '600', color: MedicalColors.textSecondary },
+  rxDetailValue: { fontSize: 13, color: MedicalColors.text, fontWeight: '500' },
+  rxInstructions: { marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: MedicalColors.border, gap: 4 },
+  rxInstructionsText: { fontSize: 13, color: MedicalColors.textSecondary, lineHeight: 18, marginTop: 2 },
   completedBanner: {
     flexDirection: 'row', alignItems: 'center', gap: 6,
     marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: '#bbf7d0',
@@ -532,5 +538,9 @@ const styles = StyleSheet.create({
   modalBtnConfirm: { backgroundColor: '#22c55e' },
   modalBtnConfirmText: { fontSize: 14, fontWeight: '700', color: '#fff' },
 });
+// A therapy client sees these pages in green; medical patients keep the blue.
+const greenStyles = toGreen(blueStyles);
+const GREEN_COLORS = greenTokens(MedicalColors);
+
 
 export default MedicalPrescriptionsScreen;

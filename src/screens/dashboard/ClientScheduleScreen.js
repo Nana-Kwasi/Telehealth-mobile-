@@ -1131,7 +1131,7 @@ const styles = StyleSheet.create({
   },
   calendarDay: {
     // A seventh of the GRID, not the screen: the card's margins pushed Sunday off the edge.
-    width: `${100 / 7}%`,
+    width: '14.28%',
     minHeight: 84,
     borderRightWidth: 0,
     borderBottomWidth: 0.5,
@@ -1465,7 +1465,7 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   therapistCalendarDay: {
-    width: (width - 80) / 7,
+    width: Math.floor((width - 80) / 7),
     minHeight: 70,
     borderRadius: 12,
     borderWidth: 2,

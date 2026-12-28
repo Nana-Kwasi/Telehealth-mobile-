@@ -7,7 +7,8 @@ import {
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { api, getStoredUserId } from '../../services/apiClient';
-import { MedicalColors as C } from '../../constants/colors';
+import { MedicalColors } from '../../constants/colors';
+import { useGreen, toGreen, greenTokens } from '../../constants/therapyGreen';
 import { normalizeDiagnosticOrderStatus, patientMobileStatusStyleKey } from '../../utils/diagnosticOrderStatus';
 import { formatDate } from '../../utils/dateDisplay';
 import LabValuesMobile from '../../components/LabValuesMobile';
@@ -26,6 +27,9 @@ const TYPE_CONFIG = {
 };
 
 export default function MedicalDiagnosticScreen({ navigation }) {
+  const green = useGreen();
+  const styles = green ? greenStyles : blueStyles;
+  const C = green ? GREEN_COLORS : MedicalColors;
   const [orders, setOrders] = useState([]);
   // Results the ordering doctor has SHARED, by order id (the server returns only those to a patient).
   const [sharedByOrder, setSharedByOrder] = useState({});
@@ -203,37 +207,41 @@ export default function MedicalDiagnosticScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: C.background },
+const blueStyles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: MedicalColors.background },
   filterRow: { flexDirection: 'row', padding: 16, paddingBottom: 8, gap: 10, flexWrap: 'wrap' },
-  filterBtn: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, backgroundColor: '#fff', borderWidth: 1, borderColor: C.border },
-  filterBtnActive: { backgroundColor: C.primary, borderColor: C.primary },
-  filterText: { fontSize: 13, color: C.textSecondary, fontWeight: '600' },
+  filterBtn: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, backgroundColor: '#fff', borderWidth: 1, borderColor: MedicalColors.border },
+  filterBtnActive: { backgroundColor: MedicalColors.primary, borderColor: MedicalColors.primary },
+  filterText: { fontSize: 13, color: MedicalColors.textSecondary, fontWeight: '600' },
   filterTextActive: { color: '#fff' },
-  card: { backgroundColor: '#fff', borderRadius: 14, padding: 16, marginBottom: 12, borderWidth: 1, borderColor: C.border },
+  card: { backgroundColor: '#fff', borderRadius: 14, padding: 16, marginBottom: 12, borderWidth: 1, borderColor: MedicalColors.border },
   cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
   typeChip: { flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 5 },
   typeChipText: { fontSize: 12, fontWeight: '700' },
   statusBadge: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 4 },
   statusText: { fontSize: 11, fontWeight: '700' },
-  testType: { fontSize: 16, fontWeight: '700', color: C.text, marginBottom: 6 },
+  testType: { fontSize: 16, fontWeight: '700', color: MedicalColors.text, marginBottom: 6 },
   locationRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: 2 },
-  locationText: { fontSize: 13, color: C.textSecondary, fontWeight: '600' },
-  addressText: { fontSize: 12, color: C.textLight, marginLeft: 18, marginBottom: 6 },
+  locationText: { fontSize: 13, color: MedicalColors.textSecondary, fontWeight: '600' },
+  addressText: { fontSize: 12, color: MedicalColors.textLight, marginLeft: 18, marginBottom: 6 },
   cardFooter: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 8, paddingTop: 8, borderTopWidth: 1, borderTopColor: '#f1f5f9' },
-  orderId: { fontSize: 11, color: C.textSecondary },
-  dateText: { fontSize: 11, color: C.textLight },
+  orderId: { fontSize: 11, color: MedicalColors.textSecondary },
+  dateText: { fontSize: 11, color: MedicalColors.textLight },
   empty: { alignItems: 'center', padding: 48 },
-  emptyText: { fontSize: 16, fontWeight: '700', color: C.text, marginTop: 12 },
-  emptySub: { fontSize: 13, color: C.textSecondary, marginTop: 6, textAlign: 'center' },
+  emptyText: { fontSize: 16, fontWeight: '700', color: MedicalColors.text, marginTop: 12 },
+  emptySub: { fontSize: 13, color: MedicalColors.textSecondary, marginTop: 6, textAlign: 'center' },
   overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
   modalCard: { backgroundColor: '#fff', borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 24, paddingBottom: 40, maxHeight: '85%' },
   modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
-  modalTitle: { fontSize: 18, fontWeight: '800', color: C.text },
+  modalTitle: { fontSize: 18, fontWeight: '800', color: MedicalColors.text },
   idCard: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#eff6ff', borderRadius: 14, padding: 14, marginBottom: 16, borderWidth: 1, borderColor: '#bfdbfe' },
-  idTitle: { fontSize: 15, fontWeight: '800', color: C.primary, marginBottom: 2 },
+  idTitle: { fontSize: 15, fontWeight: '800', color: MedicalColors.primary, marginBottom: 2 },
   idSub: { fontSize: 12, color: '#1e40af', lineHeight: 16 },
   detailRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: '#f1f5f9' },
-  detailLabel: { fontSize: 13, color: C.textSecondary, fontWeight: '600', width: 90 },
-  detailValue: { fontSize: 14, color: C.text, fontWeight: '600', textAlign: 'right' },
+  detailLabel: { fontSize: 13, color: MedicalColors.textSecondary, fontWeight: '600', width: 90 },
+  detailValue: { fontSize: 14, color: MedicalColors.text, fontWeight: '600', textAlign: 'right' },
 });
+// A therapy client sees these pages in green; medical patients keep the blue.
+const greenStyles = toGreen(blueStyles);
+const GREEN_COLORS = greenTokens(MedicalColors);
+

@@ -7,7 +7,8 @@ import {
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { api, getStoredUserId } from '../../services/apiClient';
-import { MedicalColors as C } from '../../constants/colors';
+import { MedicalColors } from '../../constants/colors';
+import { useGreen, toGreen, greenTokens } from '../../constants/therapyGreen';
 
 const EVENT_CONFIG = {
   APPOINTMENT:    { icon: 'calendar', color: '#1e6bb8', bg: '#e8f1fb', label: 'Appointment' },
@@ -17,6 +18,7 @@ const EVENT_CONFIG = {
   SCAN_ORDER:     { icon: 'scan', color: '#4c1d95', bg: '#ede9fe', label: 'Scan Order' },
   SCAN_RESULT:    { icon: 'radio', color: '#6d28d9', bg: '#ede9fe', label: 'Scan Report' },
   PHARMACY_UPDATE:{ icon: 'bag', color: '#0c4a6e', bg: '#e0f2fe', label: 'Pharmacy' },
+  RECORD:         { icon: 'document-attach', color: '#0f766e', bg: '#ccfbf1', label: 'Health record' },
 };
 
 const STATUS_CONFIG = {
@@ -46,6 +48,9 @@ function groupByDate(items) {
 }
 
 export default function MedicalTimelineScreen({ navigation }) {
+  const green = useGreen();
+  const styles = green ? greenStyles : blueStyles;
+  const C = green ? GREEN_COLORS : MedicalColors;
   const [sections, setSections] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -70,7 +75,8 @@ export default function MedicalTimelineScreen({ navigation }) {
       ...raw,
       type: raw.eventType || raw.type || 'APPOINTMENT',
       title: raw.summary || raw.title || meta.title || '',
-      status: (raw.status || meta.status || 'PENDING').toUpperCase(),
+      // Only things that move through stages have a status; a filed letter does not.
+      status: String(raw.status || meta.status || (EVENT_CONFIG[raw.eventType || raw.type] ? 'PENDING' : '')).toUpperCase(),
       relatedId: raw.relatedId || meta.relatedId || null,
       actor: meta.actor || (raw.actorId ? { id: raw.actorId, name: meta.actorName } : null),
     };
@@ -109,7 +115,7 @@ export default function MedicalTimelineScreen({ navigation }) {
   })).filter(s => s.data.length > 0);
 
   const renderItem = ({ item }) => {
-    const cfg = EVENT_CONFIG[item.type] || EVENT_CONFIG.APPOINTMENT;
+    const cfg = EVENT_CONFIG[item.type] || EVENT_CONFIG.RECORD;
     const sc = STATUS_CONFIG[item.status] || STATUS_CONFIG.PENDING;
     return (
       <TouchableOpacity
@@ -126,9 +132,11 @@ export default function MedicalTimelineScreen({ navigation }) {
         <View style={styles.timelineContent}>
           <View style={styles.itemHeader}>
             <Text style={[styles.itemTypeLabel, { color: cfg.color }]}>{cfg.label}</Text>
-            <View style={[styles.statusPill, { backgroundColor: sc.bg }]}>
-              <Text style={[styles.statusPillText, { color: sc.text }]}>{String(item.status || '').replace(/_/g, ' ')}</Text>
-            </View>
+            {item.status ? (
+              <View style={[styles.statusPill, { backgroundColor: sc.bg }]}>
+                <Text style={[styles.statusPillText, { color: sc.text }]}>{item.status.replace(/_/g, ' ')}</Text>
+              </View>
+            ) : null}
           </View>
           <Text style={styles.itemTitle}>{item.title}</Text>
           {item.actor?.name && (
@@ -201,28 +209,32 @@ export default function MedicalTimelineScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: C.background },
+const blueStyles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: MedicalColors.background },
   filterRow: { flexDirection: 'row', padding: 14, paddingBottom: 6, gap: 8 },
-  filterBtn: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 20, backgroundColor: '#fff', borderWidth: 1, borderColor: C.border },
-  filterBtnActive: { backgroundColor: C.primary, borderColor: C.primary },
-  filterText: { fontSize: 12, color: C.textSecondary, fontWeight: '600' },
+  filterBtn: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 20, backgroundColor: '#fff', borderWidth: 1, borderColor: MedicalColors.border },
+  filterBtnActive: { backgroundColor: MedicalColors.primary, borderColor: MedicalColors.primary },
+  filterText: { fontSize: 12, color: MedicalColors.textSecondary, fontWeight: '600' },
   filterTextActive: { color: '#fff' },
-  sectionHeader: { paddingHorizontal: 16, paddingVertical: 10, backgroundColor: C.background },
-  sectionTitle: { fontSize: 12, fontWeight: '700', color: C.textSecondary, letterSpacing: 0.5 },
+  sectionHeader: { paddingHorizontal: 16, paddingVertical: 10, backgroundColor: MedicalColors.background },
+  sectionTitle: { fontSize: 12, fontWeight: '700', color: MedicalColors.textSecondary, letterSpacing: 0.5 },
   timelineItem: { flexDirection: 'row', paddingHorizontal: 16, paddingVertical: 4 },
   timelineLine: { alignItems: 'center', width: 44 },
   iconCircle: { width: 40, height: 40, borderRadius: 20, justifyContent: 'center', alignItems: 'center', zIndex: 1 },
   verticalLine: { flex: 1, width: 2, backgroundColor: '#e2e8f0', marginTop: 2 },
-  timelineContent: { flex: 1, backgroundColor: '#fff', borderRadius: 14, padding: 14, marginLeft: 10, marginBottom: 8, borderWidth: 1, borderColor: C.border },
+  timelineContent: { flex: 1, backgroundColor: '#fff', borderRadius: 14, padding: 14, marginLeft: 10, marginBottom: 8, borderWidth: 1, borderColor: MedicalColors.border },
   itemHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 },
   itemTypeLabel: { fontSize: 11, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 },
   statusPill: { borderRadius: 8, paddingHorizontal: 8, paddingVertical: 2 },
   statusPillText: { fontSize: 10, fontWeight: '700' },
-  itemTitle: { fontSize: 14, fontWeight: '700', color: C.text, marginBottom: 4 },
-  actorText: { fontSize: 12, color: C.textSecondary, marginBottom: 2 },
-  timeText: { fontSize: 11, color: C.textLight },
+  itemTitle: { fontSize: 14, fontWeight: '700', color: MedicalColors.text, marginBottom: 4 },
+  actorText: { fontSize: 12, color: MedicalColors.textSecondary, marginBottom: 2 },
+  timeText: { fontSize: 11, color: MedicalColors.textLight },
   empty: { alignItems: 'center', padding: 48 },
-  emptyTitle: { fontSize: 16, fontWeight: '800', color: C.text, marginTop: 16, marginBottom: 8 },
-  emptySub: { fontSize: 13, color: C.textSecondary, textAlign: 'center', lineHeight: 20, paddingHorizontal: 20 },
+  emptyTitle: { fontSize: 16, fontWeight: '800', color: MedicalColors.text, marginTop: 16, marginBottom: 8 },
+  emptySub: { fontSize: 13, color: MedicalColors.textSecondary, textAlign: 'center', lineHeight: 20, paddingHorizontal: 20 },
 });
+// A therapy client sees these pages in green; medical patients keep the blue.
+const greenStyles = toGreen(blueStyles);
+const GREEN_COLORS = greenTokens(MedicalColors);
+

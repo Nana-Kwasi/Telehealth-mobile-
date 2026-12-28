@@ -1417,7 +1417,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   weekdayLabel: {
-    width: `${100 / 7}%`,
+    width: '14.28%',
     fontSize: 11,
     fontWeight: '600',
     color: Colors.textSecondary,
@@ -1428,7 +1428,7 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
   },
   calendarDay: {
-    width: `${100 / 7}%`,
+    width: '14.28%',
     paddingVertical: 8,
     alignItems: 'center',
     justifyContent: 'center',

@@ -1083,7 +1083,7 @@ const styles = StyleSheet.create({
   calDayHeader: { flex: 1, textAlign: 'center', fontSize: 11, color: '#94a3b8', fontWeight: '600' },
   calGrid: { flexDirection: 'row', flexWrap: 'wrap' },
   calCell: {
-    width: `${100 / 7}%`, minHeight: 52, padding: 3, borderRadius: 6,
+    width: '14.28%', minHeight: 52, padding: 3, borderRadius: 6,
     alignItems: 'flex-start',
   },
   calDayNum: { fontSize: 12, fontWeight: '600', color: DoctorColors.text, marginBottom: 2, paddingLeft: 2 },

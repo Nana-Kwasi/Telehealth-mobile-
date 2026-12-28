@@ -190,7 +190,7 @@ import SecondOpinionHomeScreen from '../screens/second-opinion/SecondOpinionHome
 import BecomeMemberScreen from '../screens/second-opinion/BecomeMemberScreen';
 import NotificationBellButton from '../components/NotificationBellButton';
 import { ZC } from '../constants/zencare';
-import { ZC_GREEN } from '../constants/therapyGreen';
+import { ZC_GREEN, GREEN, GreenContext } from '../constants/therapyGreen';
 import MedPsychSignUpScreen from '../screens/medpsych/MedPsychSignUpScreen';
 import MedPsychPsychiatristsScreen from '../screens/medpsych/MedPsychPsychiatristsScreen';
 import MedPsychBookingScreen from '../screens/medpsych/MedPsychBookingScreen';
@@ -871,6 +871,7 @@ const TherapyDrawerNavigator = ({ profile }) => {
 
   return (
     <ServiceChooserGate profile={profile} current="therapy">
+    <GreenContext.Provider value>
     <TherapyDrawer.Navigator
       drawerContent={(props) => <CustomDrawerContent {...props} profile={profile} />}
       screenOptions={{
@@ -948,6 +949,7 @@ const TherapyDrawerNavigator = ({ profile }) => {
       <TherapyDrawer.Screen name="Settings" component={ClientSettingsScreen} />
       <TherapyDrawer.Screen name="Support" component={ClientSupportScreen} />
     </TherapyDrawer.Navigator>
+    </GreenContext.Provider>
     </ServiceChooserGate>
   );
 };
@@ -1366,7 +1368,9 @@ const AppNavigator = () => {
         <Stack.Screen name="InsuranceDetails" component={InsuranceDetailsScreen} options={{ title: 'Insurance Details', headerStyle: { backgroundColor: MedicalColors.primary }, headerTintColor: '#fff' }} />
         <Stack.Screen name="EmergencyContact" component={EmergencyContactScreen} options={{ title: 'Emergency Contacts', headerStyle: { backgroundColor: MedicalColors.primary }, headerTintColor: '#fff' }} />
         <Stack.Screen name="HealthRecords" component={HealthRecordsScreen} options={{ title: 'Health Records', headerStyle: { backgroundColor: MedicalColors.primary }, headerTintColor: '#fff' }} />
-        <Stack.Screen name="EPharmacy" component={EPharmacyScreen} options={{ title: 'My E-Pharmacies', headerStyle: { backgroundColor: '#7c3aed' }, headerTintColor: '#fff', headerTitleStyle: { fontWeight: '700' } }} />
+        <Stack.Screen name="EPharmacy" options={{ title: 'My E-Pharmacies', headerStyle: { backgroundColor: userRole === 'client' ? GREEN : '#7c3aed' }, headerTintColor: '#fff', headerTitleStyle: { fontWeight: '700' } }}>
+          {(props) => <GreenContext.Provider value={userRole === 'client'}><EPharmacyScreen {...props} /></GreenContext.Provider>}
+        </Stack.Screen>
         <Stack.Screen name="DoctorDetail" component={DoctorDetailScreen} options={{ title: 'Doctor Profile', headerStyle: { backgroundColor: MedicalColors.primary }, headerTintColor: '#fff' }} />
         <Stack.Screen name="Support" component={SupportScreen} options={{ title: 'Support & Report', headerStyle: { backgroundColor: MedicalColors.primary }, headerTintColor: '#fff' }} />
         <Stack.Screen name="TransferPatient" component={TransferPatientScreen} options={{ title: 'Transfer patient', headerStyle: { backgroundColor: '#0f172a' }, headerTintColor: '#fff', headerTitleStyle: { fontWeight: '700' } }} />

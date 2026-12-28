@@ -1,3 +1,4 @@
+import { nextUpFirst } from '../../utils/sessionStatus';
 import { FollowUpOffer } from '../../components/FollowUpTimeMobile';
 import { isBookedSession } from '../../utils/sessionStatus';
 import { payForBooking } from '../../services/paystack';
@@ -97,8 +98,7 @@ const ClientVideoScreen = ({ navigation }) => {
       if (cancelled) return;
       try {
         const data = await api(`/api/v1/scheduled-calls?clientId=${clientId}`);
-        const sorted = (Array.isArray(data) ? data : []).sort((a, b) =>
-          new Date(b.scheduledTime || b.scheduledAt || b.startsAt || 0) - new Date(a.scheduledTime || a.scheduledAt || a.startsAt || 0));
+        const sorted = (Array.isArray(data) ? data : []).sort(nextUpFirst);
         if (!cancelled) setScheduledCalls(sorted);
       } catch {}
     };
@@ -1107,7 +1107,7 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   therapistCalendarDay: {
-    width: (width - 80) / 7,
+    width: Math.floor((width - 80) / 7),
     minHeight: 70,
     borderRadius: 12,
     borderWidth: 2,

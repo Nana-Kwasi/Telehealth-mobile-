@@ -1518,12 +1518,12 @@ const styles = StyleSheet.create({
   calMonthTitle: { fontSize: 15, fontWeight: '700', color: MedicalColors.text },
   calWeekRow: { flexDirection: 'row' },
   calWeekLabel: {
-    width: `${100 / 7}%`, textAlign: 'center',
+    width: '14.28%', textAlign: 'center',
     fontSize: 11, fontWeight: '600', color: '#94a3b8', marginBottom: 4,
   },
   calGrid: { flexDirection: 'row', flexWrap: 'wrap' },
   calDay: {
-    width: `${100 / 7}%`, aspectRatio: 1,
+    width: '14.28%', aspectRatio: 1,
     alignItems: 'center', justifyContent: 'center', borderRadius: 8,
   },
   calDayToday: { borderWidth: 1, borderColor: MedicalColors.primary },

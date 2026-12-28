@@ -8,7 +8,8 @@ import { Ionicons } from '@expo/vector-icons';
 import QRCode from 'react-native-qrcode-svg';
 import { api, getStoredUserId } from '../../services/apiClient';
 import { patientPharmacyKey, removePatientPharmacyByKey, hasPatientPharmacy, dedupePatientPharmacies, pharmacyEntryFromDirectory } from '../../utils/patientPharmacyDedupe';
-import { MedicalColors as C } from '../../constants/colors';
+import { MedicalColors } from '../../constants/colors';
+import { useGreen, toGreen, greenTokens } from '../../constants/therapyGreen';
 import { parseCoords, attachDistance, formatDistanceKm } from '../../utils/homeCareGeo';
 
 const DRUG_STATUS_META = {
@@ -31,6 +32,9 @@ const RX_STATUS_META = {
 const DEFAULT_TRANSFER_APPROVAL_TTL_HOURS = 6;
 
 export default function EPharmacyScreen() {
+  const green = useGreen();
+  const styles = green ? greenStyles : blueStyles;
+  const C = green ? GREEN_COLORS : MedicalColors;
   const [tab, setTab] = useState('prescriptions'); // 'prescriptions' | 'myPharmacies' | 'pharmacies'
   const [prescriptions, setPrescriptions] = useState([]);
   const [loadingRx, setLoadingRx] = useState(true);
@@ -507,26 +511,26 @@ export default function EPharmacyScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: C.background },
+const blueStyles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: MedicalColors.background },
   tabRow: { flexDirection: 'row', backgroundColor: '#fff', borderBottomWidth: 1, borderBottomColor: '#e2e8f0' },
   tab: { flex: 1, padding: 14, alignItems: 'center', borderBottomWidth: 2, borderBottomColor: 'transparent' },
-  tabActive: { borderBottomColor: C.primary },
+  tabActive: { borderBottomColor: MedicalColors.primary },
   tabText: { fontSize: 14, fontWeight: '600', color: '#94a3b8' },
-  tabTextActive: { color: C.primary, fontWeight: '800' },
+  tabTextActive: { color: MedicalColors.primary, fontWeight: '800' },
   empty: { alignItems: 'center', paddingTop: 60, gap: 10 },
-  emptyTitle: { fontSize: 18, fontWeight: '700', color: C.text },
-  emptySub: { fontSize: 14, color: C.textSecondary, textAlign: 'center', paddingHorizontal: 16 },
+  emptyTitle: { fontSize: 18, fontWeight: '700', color: MedicalColors.text },
+  emptySub: { fontSize: 14, color: MedicalColors.textSecondary, textAlign: 'center', paddingHorizontal: 16 },
   // Rx cards
   rxCard: { backgroundColor: '#fff', borderRadius: 16, padding: 16, borderWidth: 1, borderColor: '#e2e8f0', shadowColor: '#000', shadowOpacity: 0.04, shadowRadius: 6, elevation: 2 },
   rxHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 10 },
-  rxDoctor: { fontSize: 16, fontWeight: '700', color: C.text },
-  rxDiag: { fontSize: 12, color: C.textSecondary, marginTop: 2 },
+  rxDoctor: { fontSize: 16, fontWeight: '700', color: MedicalColors.text },
+  rxDiag: { fontSize: 12, color: MedicalColors.textSecondary, marginTop: 2 },
   refRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6 },
-  refCode: { fontFamily: 'monospace', fontSize: 13, fontWeight: '800', color: C.primary, backgroundColor: '#f0f9ff', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
+  refCode: { fontFamily: 'monospace', fontSize: 13, fontWeight: '800', color: MedicalColors.primary, backgroundColor: '#f0f9ff', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
   qrBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: '#f0f9ff', borderRadius: 6, paddingHorizontal: 8, paddingVertical: 3 },
-  qrBtnText: { fontSize: 12, fontWeight: '700', color: C.primary },
-  rxPharmacy: { fontSize: 12, color: C.textSecondary, marginTop: 2 },
+  qrBtnText: { fontSize: 12, fontWeight: '700', color: MedicalColors.primary },
+  rxPharmacy: { fontSize: 12, color: MedicalColors.textSecondary, marginTop: 2 },
   rxStatusBadge: { borderRadius: 20, paddingHorizontal: 10, paddingVertical: 4, alignSelf: 'flex-start', marginLeft: 8 },
   rxStatusText: { fontSize: 11, fontWeight: '700' },
   pillRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 8 },
@@ -534,8 +538,8 @@ const styles = StyleSheet.create({
   expandHint: { fontSize: 11, color: '#94a3b8', textAlign: 'right', marginTop: 4 },
   medList: { marginTop: 12, borderTopWidth: 1, borderTopColor: '#f1f5f9', paddingTop: 12, gap: 10 },
   medRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
-  medName: { fontSize: 14, fontWeight: '700', color: C.text },
-  medDetail: { fontSize: 12, color: C.textSecondary, marginTop: 2 },
+  medName: { fontSize: 14, fontWeight: '700', color: MedicalColors.text },
+  medDetail: { fontSize: 12, color: MedicalColors.textSecondary, marginTop: 2 },
   altText: { fontSize: 12, color: '#7c3aed', marginTop: 4 },
   drugStatusText: { fontSize: 12, fontWeight: '700', marginTop: 2 },
   transferConsentCard: { marginTop: 6, backgroundColor: '#f0fdfa', borderWidth: 1, borderColor: '#99f6e4', borderRadius: 10, padding: 8 },
@@ -554,11 +558,11 @@ const styles = StyleSheet.create({
   showQrBtnText: { color: '#fff', fontWeight: '800', fontSize: 14 },
   // Pharmacy search tab
   searchRow: { flexDirection: 'row', alignItems: 'center', gap: 10, margin: 16, backgroundColor: '#fff', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 10, borderWidth: 1, borderColor: '#e2e8f0' },
-  searchInput: { flex: 1, fontSize: 14, color: C.text },
+  searchInput: { flex: 1, fontSize: 14, color: MedicalColors.text },
   phCard: { backgroundColor: '#fff', borderRadius: 14, padding: 14, flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: '#e2e8f0' },
   phIcon: { width: 44, height: 44, borderRadius: 12, backgroundColor: '#f0f9ff', alignItems: 'center', justifyContent: 'center' },
-  phName: { fontSize: 15, fontWeight: '700', color: C.text },
-  phDetail: { fontSize: 12, color: C.textSecondary, marginTop: 2 },
+  phName: { fontSize: 15, fontWeight: '700', color: MedicalColors.text },
+  phDetail: { fontSize: 12, color: MedicalColors.textSecondary, marginTop: 2 },
   phCardWrap: { gap: 0 },
   savedNote: { fontSize: 12, color: '#7c3aed', fontWeight: '600', marginTop: 4 },
   addBtn: { backgroundColor: '#7c3aed', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8, minWidth: 64, alignItems: 'center' },
@@ -572,10 +576,14 @@ const styles = StyleSheet.create({
   // QR modal
   qrOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', alignItems: 'center', padding: 24 },
   qrCard: { backgroundColor: '#fff', borderRadius: 24, padding: 28, alignItems: 'center', width: '100%', maxWidth: 340 },
-  qrTitle: { fontSize: 20, fontWeight: '800', color: C.text, marginBottom: 6 },
-  qrSub: { fontSize: 13, color: C.textSecondary, marginBottom: 20, textAlign: 'center' },
+  qrTitle: { fontSize: 20, fontWeight: '800', color: MedicalColors.text, marginBottom: 6 },
+  qrSub: { fontSize: 13, color: MedicalColors.textSecondary, marginBottom: 20, textAlign: 'center' },
   qrWrapper: { padding: 16, backgroundColor: '#fff', borderRadius: 16, borderWidth: 2, borderColor: '#e2e8f0', marginBottom: 16 },
-  qrRefCode: { fontFamily: 'monospace', fontSize: 18, fontWeight: '900', color: C.primary, letterSpacing: 3, marginBottom: 20 },
-  qrCloseBtn: { backgroundColor: C.primary, borderRadius: 12, paddingHorizontal: 32, paddingVertical: 12 },
+  qrRefCode: { fontFamily: 'monospace', fontSize: 18, fontWeight: '900', color: MedicalColors.primary, letterSpacing: 3, marginBottom: 20 },
+  qrCloseBtn: { backgroundColor: MedicalColors.primary, borderRadius: 12, paddingHorizontal: 32, paddingVertical: 12 },
   qrCloseBtnText: { color: '#fff', fontWeight: '800', fontSize: 15 },
 });
+// A therapy client sees these pages in green; medical patients keep the blue.
+const greenStyles = toGreen(blueStyles);
+const GREEN_COLORS = greenTokens(MedicalColors);
+

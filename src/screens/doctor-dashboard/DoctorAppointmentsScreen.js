@@ -650,7 +650,7 @@ const styles = StyleSheet.create({
   calDayRow: { flexDirection: 'row', marginBottom: 4 },
   calDayHeader: { flex: 1, textAlign: 'center', fontSize: 10, color: '#94a3b8', fontWeight: '700', letterSpacing: 0.5 },
   calGrid: { flexDirection: 'row', flexWrap: 'wrap' },
-  calCell: { width: `${100 / 7}%`, minHeight: 62, padding: 3, borderRadius: 8 },
+  calCell: { width: '14.28%', minHeight: 62, padding: 3, borderRadius: 8 },
   dayNumWrap: { width: 22, height: 22, borderRadius: 11, justifyContent: 'center', alignItems: 'center', marginBottom: 3 },
   dayNumWrapToday: { backgroundColor: '#2563eb' },
   calDayNum: { fontSize: 12, fontWeight: '600', color: DoctorColors.text, textAlign: 'center' },

@@ -15,6 +15,7 @@ const EVENT_CONFIG = {
   SCAN_ORDER:     { icon: 'scan', color: '#4c1d95', bg: '#ede9fe', label: 'Scan Order' },
   SCAN_RESULT:    { icon: 'radio', color: '#6d28d9', bg: '#ede9fe', label: 'Scan Report' },
   PHARMACY_UPDATE:{ icon: 'bag', color: '#0c4a6e', bg: '#e0f2fe', label: 'Pharmacy' },
+  RECORD:         { icon: 'document-attach', color: '#0f766e', bg: '#ccfbf1', label: 'Health record' },
 };
 
 const STATUS_COLORS = {
@@ -68,7 +69,8 @@ export default function DoctorPatientTimelineScreen({ route }) {
   };
 
   const renderItem = ({ item }) => {
-    const cfg = EVENT_CONFIG[item.type] || EVENT_CONFIG.APPOINTMENT;
+    const cfg = EVENT_CONFIG[item.type] || EVENT_CONFIG.RECORD;
+    const staged = !!item.status || !!EVENT_CONFIG[item.type]; // a filed letter has no status
     const sc = STATUS_COLORS[item.status] || STATUS_COLORS.PENDING;
     return (
       <View style={styles.timelineItem}>
@@ -81,9 +83,11 @@ export default function DoctorPatientTimelineScreen({ route }) {
         <View style={styles.card}>
           <View style={styles.cardHeader}>
             <Text style={[styles.typeLabel, { color: cfg.color }]}>{cfg.label}</Text>
-            <View style={[styles.statusPill, { backgroundColor: sc.bg }]}>
-              <Text style={[styles.statusText, { color: sc.text }]}>{String(item.status || 'PENDING').replace(/_/g, ' ')}</Text>
-            </View>
+            {staged ? (
+              <View style={[styles.statusPill, { backgroundColor: sc.bg }]}>
+                <Text style={[styles.statusText, { color: sc.text }]}>{String(item.status || 'PENDING').replace(/_/g, ' ')}</Text>
+              </View>
+            ) : null}
           </View>
           <Text style={styles.title}>{item.title}</Text>
           {item.actor?.name && <Text style={styles.actor}>by {item.actor.name}</Text>}

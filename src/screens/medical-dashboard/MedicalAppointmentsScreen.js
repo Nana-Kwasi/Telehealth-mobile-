@@ -1169,7 +1169,7 @@ const styles = StyleSheet.create({
 
   calGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
   calCell: {
-    width: (SCREEN_WIDTH - 20 - 6 * 4) / 7,
+    width: Math.floor((SCREEN_WIDTH - 20 - 6 * 4) / 7),
     minHeight: 72,
     borderRadius: 10,
     alignItems: 'center',
@@ -1216,7 +1216,7 @@ const styles = StyleSheet.create({
   docCalDayLabel: { flex: 1, textAlign: 'center', fontSize: 10, fontWeight: '700', color: '#94a3b8' },
   docCalGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
   docCalCell: {
-    width: (SCREEN_WIDTH - 64 - 6 * 4) / 7,
+    width: Math.floor((SCREEN_WIDTH - 64 - 6 * 4) / 7),
     aspectRatio: 0.85,
     borderRadius: 6,
     alignItems: 'center',
