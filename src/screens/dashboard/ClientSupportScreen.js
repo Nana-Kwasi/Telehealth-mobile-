@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import AdminReplies from '../../components/AdminReplies';
 import {
   View,
   Text,
@@ -199,7 +200,9 @@ const ClientSupportScreen = ({ navigation }) => {
           reporterId: uid,
           subject: issueForm.title,
           description: issueForm.description,
-          severity: issueForm.severity,
+          role: 'CLIENT',
+          category: 'other',
+          priority: issueForm.severity,
           relatedSessionId: issueForm.relatedSession || null,
           status: 'open',
         },
@@ -430,7 +433,7 @@ const ClientSupportScreen = ({ navigation }) => {
             {supportTickets.map((ticket) => (
               <View key={ticket.id} style={styles.ticketCard}>
                 <View style={styles.ticketHeader}>
-                  <Text style={styles.ticketTitle}>{ticket.title}</Text>
+                  <Text style={styles.ticketTitle}>{ticket.subject || ticket.title}</Text>
                   <View style={[
                     styles.ticketStatus,
                     { backgroundColor: `${getTicketStatusColor(ticket.status)}20` }
@@ -449,6 +452,7 @@ const ClientSupportScreen = ({ navigation }) => {
                 <Text style={styles.ticketDate}>
                   {formatIncidentDate(ticket.createdAt)}
                 </Text>
+                <AdminReplies replies={ticket.adminReplies} />
               </View>
             ))}
           </View>

@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { api } from '../services/apiClient';
+import { api, getStoredToken } from '../services/apiClient';
 import { dayText, daysLeftText, followUpState } from '../utils/followUpTime';
 
 /** The follow-up period between me and this person. Null until loaded, or when nothing is limited. */
@@ -126,18 +126,29 @@ export function FollowUpBar({ period, setPeriod, clinician = false, onBookAgain 
 }
 
 /** "Includes 7 days of chat and 1 free follow-up visit", shown before paying. */
-export function FollowUpOffer({ clinicianId, style }) {
+export function FollowUpOffer({ clinicianId, style, showPrice = true }) {
   const [offer, setOffer] = useState(null);
+  const [price, setPrice] = useState(null);
   useEffect(() => {
     let live = true;
     setOffer(null);
+    setPrice(null);
     if (clinicianId) {
+      getStoredToken().then((t) => (t ? api(`/api/v1/payments/price/${clinicianId}`) : null))
+        .then((r) => { if (live) setPrice(r); }).catch(() => {});
       api(`/api/v1/care-periods/offer/${clinicianId}`, { authenticated: false })
         .then((r) => { if (live) setOffer(r); }).catch(() => {});
     }
     return () => { live = false; };
   }, [clinicianId]);
-  return offer?.enabled ? <Text style={[st.offer, style]}>{offer.text}</Text> : null;
+  return (
+    <>
+      {showPrice && price?.discounted ? (
+        <Text style={[st.offer, style]}>{price.offer}: you pay GHS {Number(price.due).toFixed(2)} instead of GHS {Number(price.fee).toFixed(2)}.</Text>
+      ) : null}
+      {offer?.enabled ? <Text style={[st.offer, style]}>{offer.text}</Text> : null}
+    </>
+  );
 }
 
 const st = StyleSheet.create({

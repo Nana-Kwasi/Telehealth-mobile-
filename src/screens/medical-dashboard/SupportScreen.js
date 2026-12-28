@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
+import AdminReplies from '../../components/AdminReplies';
 import {
   View, Text, StyleSheet, ScrollView, TextInput,
   TouchableOpacity, Alert, ActivityIndicator,
@@ -23,6 +24,13 @@ const SupportScreen = () => {
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [emailing, setEmailing] = useState(false);
+  const [tickets, setTickets] = useState([]);
+  const loadTickets = useCallback(async () => {
+    const uid = await getStoredUserId();
+    const list = await api(`/api/v1/care/support/tickets?reporterId=${uid}`).catch(() => null);
+    if (Array.isArray(list)) setTickets(list);
+  }, []);
+  useEffect(() => { loadTickets(); }, [loadTickets]);
 
   /**
    * Send this straight to the administrators' inboxes rather than only filing a
@@ -74,6 +82,7 @@ const SupportScreen = () => {
         },
       });
       setSubmitted(true);
+      loadTickets();
     } catch (err) {
       console.error('Error submitting support ticket:', err);
       Alert.alert('Error', 'Failed to submit. Please try again.');
@@ -200,6 +209,22 @@ const SupportScreen = () => {
       <Text style={styles.emailAdminHint}>
         Sends your message to our admin team by email. You will receive a copy.
       </Text>
+
+      {tickets.length > 0 && (
+        <View style={{ marginTop: 24 }}>
+          <Text style={styles.sectionTitle}>Your requests</Text>
+          {tickets.map((t) => (
+            <View key={t.id} style={styles.card}>
+              <Text style={styles.headerTitle}>{t.subject}</Text>
+              <Text style={styles.headerSub}>
+                {String(t.status || 'open').replace(/[-_]/g, ' ')} · {new Date(t.createdAt).toLocaleDateString()}
+              </Text>
+              <Text style={{ fontSize: 14, color: MedicalColors.text, marginTop: 6 }}>{t.description}</Text>
+              <AdminReplies replies={t.adminReplies} />
+            </View>
+          ))}
+        </View>
+      )}
 
       <View style={{ height: 32 }} />
     </ScrollView>

@@ -232,7 +232,7 @@ const PaymentScreen = ({ navigation, route }) => {
           <View style={styles.planPriceRow}>
             <PriceTag quote={quote} baseAmount={therapistFee} size="lg" />
           </View>
-          <FollowUpOffer clinicianId={selectedTherapist.id} />
+          <FollowUpOffer clinicianId={selectedTherapist.id} showPrice={false} />
           {quote?.discounted ? (
             <Text style={styles.savings}>
               {quote.promotionName} — you save GHS {Number(quote.discountAmount).toFixed(2)}
