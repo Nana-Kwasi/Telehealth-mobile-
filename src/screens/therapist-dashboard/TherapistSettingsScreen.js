@@ -288,11 +288,11 @@ const TherapistSettingsScreen = ({ navigation }) => {
             {/* Phone */}
             <View>
               <Text style={styles.fieldLabel}>Phone</Text>
-              <TextInput style={styles.input} value={profile.phone} onChangeText={v=>setProfile(p=>({...p,phone:v}))} placeholder="+1 (555) 000-0000" placeholderTextColor={TherapistColors.textLight} keyboardType="phone-pad" />
+              <TextInput style={styles.input} value={profile.phone} onChangeText={v=>setProfile(p=>({...p,phone:v}))} placeholder="+233 20 000 0000" placeholderTextColor={TherapistColors.textLight} keyboardType="phone-pad" />
             </View>
             <View>
               <Text style={styles.fieldLabel}>Location</Text>
-              <TextInput style={styles.input} value={profile.location || ''} onChangeText={v=>setProfile(p=>({...p,location:v}))} placeholder="City, State" placeholderTextColor={TherapistColors.textLight} />
+              <TextInput style={styles.input} value={profile.location || ''} onChangeText={v=>setProfile(p=>({...p,location:v}))} placeholder="City, Region" placeholderTextColor={TherapistColors.textLight} />
               <TouchableOpacity style={[styles.locBtn, { opacity: locating ? 0.7 : 1 }]} onPress={() => detectAddress((loc) => {
                 setProfile(p => ({
                   ...p,

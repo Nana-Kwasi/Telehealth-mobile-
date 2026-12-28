@@ -54,6 +54,12 @@ function getInitials(name) {
   return p.length >= 2 ? (p[0][0] + p[p.length - 1][0]).toUpperCase() : name.slice(0, 2).toUpperCase();
 }
 
+/** The date n days after (or before) a YYYY-MM-DD date. */
+function shiftDay(ymd, n) {
+  const [y, m, d] = ymd.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
+}
+
 const MedicalAppointmentsScreen = ({ navigation, route }) => {
   const [appointments, setAppointments] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -170,8 +176,15 @@ const MedicalAppointmentsScreen = ({ navigation, route }) => {
   // Arrived from a day tapped on the home calendar: open it here once appointments and doctors
   // have loaded, then clear the request so coming back does not reopen it.
   const focusDate = route?.params?.focusDate;
+  const wantsBooking = route?.params?.book;
   useEffect(() => {
-    if (!focusDate || isLoading) return;
+    if (isLoading) return;
+    if (wantsBooking) {
+      navigation?.setParams({ book: undefined });
+      openBooking();
+      return;
+    }
+    if (!focusDate) return;
     navigation?.setParams({ focusDate: undefined });
     const [y, m] = focusDate.split('-').map(Number);
     setCalYear(y);
@@ -179,7 +192,28 @@ const MedicalAppointmentsScreen = ({ navigation, route }) => {
     setView('calendar');
     openDate(focusDate);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [focusDate, isLoading]);
+  }, [focusDate, wantsBooking, isLoading]);
+
+  // The Book button: with a doctor, the form on tomorrow's date (it can be changed in the
+  // form); with none yet, the doctor search.
+  const openBooking = () => {
+    if (myDoctors.length === 0) { navigation.getParent()?.navigate('DoctorSearch'); return; }
+    const day = shiftDay(TODAY, 1);
+    const only = myDoctors.length === 1 ? myDoctors[0] : null;
+    setSError('');
+    setConflict(null);
+    setSForm({ doctorId: only?.id || '', doctorName: only?.name || '', doctorSpec: only?.spec || '', time: '09:00', type: 'video', reason: '' });
+    setScheduleDay(day);
+    if (only) checkConflict(only.id, day);
+  };
+
+  const moveDay = (n) => {
+    const day = shiftDay(scheduleDay, n);
+    if (day < TODAY) return;
+    setScheduleDay(day);
+    setSError('');
+    checkConflict(sForm.doctorId, day);
+  };
 
   const openDate = (dateStr) => {
     const isPast = dateStr < TODAY;
@@ -649,19 +683,7 @@ const MedicalAppointmentsScreen = ({ navigation, route }) => {
               {activeFilter === 'upcoming' && (
                 <TouchableOpacity
                   style={styles.bookBtn}
-                  onPress={() => {
-                    // Already assigned to a doctor → open the booking modal directly
-                    // (same as tapping a free day on the calendar). Only send brand-new
-                    // patients with no doctor to the doctor search.
-                    if (myDoctors.length > 0) {
-                      setConflict(null);
-                      setSError('');
-                      setSForm({ doctorId: '', doctorName: '', doctorSpec: '', time: '09:00', type: 'video', reason: '' });
-                      setScheduleDay(TODAY);
-                    } else {
-                      navigation.getParent()?.navigate('DoctorSearch');
-                    }
-                  }}
+                  onPress={openBooking}
                 >
                   <Text style={styles.bookBtnText}>Book an Appointment</Text>
                 </TouchableOpacity>
@@ -674,6 +696,11 @@ const MedicalAppointmentsScreen = ({ navigation, route }) => {
               keyExtractor={(item) => item.id}
               contentContainerStyle={{ padding: 16 }}
               showsVerticalScrollIndicator={false}
+              ListHeaderComponent={
+                <TouchableOpacity style={[styles.bookBtn, styles.bookBtnTop]} onPress={openBooking}>
+                  <Text style={styles.bookBtnText}>Book an Appointment</Text>
+                </TouchableOpacity>
+              }
             />
           )}
         </>
@@ -797,6 +824,17 @@ const MedicalAppointmentsScreen = ({ navigation, route }) => {
             </View>
 
             <ScrollView contentContainerStyle={{ padding: 16 }} showsVerticalScrollIndicator={false}>
+
+              <Text style={styles.formLabel}>Date</Text>
+              <View style={styles.dayRow}>
+                <TouchableOpacity style={styles.dayBtn} onPress={() => moveDay(-1)} disabled={(scheduleDay || '') <= TODAY} accessibilityLabel="Day before">
+                  <Ionicons name="chevron-back" size={20} color={(scheduleDay || '') <= TODAY ? '#CBD5E1' : MedicalColors.primary} />
+                </TouchableOpacity>
+                <Text style={styles.dayText}>{fmtDateLabel(scheduleDay || '')}</Text>
+                <TouchableOpacity style={styles.dayBtn} onPress={() => moveDay(1)} accessibilityLabel="Day after">
+                  <Ionicons name="chevron-forward" size={20} color={MedicalColors.primary} />
+                </TouchableOpacity>
+              </View>
 
               {/* Doctor selector */}
               <Text style={styles.formLabel}>Select Doctor</Text>
@@ -1103,6 +1141,10 @@ const styles = StyleSheet.create({
   centerContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 32 },
   emptyTitle: { fontSize: 16, fontWeight: '600', color: MedicalColors.text, marginTop: 14 },
   bookBtn: { marginTop: 16, backgroundColor: MedicalColors.primary, paddingHorizontal: 20, paddingVertical: 10, borderRadius: 10 },
+  bookBtnTop: { marginTop: 0, marginBottom: 14, alignItems: 'center', paddingVertical: 13 },
+  dayRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderWidth: 1, borderColor: '#E2E8F0', borderRadius: 12, marginBottom: 14 },
+  dayBtn: { padding: 12 },
+  dayText: { flex: 1, textAlign: 'center', fontSize: 14, fontWeight: '600', color: '#0F172A' },
   bookBtnText: { color: '#FFFFFF', fontSize: 14, fontWeight: '600' },
 
   /* ── Beautiful Calendar ── */

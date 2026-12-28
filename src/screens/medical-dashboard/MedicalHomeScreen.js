@@ -450,7 +450,7 @@ const MedicalHomeScreen = ({ navigation }) => {
 
   const quickActions = [
     primaryDoctor
-      ? { icon: 'calendar-outline', label: 'Book Appointment', color: '#1d4ed8', bg: '#dfeafc', onPress: () => navigation.navigate('MedicalAppointments') }
+      ? { icon: 'calendar-outline', label: 'Book Appointment', color: '#1d4ed8', bg: '#dfeafc', onPress: () => navigation.navigate('MedicalAppointments', { book: true }) }
       : { icon: 'search-outline', label: 'Find Doctor', color: '#1d4ed8', bg: '#dfeafc', onPress: () => navigation.getParent()?.navigate('DoctorSearch') },
     { icon: 'videocam-outline', label: 'Video Calls', color: '#7c3aed', bg: '#eee7ff', onPress: () => navigation.navigate('MedicalVideo') },
     { icon: 'chatbubbles-outline', label: 'Messages', color: '#0ea5e9', bg: '#dff4ff', onPress: () => navigation.navigate('MedicalMessages') },
@@ -588,7 +588,7 @@ const MedicalHomeScreen = ({ navigation }) => {
             <View style={styles.ydActions}>
               <TouchableOpacity
                 style={styles.ydBtnPrimary}
-                onPress={() => navigation.navigate('MedicalAppointments')}
+                onPress={() => navigation.navigate('MedicalAppointments', { book: true })}
               >
                 <Ionicons name="calendar-outline" size={14} color="#fff" />
                 <Text style={styles.ydBtnPrimaryText}>Schedule</Text>
@@ -654,7 +654,7 @@ const MedicalHomeScreen = ({ navigation }) => {
           {primaryDoctor ? (
             <TouchableOpacity
               style={styles.emptyButton}
-              onPress={() => navigation.navigate('MedicalAppointments')}
+              onPress={() => navigation.navigate('MedicalAppointments', { book: true })}
             >
               <Text style={styles.emptyButtonText}>Book Appointment</Text>
             </TouchableOpacity>
@@ -876,7 +876,7 @@ const MedicalHomeScreen = ({ navigation }) => {
           booking button when it says "go now". */}
       <SymptomTriageCard
         accent={MedicalColors.primary}
-        onBook={() => navigation.navigate('MedicalAppointments')}
+        onBook={() => navigation.navigate('MedicalAppointments', { book: true })}
       />
 
       {/* Appointments calendar — the home screen had no calendar at all, so a

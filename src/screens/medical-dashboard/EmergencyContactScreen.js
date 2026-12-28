@@ -227,7 +227,7 @@ const EmergencyContactScreen = () => {
                 style={styles.input}
                 value={form.phone}
                 onChangeText={v => setForm(p => ({ ...p, phone: v }))}
-                placeholder="+1 (555) 000-0000"
+                placeholder="+233 20 000 0000"
                 placeholderTextColor={MedicalColors.textLight}
                 keyboardType="phone-pad"
               />

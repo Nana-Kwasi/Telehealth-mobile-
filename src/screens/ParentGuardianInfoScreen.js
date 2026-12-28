@@ -187,7 +187,7 @@ const ParentGuardianInfoScreen = ({ navigation }) => {
               style={[styles.input, errors.phone && styles.inputError]}
               value={formData.phone}
               onChangeText={(value) => updateField('phone', value)}
-              placeholder="(555) 123-4567"
+              placeholder="+233 20 000 0000"
               placeholderTextColor={Colors.textLight}
               keyboardType="phone-pad"
             />
@@ -410,7 +410,7 @@ const ParentGuardianInfoScreen = ({ navigation }) => {
               style={[styles.input, errors.emergencyContactPhone && styles.inputError]}
               value={formData.emergencyContactPhone}
               onChangeText={(value) => updateField('emergencyContactPhone', value)}
-              placeholder="(555) 123-4567"
+              placeholder="+233 20 000 0000"
               placeholderTextColor={Colors.textLight}
               keyboardType="phone-pad"
             />

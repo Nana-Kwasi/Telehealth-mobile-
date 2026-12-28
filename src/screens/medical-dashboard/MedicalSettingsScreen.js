@@ -483,7 +483,7 @@ export default function MedicalSettingsScreen({ navigation, variant = 'medical' 
               <Text style={s.cardTitle}>Personal Information</Text>
               {[
                 { label: 'Full Name', key: 'name', placeholder: 'Your full name', autoCapitalize: 'words' },
-                { label: 'Phone Number', key: 'phone', placeholder: '+1 (555) 000-0000', keyboardType: 'phone-pad' },
+                { label: 'Phone Number', key: 'phone', placeholder: '+233 20 000 0000', keyboardType: 'phone-pad' },
                 { label: 'Date of Birth', key: 'dob', placeholder: 'YYYY-MM-DD' },
               ].map(({ label, key, ...opts }) => (
                 <View key={key} style={s.fieldGroup}>

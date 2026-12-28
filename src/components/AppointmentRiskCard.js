@@ -32,7 +32,8 @@ export default function AppointmentRiskCard({ accent = '#8a4b09' }) {
     }
   }, []);
 
-  useEffect(() => { load(); }, [load]);
+  // Accepting or moving an appointment changes the reasons, so look again now and then.
+  useEffect(() => { load(); const t = setInterval(load, 30000); return () => clearInterval(t); }, [load]);
 
   const markMissed = async (id) => {
     setMarking(id);
@@ -78,13 +79,14 @@ export default function AppointmentRiskCard({ accent = '#8a4b09' }) {
             ))}
             <View style={styles.actionRow}>
               <Text style={styles.action}>{r.suggestedAction}</Text>
-              <TouchableOpacity
+              {/* Nobody can have missed an appointment that has not happened yet. */}
+              {new Date(r.scheduledAt) < new Date() ? <TouchableOpacity
                 style={[styles.mark, marking === r.appointmentId && styles.off]}
                 onPress={() => markMissed(r.appointmentId)}
                 disabled={marking === r.appointmentId}
               >
                 <Text style={styles.markText}>Mark as missed</Text>
-              </TouchableOpacity>
+              </TouchableOpacity> : null}
             </View>
           </View>
         );
