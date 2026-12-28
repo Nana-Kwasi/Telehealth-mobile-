@@ -14,7 +14,7 @@ const SERVICE = { consultation: 'Doctor consultation', therapy: 'Therapy session
 const REFUND = { UNDER_REVIEW: ['Under review', '#d97706'], APPROVED: ['Approved', '#4f46e5'], PROCESSING: ['Being sent', '#0891b2'], REFUNDED: ['Refunded', '#16a34a'], DECLINED: ['Declined', '#64748b'], FAILED: ['Delayed', '#d97706'] };
 const POLICY = 'https://policy.nessahub.com/policy.html?slug=refund-cancellation-policy';
 
-export default function PaymentsAndRefunds({ accent = '#1e6bb8', style }) {
+export default function PaymentsAndRefunds({ accent = '#1e6bb8', style, onRefunded }) {
   const [payments, setPayments] = useState(null);
   const [reasons, setReasons] = useState({});
   const [open, setOpen] = useState(null);
@@ -43,7 +43,7 @@ export default function PaymentsAndRefunds({ accent = '#1e6bb8', style }) {
             <Text style={s.small}>Paid {GHS(p.paid)} on {fmt(p.paidAt)}{p.serviceAt ? ` · session ${fmt(p.serviceAt)}` : ''}</Text>
             {Number(p.refunded) > 0 ? <Text style={s.small}>Refunded {GHS(p.refunded)}</Text> : null}
             {canAsk ? (open === p.reference
-              ? <RefundForm p={p} reasons={reasons} accent={accent} onDone={() => { setOpen(null); load(); }} onCancel={() => setOpen(null)} />
+              ? <RefundForm p={p} reasons={reasons} accent={accent} onDone={() => { setOpen(null); load(); onRefunded?.(); }} onCancel={() => setOpen(null)} />
               : <TouchableOpacity onPress={() => setOpen(p.reference)}><Text style={[s.link, { color: accent }]}>Request a refund</Text></TouchableOpacity>) : null}
           </View>
         );

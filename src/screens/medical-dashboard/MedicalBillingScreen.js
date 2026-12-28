@@ -71,7 +71,7 @@ const MedicalBillingScreen = () => {
       keyboardShouldPersistTaps="handled"
     >
       {/* Payments, with the refund policy applied before asking. */}
-      <PaymentsAndRefunds accent={MedicalColors.primary} style={{ margin: 0, marginBottom: 12 }} />
+      <PaymentsAndRefunds onRefunded={loadData} accent={MedicalColors.primary} style={{ margin: 0, marginBottom: 12 }} />
       {/* Invoices, insurance verification and claims. */}
       <View>
         <BillingAssistantCard accent={MedicalColors.primary} />

@@ -124,7 +124,7 @@ export default function MedPsychBookingScreen({ navigation }) {
         : await payForBooking({
           email: flow.details.email,
           amount: rate,
-          purpose: 'medpsych',
+          purpose: isSecondOpinion ? 'medpsych' : 'therapy_session',
           metadata: { therapistId: flow.therapist.id, scheduledAt: `${day}T${time}:00`, durationMinutes: 50 },
         });
 
