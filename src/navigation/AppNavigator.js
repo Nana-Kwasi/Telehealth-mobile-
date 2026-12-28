@@ -542,7 +542,7 @@ const ScanDrawerNavigator = ({ profile }) => (
     <ScanDrawer.Screen name="ScanVerify"  options={{ title: 'Check In Patient' }}>
       {() => <ScanVerifyScreen profile={profile} />}
     </ScanDrawer.Screen>
-    <ScanDrawer.Screen name="ScanResults" options={{ title: 'Reports' }}>
+    <ScanDrawer.Screen name="ScanResults" options={{ title: 'Results' }}>
       {() => <ScanResultsScreen profile={profile} />}
     </ScanDrawer.Screen>
     <ScanDrawer.Screen name="ScanInsuranceClaims" options={{ title: 'Insurance claims' }}>
@@ -603,7 +603,7 @@ const ScanBranchDrawerNavigator = ({ profile }) => (
     <ScanBranchDrawer.Screen name="ScanBranchVerify"  options={{ title: 'Check In Patient' }}>
       {() => <ScanVerifyScreen profile={profile} />}
     </ScanBranchDrawer.Screen>
-    <ScanBranchDrawer.Screen name="ScanBranchResults" options={{ title: 'Reports' }}>
+    <ScanBranchDrawer.Screen name="ScanBranchResults" options={{ title: 'Results' }}>
       {() => <ScanResultsScreen profile={profile} />}
     </ScanBranchDrawer.Screen>
     <ScanBranchDrawer.Screen name="ScanBranchInsuranceClaims" options={{ title: 'Insurance claims' }}>

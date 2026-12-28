@@ -239,7 +239,7 @@ export default function ClinicianFollowUpsScreen({ role = 'THERAPIST' }) {
           </TouchableOpacity>
         </View>
 
-        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.sheetBody} keyboardShouldPersistTaps="handled">
+        <ScrollView automaticallyAdjustKeyboardInsets showsVerticalScrollIndicator={false} contentContainerStyle={styles.sheetBody} keyboardShouldPersistTaps="handled">
           <Text style={styles.label}>Who</Text>
           {subject ? (
             <View style={styles.chosen}>

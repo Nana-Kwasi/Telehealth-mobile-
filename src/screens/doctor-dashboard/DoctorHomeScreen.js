@@ -5,7 +5,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity,
   ActivityIndicator, RefreshControl, Dimensions, DeviceEventEmitter,
-  Modal, TextInput, FlatList, Alert,
+  Modal, TextInput, FlatList, Alert, KeyboardAvoidingView, Platform,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import HeroArt from '../../components/HeroArt';
@@ -797,7 +797,7 @@ export default function DoctorHomeScreen({ navigation }) {
       animationType="slide"
       onRequestClose={() => setShowEPharmacyModal(false)}
     >
-      <View style={eph.overlay}>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={eph.overlay}>
         <View style={eph.card}>
           {/* Header */}
           <View style={eph.header}>
@@ -1008,7 +1008,7 @@ export default function DoctorHomeScreen({ navigation }) {
             <View style={{ height: 24 }} />
           </ScrollView>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
       <AiAssistantFab clinician />
     </>

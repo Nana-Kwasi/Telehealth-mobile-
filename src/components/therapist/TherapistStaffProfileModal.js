@@ -7,7 +7,7 @@ import {
   TouchableOpacity,
   ScrollView,
   Image,
-  Platform,
+  Platform, KeyboardAvoidingView,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { TherapistColors } from '../../constants/colors';
@@ -31,7 +31,7 @@ export default function TherapistStaffProfileModal({ visible, user, mode, isAdmi
 
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-      <View style={styles.overlay}>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={styles.overlay}>
         <GlassScrim />
         <GlassSheetSurface style={styles.sheet}>
           <View style={styles.header}>
@@ -79,7 +79,7 @@ export default function TherapistStaffProfileModal({ visible, user, mode, isAdmi
             ) : null}
           </ScrollView>
         </GlassSheetSurface>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

@@ -4,7 +4,7 @@ import PhoneForSmsMobile from '../../components/PhoneForSmsMobile';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, TextInput, TouchableOpacity,
-  Alert, Switch, ActivityIndicator, Share, Modal, Platform,
+  Alert, Switch, ActivityIndicator, Share, Modal, Platform, KeyboardAvoidingView,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -870,7 +870,7 @@ export default function MedicalSettingsScreen({ navigation, variant = 'medical' 
 
       {/* Change Password Modal */}
       <Modal visible={showPwdModal} transparent animationType="slide" onRequestClose={() => setShowPwdModal(false)}>
-        <View style={s.modalOverlay}>
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={s.modalOverlay}>
           <View style={s.modalCard}>
             <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 16 }}>
               <Text style={s.modalTitle}>Change Password</Text>
@@ -888,12 +888,12 @@ export default function MedicalSettingsScreen({ navigation, variant = 'medical' 
               {changingPwd ? <ActivityIndicator color="#fff" size="small" /> : <Text style={s.btnText}>Update Password</Text>}
             </TouchableOpacity>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
 
       {/* Delete Account Modal */}
       <Modal visible={showDeleteModal} transparent animationType="slide" onRequestClose={() => setShowDeleteModal(false)}>
-        <View style={s.modalOverlay}>
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={s.modalOverlay}>
           <View style={s.modalCard}>
             <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 12 }}>
               <Ionicons name="warning" size={22} color="#dc2626" />
@@ -915,7 +915,7 @@ export default function MedicalSettingsScreen({ navigation, variant = 'medical' 
               {deleting ? <ActivityIndicator color="#fff" size="small" /> : <Text style={s.btnText}>Permanently Delete My Account</Text>}
             </TouchableOpacity>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
     </View>
   );

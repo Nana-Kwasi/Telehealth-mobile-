@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  View, Text, StyleSheet, Modal, ScrollView, TouchableOpacity, TextInput, Alert, Switch, ActivityIndicator, Platform,
+  View, Text, StyleSheet, Modal, ScrollView, TouchableOpacity, TextInput, Alert, Switch, ActivityIndicator, Platform, KeyboardAvoidingView,
 } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import * as DocumentPicker from 'expo-document-picker';
@@ -45,7 +45,7 @@ export function useCatalogMobile(type) {
 function Sheet({ visible, title, sub, onClose, children, footer, accent }) {
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <View style={s.overlay}>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={s.overlay}>
         <View style={s.sheet}>
           <View style={s.sheetHead}>
             <View style={{ flex: 1 }}>
@@ -54,10 +54,10 @@ function Sheet({ visible, title, sub, onClose, children, footer, accent }) {
             </View>
             <TouchableOpacity onPress={onClose} hitSlop={10}><Text style={{ fontSize: 22, color: '#64748b' }}>✕</Text></TouchableOpacity>
           </View>
-          <ScrollView automaticallyAdjustKeyboardInsets showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 16, gap: 12 }} keyboardShouldPersistTaps="handled">{children}</ScrollView>
+          <ScrollView style={{ flexShrink: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 16, gap: 12 }} keyboardShouldPersistTaps="handled">{children}</ScrollView>
           {footer ? <View style={s.sheetFoot}>{footer}</View> : null}
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

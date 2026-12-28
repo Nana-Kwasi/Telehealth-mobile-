@@ -1,7 +1,7 @@
 import { IonBubble, IconBubbleMobile } from '../EmptyStateMobile';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  View, Text, StyleSheet, FlatList, TouchableOpacity, TextInput, ActivityIndicator, RefreshControl, ScrollView, Linking, Alert, Modal,
+  View, Text, StyleSheet, FlatList, TouchableOpacity, TextInput, ActivityIndicator, RefreshControl, ScrollView, Linking, Alert, Modal, KeyboardAvoidingView, Platform,
 } from 'react-native';
 import { useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
@@ -159,7 +159,7 @@ export function ResultCardMobile({ r }) {
 
 const EVENT_LABEL = {
   SAMPLE_COLLECTED: 'Sample collected', SCAN_SCHEDULED: 'Scan booked', ORDER_STARTED: 'Work started', ORDER_STATUS_UPDATED: 'Status updated',
-  ORDER_COMPLETED: 'Result uploaded', ORDER_REJECTED: 'Order rejected', PRIORITY_CHANGED: 'Priority changed',
+  ORDER_COMPLETED: 'Result uploaded', PATIENT_CHECKED_IN: 'Patient checked in', ORDER_REJECTED: 'Order rejected', PRIORITY_CHANGED: 'Priority changed',
 };
 
 export function DiagOrderDetailMobile({ type = 'lab', colors: C }) {
@@ -236,7 +236,7 @@ export function DiagOrderDetailMobile({ type = 'lab', colors: C }) {
         {events.length ? events.map(e => (
           <View key={e.id} style={{ borderLeftWidth: 3, borderLeftColor: C.primary, paddingLeft: 10, marginBottom: 10 }}>
             <Text style={[st.body, { fontWeight: '800' }]}>{EVENT_LABEL[e.eventType || e.action] || String(e.eventType || e.action || 'Activity').replace(/_/g, ' ')}</Text>
-            {e.fromStatus || e.toStatus ? <Text style={st.meta}>{STAGES[e.fromStatus]?.short || e.fromStatus || '—'} → {STAGES[e.toStatus]?.short || e.toStatus || '—'}</Text> : null}
+            {(e.fromStatus || e.toStatus) && e.fromStatus !== e.toStatus ? <Text style={st.meta}>{STAGES[e.fromStatus]?.short || e.fromStatus || '—'} → {STAGES[e.toStatus]?.short || e.toStatus || '—'}</Text> : null}
             {e.notes ? <Text style={st.meta}>{e.notes}</Text> : null}
             <Text style={[st.meta, { fontSize: 10 }]}>{fmtDateTime(e.createdAt)}</Text>
           </View>
@@ -345,7 +345,7 @@ export function DiagCatalogMobile({ type = 'lab', isBranch, colors: C }) {
           )} />
       )}
       <Modal visible={!!edit} transparent animationType="slide" onRequestClose={() => setEdit(null)}>
-        <View style={{ flex: 1, backgroundColor: 'rgba(15,23,42,0.5)', justifyContent: 'flex-end' }}>
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1, backgroundColor: 'rgba(15,23,42,0.5)', justifyContent: 'flex-end' }}>
           <View style={{ backgroundColor: '#fff', borderTopLeftRadius: 22, borderTopRightRadius: 22, padding: 16, gap: 10 }}>
             <Text style={[st.test, { fontSize: 17 }]}>{edit?.id ? 'Edit' : 'Add'} {type === 'lab' ? 'test' : 'scan'}</Text>
             {[['name', 'Name'], ['price', 'Price (GHS)', 'decimal-pad'], ['tatHours', 'Turnaround target (hours)', 'number-pad'], ['preparation', 'Patient preparation']].map(([k, label, kb]) => (
@@ -357,7 +357,7 @@ export function DiagCatalogMobile({ type = 'lab', isBranch, colors: C }) {
               <TouchableOpacity disabled={busy || !edit?.name?.trim()} onPress={save} style={[st.btn, { backgroundColor: C.primary, borderColor: C.primary }, (busy || !edit?.name?.trim()) && { opacity: 0.5 }]}><Text style={[st.btnText, { color: '#fff' }]}>{busy ? 'Saving…' : 'Save'}</Text></TouchableOpacity>
             </View>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
     </View>
   );
