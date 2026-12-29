@@ -120,6 +120,7 @@ const ROUTES = {
     '/dashboard/preauth': 'DoctorPreauth',
   },
   pharmacy: {
+    '/dashboard/formulary':     'PharmacyFormulary',
     '/dashboard/prescriptions': 'PharmacyPrescriptions',
     '/dashboard/insurance-claims': 'PharmacyInsuranceClaims',
     '/dashboard/preauth': 'PharmacyPreauth',
