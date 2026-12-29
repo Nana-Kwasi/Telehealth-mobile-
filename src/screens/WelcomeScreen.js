@@ -6,7 +6,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useIsFocused } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Glass, { glassPane, glassShadow, INK, LEAF } from '../components/PublicGlass';
-import { HomeWaves, TherapyArt } from '../components/HomeWaves';
+import { TherapyArt } from '../components/HomeWaves';
 import NessaHubHeartLogo from '../components/NessaHubHeartLogo';
 
 const THERAPY_TYPES = [
@@ -83,7 +83,8 @@ const WelcomeScreen = ({ navigation }) => {
   return (
     <View style={styles.bg}>
       {focused ? <StatusBar barStyle="dark-content" /> : null}
-      <HomeWaves width={width} height={height} />
+      {/* A warm, near-white ground: the green belongs to the picture, icons and links. */}
+      <LinearGradient colors={['#fffdf9', '#faf7f1', '#f3eee4']} style={StyleSheet.absoluteFill} />
       <ScrollView
         style={{ flex: 1 }}
         contentContainerStyle={{ width: w, alignSelf: 'center', minHeight: height, paddingBottom: insets.bottom + 34 }}
@@ -129,7 +130,7 @@ const WelcomeScreen = ({ navigation }) => {
           ))}
         </View>
 
-        <TouchableOpacity style={[styles.block, styles.r27]} onPress={() => navigation.navigate('Login')} activeOpacity={0.8} accessibilityRole="button">
+        <TouchableOpacity style={[styles.block, styles.r27]} onPress={() => navigation.navigate('Login')} activeOpacity={0.8} accessibilityRole="button" accessibilityLabel="Already have an account? Login">
           <View style={[styles.login, styles.r27]}>
             <Glass />
             <View style={styles.loginIcon}><Ionicons name="person-outline" size={21} color={INK} /></View>
@@ -182,7 +183,7 @@ const WelcomeScreen = ({ navigation }) => {
 };
 
 const styles = StyleSheet.create({
-  bg: { flex: 1, backgroundColor: '#e4f7ec' },
+  bg: { flex: 1, backgroundColor: '#faf7f1' },
   r24: { borderRadius: 24 },
   r27: { borderRadius: 27 },
   headline: { marginTop: 20, paddingLeft: 16 },
