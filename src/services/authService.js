@@ -3,7 +3,7 @@ import { clearDrafts } from '../utils/drafts';
 import { api, storeSession, clearSession, STORAGE_KEYS, getStoredToken, getStoredUserId } from './apiClient';
 import { registerForPushNotifications, unregisterPushNotifications } from './notificationService';
 import { isBiometricLoginEnabled, enableBiometricLogin, disableBiometricLogin } from './biometricAuth';
-import { PRIVACY_STORAGE_KEY, DEVICE_ID_KEY } from './privacyConsentService';
+import { POLICY_VERSION_KEY, PRIVACY_STORAGE_KEY, DEVICE_ID_KEY } from './privacyConsentService';
 
 // ─── Role mapping: backend enum → mobile string ───────────────────────────────
 function mapRole(backendRole) {
@@ -274,6 +274,7 @@ export async function wipeLocalData() {
       // against) belongs to the phone, not the session. Wiping it made the
       // "Privacy & policies" prompt reappear after every sign-out or expiry.
       PRIVACY_STORAGE_KEY,
+      POLICY_VERSION_KEY,
       DEVICE_ID_KEY,
     ]);
     const keys = await AsyncStorage.getAllKeys();

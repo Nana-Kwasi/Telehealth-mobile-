@@ -6,7 +6,7 @@ import {
   claimEmergencyBooking,
   fetchNurseProfile,
 } from '../../../services/homeCareService';
-import { maskPatientName } from '../../../utils/homeCareUtils';
+import { careTypeLabel, maskPatientName } from '../../../utils/homeCareUtils';
 import { HomeCareColors as C } from '../../../constants/homeCareColors';
 import { hc } from '../../../components/home-care/homeCareStyles';
 import NursePageHeader from '../../../components/home-care/NursePageHeader';
@@ -46,7 +46,7 @@ export default function NurseEmergencyRequestsScreen({ navigation, profile, embe
         <View key={b.id} style={[hc.card, { borderColor: C.emergency }]}>
           <Text style={{ fontWeight: '800', color: C.emergency }}>🚨 Emergency</Text>
           <Text style={{ fontWeight: '700' }}>{maskPatientName(b.patientName)}</Text>
-          <Text style={hc.sub}>{b.careType} · {b.address}</Text>
+          <Text style={hc.sub}>{careTypeLabel(b.careType)} · {b.address}</Text>
           <Text style={hc.sub}>{b.specialNotes || 'No details'}</Text>
           <TouchableOpacity style={[hc.btn, { marginTop: 10 }]} onPress={() => claim(b)}>
             <Text style={hc.btnText}>Claim & respond</Text>

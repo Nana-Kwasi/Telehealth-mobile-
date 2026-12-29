@@ -45,7 +45,7 @@ export function HomeCareNurseProvider({ profile, children }) {
       setPending(pend);
       setEmergency(em);
       setOngoing(ong);
-      setActive(all.filter((b) => ['accepted', 'in_progress', 'ongoing'].includes(b.status)));
+      setActive(all.filter((b) => ['accepted', 'en_route', 'arrived', 'in_progress', 'ongoing'].includes(b.status)));
     } finally {
       setLoading(false);
     }

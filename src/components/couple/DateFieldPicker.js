@@ -4,8 +4,8 @@ import DateTimePicker from '@react-native-community/datetimepicker';
 import { Colors } from '../../constants/colors';
 import { calculateAgeFromDob } from '../../services/coupleTherapyService';
 
-function parseDate(val) {
-  if (!val || !/^\d{4}-\d{2}-\d{2}$/.test(String(val))) return new Date();
+function parseDate(val, fallback = new Date()) {
+  if (!val || !/^\d{4}-\d{2}-\d{2}$/.test(String(val))) return fallback;
   const [y, m, d] = String(val).split('-').map(Number);
   return new Date(y, m - 1, d);
 }
@@ -22,6 +22,9 @@ export default function DateFieldPicker({ field, form, errors, onChange, showAge
   const [open, setOpen] = useState(false);
   const value = form[field.name];
   const display = value && /^\d{4}-\d{2}-\d{2}$/.test(String(value)) ? String(value) : 'Select date';
+
+  // A date of birth starts from a likely year, not today.
+  const shown = parseDate(value, showAge ? new Date(1990, 0, 1) : new Date());
 
   const onPick = (_event, selected) => {
     if (Platform.OS === 'android') setOpen(false);
@@ -56,7 +59,7 @@ export default function DateFieldPicker({ field, form, errors, onChange, showAge
         // showed up on real hardware.
         themeVariant="light"
         accentColor="#5046bd"
-          value={parseDate(value)}
+          value={shown}
           mode="date"
           display={Platform.OS === 'ios' ? 'spinner' : 'default'}
           maximumDate={new Date()}
@@ -65,7 +68,7 @@ export default function DateFieldPicker({ field, form, errors, onChange, showAge
         />
       ) : null}
       {open && Platform.OS === 'ios' ? (
-        <TouchableOpacity style={styles.doneBtn} onPress={() => setOpen(false)}>
+        <TouchableOpacity style={styles.doneBtn} onPress={() => { if (!value) onPick(null, shown); setOpen(false); }}>
           <Text style={styles.doneText}>Done</Text>
         </TouchableOpacity>
       ) : null}

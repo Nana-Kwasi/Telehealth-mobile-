@@ -104,6 +104,8 @@ export async function storeSession({ token, refreshToken, userId, role, email })
     [STORAGE_KEYS.token, token],
     [STORAGE_KEYS.userId, String(userId)],
     [STORAGE_KEYS.role, String(role)],
+    // AppNavigator reads this one when the app opens and signs out without it.
+    ['userRole', String(role)],
   ];
   if (refreshToken) pairs.push([STORAGE_KEYS.refreshToken, refreshToken]);
   if (email) pairs.push([STORAGE_KEYS.email, String(email)]);

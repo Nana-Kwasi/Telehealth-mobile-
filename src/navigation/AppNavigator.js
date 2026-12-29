@@ -1331,10 +1331,10 @@ const AppNavigator = () => {
 
         {/* MedPsych: second-opinion psychiatry. Deliberately outside the therapy
             onboarding — these users skip the questionnaire entirely. */}
-        <Stack.Screen name="MedPsychSignUp" component={MedPsychSignUpScreen} options={{ headerShown: false }} />
-        <Stack.Screen name="MedPsychPsychiatrists" component={MedPsychPsychiatristsScreen} options={{ headerShown: false }} />
+        <Stack.Screen name="MedPsychSignUp" component={MedPsychSignUpScreen} options={({ route }) => ({ title: route.params?.service === 'second_opinion' ? 'Second Opinion' : 'Create account' })} />
+        <Stack.Screen name="MedPsychPsychiatrists" component={MedPsychPsychiatristsScreen} options={{ title: 'Choose a specialist' }} />
         <Stack.Screen name="SecondOpinionIntake" component={SecondOpinionIntakeScreen} options={{ title: 'Second Opinion' }} />
-        <Stack.Screen name="MedPsychBooking" component={MedPsychBookingScreen} options={{ headerShown: false }} />
+        <Stack.Screen name="MedPsychBooking" component={MedPsychBookingScreen} options={{ title: 'Book a session' }} />
         <Stack.Screen name="MedicalIntake" component={MedicalIntakeScreen} options={{ headerShown: false }} />
         <Stack.Screen name="DoctorSearch" component={DoctorSearchScreen} options={{ title: 'Find a Doctor', headerStyle: { backgroundColor: MedicalColors.primary }, headerTintColor: '#fff' }} />
         <Stack.Screen name="DoctorProfile" component={DoctorProfileScreen} options={{ title: 'Doctor Profile', headerStyle: { backgroundColor: MedicalColors.primary } }} />

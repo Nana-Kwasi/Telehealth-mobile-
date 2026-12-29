@@ -40,8 +40,8 @@ export default function HomeCareHistoryScreen({ navigation }) {
           style={hc.card}
           onPress={() => navigation.navigate('HomeCareBookingStatus', { bookingId: b.id })}
         >
-          <Text style={{ fontWeight: '800', color: C.text }}>{b.nurseName}</Text>
-          <Text style={hc.sub}>{statusLabel(b.status)} · {b.startDate}</Text>
+          <Text style={{ fontWeight: '800', color: C.text }}>{b.nurseName || (b.isEmergency ? 'Emergency request' : 'Home care visit')}</Text>
+          <Text style={hc.sub}>{[statusLabel(b.status), b.startDate || String(b.createdAt || '').slice(0, 10)].filter(Boolean).join(' · ')}</Text>
           {b.status === 'completed' ? (
             <TouchableOpacity
               style={{ marginTop: 8 }}

@@ -2,11 +2,12 @@ import React, { useState } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, Alert, Linking } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { uploadNurseDocument, fetchNurseProfile } from '../../../services/homeCareService';
+import { useHomeCareNurse } from '../../../contexts/HomeCareNurseContext';
 import NursePageHeader from '../../../components/home-care/NursePageHeader';
 import { hc } from '../../../components/home-care/homeCareStyles';
 
 export default function NurseDocumentsScreen({ profile, embedded = false }) {
-  const [nurse, setNurse] = useState(profile);
+  const { nurse, setNurse } = useHomeCareNurse();
   const [uploading, setUploading] = useState(false);
 
   const pickAndUpload = async (type) => {

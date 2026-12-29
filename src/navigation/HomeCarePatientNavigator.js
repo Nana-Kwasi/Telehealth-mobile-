@@ -32,6 +32,7 @@ export default function HomeCarePatientNavigator() {
         ...screenOptions,
         headerStyle: { backgroundColor: HC.primary },
         headerTintColor: '#fff',
+        headerBackButtonDisplayMode: 'minimal', // the previous page's name ran into the title
       }}
       initialRouteName="HomeCarePatientDashboard"
     >

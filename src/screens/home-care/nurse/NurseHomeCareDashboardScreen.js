@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, ScrollView, TouchableOpacity, Switch, ActivityIndicator, RefreshControl, Alert } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { isNurseProfileComplete, nurseProfileCompleteMessage } from '../../../utils/homeCareProfileComplete';
 import { NURSE_PRESENCE } from '../../../constants/homeCareConstants';
@@ -10,18 +10,21 @@ import { useHomeCareNurse } from '../../../contexts/HomeCareNurseContext';
 import { HomeCareColors as C } from '../../../constants/homeCareColors';
 import { hc } from '../../../components/home-care/homeCareStyles';
 import NursePhotoPicker from '../../../components/home-care/NursePhotoPicker';
-import { statusLabel } from '../../../utils/homeCareUtils';
+import { careTypeLabel, statusLabel } from '../../../utils/homeCareUtils';
 import LocationSummaryCardMobile from '../../../components/LocationSummaryCardMobile';
 import { mergeLocationProfile } from '../../../utils/locationProfile';
 
 export default function NurseHomeCareDashboardScreen({ navigation, profile }) {
   const { nurse, setNurse, pending, emergency, ongoing, active, loading, refresh } = useHomeCareNurse();
   const [refreshing, setRefreshing] = useState(false);
+  const prompted = useRef(false);
 
   useFocusEffect(useCallback(() => { refresh(); }, [refresh]));
 
   useFocusEffect(useCallback(() => {
-    if (!nurse || isNurseProfileComplete(nurse)) return;
+    // Until the first load ends, `nurse` is only the sign-in profile and looks empty.
+    if (loading || prompted.current || !nurse || isNurseProfileComplete(nurse)) return;
+    prompted.current = true;
     (async () => {
       const key = `hc.profilePrompt.${profile?.id || nurse.id}`;
       if (await AsyncStorage.getItem(key)) return;
@@ -32,7 +35,7 @@ export default function NurseHomeCareDashboardScreen({ navigation, profile }) {
         { text: 'Go to Account', onPress: () => navigation.navigate('NurseAccount', { tab: 'profile' }) },
       ]);
     })();
-  }, [nurse, profile?.id, navigation]));
+  }, [loading, nurse, profile?.id, navigation]));
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -90,7 +93,7 @@ export default function NurseHomeCareDashboardScreen({ navigation, profile }) {
       <View style={hc.statRow}>
         <View style={hc.statCard}>
           <Text style={hc.statValue}>★ {(nurse?.ratingAvg || 0).toFixed(1)}</Text>
-          <Text style={hc.statLabel}>{nurse?.ratingCount || 0} reviews</Text>
+          <Text style={hc.statLabel}>{nurse?.ratingCount || 0} {nurse?.ratingCount === 1 ? 'review' : 'reviews'}</Text>
         </View>
         <View style={hc.statCard}>
           <Text style={hc.statValue}>{nurse?.completedVisits || 0}</Text>
@@ -124,7 +127,7 @@ export default function NurseHomeCareDashboardScreen({ navigation, profile }) {
             onPress={() => navigation.navigate('NurseActiveVisit', { bookingId: b.id })}
           >
             <Text style={{ fontWeight: '700', color: C.text }}>{b.patientName}</Text>
-            <Text style={hc.sub}>{statusLabel(b.status)} · {b.careType}</Text>
+            <Text style={hc.sub}>{statusLabel(b.status)} · {careTypeLabel(b.careType)}</Text>
             <Text style={hc.sub} numberOfLines={1}>{b.address}</Text>
           </TouchableOpacity>
         ))

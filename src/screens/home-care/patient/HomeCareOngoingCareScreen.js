@@ -46,19 +46,19 @@ function EngagementCard({ booking, navigation }) {
       <Text style={hc.sub}>{booking.address}</Text>
       {plannedDays != null ? (
         <Text style={hc.sub}>
-          Plan days 1–{plannedDays} (through {booking.endDate}) · {booking.visitLogCount || 0} visit logs
+          Plan days 1–{plannedDays} (through {booking.endDate}) · {booking.visitLogCount || 0} visit log{booking.visitLogCount === 1 ? '' : 's'}
           {loggedDays != null ? ` · ${loggedDays} calendar day${loggedDays === 1 ? '' : 's'} with visits` : null}
         </Text>
       ) : null}
       <View style={{ flexDirection: 'row', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
-        <TouchableOpacity style={hc.btnOutline} onPress={() => navigation.navigate('HomeCareBookingStatus', { bookingId: booking.id })}>
+        <TouchableOpacity style={[hc.btnOutline, { paddingHorizontal: 14 }]} onPress={() => navigation.navigate('HomeCareBookingStatus', { bookingId: booking.id })}>
           <Text style={hc.btnOutlineText}>Status</Text>
         </TouchableOpacity>
-        <TouchableOpacity style={hc.btnOutline} onPress={toggleLogs}>
+        <TouchableOpacity style={[hc.btnOutline, { paddingHorizontal: 14 }]} onPress={toggleLogs}>
           <Text style={hc.btnOutlineText}>{open ? 'Hide logs' : 'Visit logs'}</Text>
         </TouchableOpacity>
         {booking.nurseId ? (
-          <TouchableOpacity style={hc.btnOutline} onPress={() => navigation.navigate('HomeCareBook', { nurseId: booking.nurseId })}>
+          <TouchableOpacity style={[hc.btnOutline, { paddingHorizontal: 14 }]} onPress={() => navigation.navigate('HomeCareBook', { nurseId: booking.nurseId })}>
             <Text style={hc.btnOutlineText}>Re-book</Text>
           </TouchableOpacity>
         ) : null}

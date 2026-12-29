@@ -175,7 +175,7 @@ export default function TherapistVideoScreen({ navigation, profile }) {
     if (callToEdit?.scheduledTime) {
       const d = callToEdit.scheduledTime.toDate();
       setScheduleDate(d);
-      setScheduleDuration(String(callToEdit.duration || 30));
+      setScheduleDuration(String(callToEdit.durationMinutes || callToEdit.duration || 30));
       setScheduleNotes(callToEdit.notes || '');
     } else {
       setScheduleDate(new Date(Date.now() + 3600000));
@@ -418,7 +418,7 @@ export default function TherapistVideoScreen({ navigation, profile }) {
                     <Text style={styles.callWhen}>
                       <Ionicons name="time-outline" size={13} color="#64748b" /> {formatCallDateTime(call.scheduledTime)}
                     </Text>
-                    <Text style={styles.callMeta}>{call.duration || 30} min</Text>
+                    <Text style={styles.callMeta}>{call.durationMinutes || call.duration || 30} min</Text>
                     {call.notes ? <Text style={styles.callNotes} numberOfLines={2}>{call.notes}</Text> : null}
                     <View style={[styles.callStateBadge, { backgroundColor: tone.bg }]}>
                       <Text style={[styles.callStateText, { color: tone.fg }]}>

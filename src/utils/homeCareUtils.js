@@ -1,4 +1,4 @@
-import { BOOKING_STATUS } from '../constants/homeCareConstants';
+import { BOOKING_STATUS, CARE_TYPES } from '../constants/homeCareConstants';
 
 export function maskPatientName(fullName = '') {
   const parts = String(fullName).trim().split(/\s+/).filter(Boolean);
@@ -121,12 +121,18 @@ function bookingDashScore(booking) {
   return tier * 1e12 + ts;
 }
 
-export function collapseActivePatientBookingsByNurse(bookings) {
-  const byNurse = new Map();
-  for (const b of bookings) {
-    const key = b.nurseId ? String(b.nurseId) : `no-nurse:${b.id}`;
-    const prev = byNurse.get(key);
-    if (!prev || bookingDashScore(b) > bookingDashScore(prev)) byNurse.set(key, b);
-  }
-  return [...byNurse.values()].sort((a, b) => bookingDashScore(b) - bookingDashScore(a));
+/** Every active booking, the most advanced first. A second one with the same nurse is shown too. */
+export function sortActivePatientBookings(bookings) {
+  return [...bookings].sort((a, b) => bookingDashScore(b) - bookingDashScore(a));
+}
+
+/** "GHS 150 per visit", or only the words when no amount is set (an emergency). */
+export function bookingFeeText(booking) {
+  const amount = Number(booking?.referenceFeeAmount);
+  return [amount > 0 ? formatGhs(amount) : '', booking?.referenceFeeLabel || ''].filter(Boolean).join(' ') || 'Agreed with nurse';
+}
+
+/** "wound" is what is stored; people read "Wound dressing". */
+export function careTypeLabel(value) {
+  return CARE_TYPES.find((c) => c.value === value)?.label || value || 'Home visit';
 }

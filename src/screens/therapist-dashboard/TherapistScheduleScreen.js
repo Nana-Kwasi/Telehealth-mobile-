@@ -415,7 +415,7 @@ export default function TherapistScheduleScreen({ profile }) {
             <View key={s.id} style={styles.apptCard}>
               <View style={styles.apptTimeCol}>
                 <Text style={styles.apptTime}>{fmt12(s.scheduledTime)}</Text>
-                <Text style={styles.apptDur}>{s.duration || 30} min</Text>
+                <Text style={styles.apptDur}>{s.durationMinutes || s.duration || 30} min</Text>
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.apptClient}>{s.clientName || 'Client'}</Text>

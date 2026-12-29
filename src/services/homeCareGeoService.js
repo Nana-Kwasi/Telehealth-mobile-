@@ -10,7 +10,10 @@ export async function getCurrentLocationMobile() {
   const pos = await Location.getCurrentPositionAsync({
     accuracy: Location.Accuracy.BestForNavigation,
     maximumAge: 0,
-  });
+  // Indoors GPS can fail outright. Wi-Fi and phone masts, then a recent fix, beat having none.
+  }).catch(() => Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }))
+    .catch(() => Location.getLastKnownPositionAsync({ maxAge: 10 * 60 * 1000 }));
+  if (!pos) return null;
   return {
     latitude: pos.coords.latitude,
     longitude: pos.coords.longitude,

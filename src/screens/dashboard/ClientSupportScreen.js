@@ -408,7 +408,7 @@ const ClientSupportScreen = ({ navigation }) => {
                     {formatSessionDate(session.scheduledTime)}
                   </Text>
                   <Text style={styles.sessionDuration}>
-                    {session.duration || 30} minutes
+                    {session.durationMinutes || session.duration || 30} minutes
                   </Text>
                 </View>
                 <TouchableOpacity

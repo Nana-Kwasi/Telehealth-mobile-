@@ -43,6 +43,7 @@ const QuestionnaireScreen = ({ route, navigation }) => {
   // asking a second time, and stops a different answer overwriting the choice
   // the rest of the flow has already acted on.
   const presetTherapyType = route?.params?.therapyType || null;
+  const [detectedCountry, setDetectedCountry] = useState('');
   const [data, setData] = useState({ therapyType });
 
   // Applied once, after the initial state, so a preset choice wins over any
@@ -73,7 +74,7 @@ const QuestionnaireScreen = ({ route, navigation }) => {
         if (!p) return;
         const fill = {};
         const country = p.country || p.nationality || p.countryOfResidence;
-        if (country) fill.country = country;
+        if (country) { fill.country = country; setDetectedCountry(country); }
         const g0 = String(p.gender || p.sex || '').toLowerCase();
         const g = g0 === 'female' ? 'woman' : g0 === 'male' ? 'man' : g0;
         const genderField = steps.find((st) => st.key === 'identity')?.fields.find((f) => f.name === 'gender');
@@ -124,6 +125,7 @@ const QuestionnaireScreen = ({ route, navigation }) => {
       const resp = await fetch('https://ipapi.co/json/');
       const json = await resp.json();
       if (json && json.country_name) {
+        setDetectedCountry(json.country_name);
         await saveData({ country: json.country_name });
       }
     } catch (error) {
@@ -434,7 +436,8 @@ const QuestionnaireScreen = ({ route, navigation }) => {
             style={styles.optionsContainer}
             contentContainerStyle={styles.optionsContent}
           >
-            {countries.map((country) => (
+            {/* The detected country first, so it is seen without scrolling. */}
+            {(detectedCountry ? [detectedCountry, ...countries.filter((c) => c !== detectedCountry)] : countries).map((country) => (
               <TouchableOpacity
                 key={country}
                 style={[

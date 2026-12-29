@@ -21,6 +21,7 @@ export default function HomeCareVisitSummaryScreen({ route }) {
   }
 
   const s = booking.patientVisitSummary || {};
+  const vitals = Object.entries(s.vitals || {}).filter(([, v]) => v !== '' && v != null);
 
   return (
     <ScrollView showsVerticalScrollIndicator={false} style={hc.screen} contentContainerStyle={hc.content}>
@@ -28,10 +29,14 @@ export default function HomeCareVisitSummaryScreen({ route }) {
       <View style={hc.card}>
         <Text style={hc.label}>Care provided</Text>
         <Text style={{ color: C.textSecondary, lineHeight: 20 }}>{s.careSummary || '—'}</Text>
-        {s.vitals ? (
+        {vitals.length ? (
           <>
             <Text style={[hc.label, { marginTop: 12 }]}>Vitals</Text>
-            <Text style={{ color: C.textSecondary }}>{JSON.stringify(s.vitals, null, 2)}</Text>
+            {vitals.map(([name, value]) => (
+              <Text key={name} style={{ color: C.textSecondary }}>
+                {name.replace(/([A-Z])/g, ' $1').replace(/^./, (c) => c.toUpperCase())}: {String(value)}
+              </Text>
+            ))}
           </>
         ) : null}
         {s.incidentsFlagged ? (

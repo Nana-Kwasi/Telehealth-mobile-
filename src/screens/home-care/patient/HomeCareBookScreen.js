@@ -3,6 +3,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   View, Text, ScrollView, TextInput, TouchableOpacity, ActivityIndicator, Alert,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import {
   fetchNurseById, createBooking, resolveBookingCoords, getHomeCareAuthUser, fetchHomeCarePatientProfile,
 } from '../../../services/homeCareService';
@@ -218,13 +219,23 @@ export default function HomeCareBookScreen({ navigation, route }) {
         <Text style={hc.disclaimer}>{BOOKING_FEE_DISCLAIMER}</Text>
       </View>
 
-      <TouchableOpacity style={hc.row} onPress={() => setFeeOk(!feeOk)}>
+      <TouchableOpacity
+        style={[hc.row, { minHeight: 44 }]}
+        accessibilityRole="checkbox"
+        accessibilityState={{ checked: feeOk }}
+        onPress={() => setFeeOk(!feeOk)}
+      >
+        <Ionicons name={feeOk ? 'checkbox' : 'square-outline'} size={24} color={C.primary} />
         <Text style={{ flex: 1, fontSize: 13, color: C.text }}>I understand this is a reference rate and will confirm payment with the nurse.</Text>
-        <Text>{feeOk ? '☑' : '☐'}</Text>
       </TouchableOpacity>
-      <TouchableOpacity style={hc.row} onPress={() => setCancelOk(!cancelOk)}>
+      <TouchableOpacity
+        style={[hc.row, { minHeight: 44 }]}
+        accessibilityRole="checkbox"
+        accessibilityState={{ checked: cancelOk }}
+        onPress={() => setCancelOk(!cancelOk)}
+      >
+        <Ionicons name={cancelOk ? 'checkbox' : 'square-outline'} size={24} color={C.primary} />
         <Text style={{ flex: 1, fontSize: 13, color: C.text }}>I agree to the cancellation policy.</Text>
-        <Text>{cancelOk ? '☑' : '☐'}</Text>
       </TouchableOpacity>
 
       <TouchableOpacity style={[hc.btn, saving && { opacity: 0.6 }]} onPress={submit} disabled={saving}>

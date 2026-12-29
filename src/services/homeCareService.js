@@ -7,7 +7,7 @@ import {
   EMERGENCY_RADIUS_KM,
   DEFAULT_SEARCH_RADIUS_KM,
 } from '../constants/homeCareConstants';
-import { nurseIsBookable, formatProfileLocation, resolvePatientDisplayName, isValidEmergencyPhone, collapseActivePatientBookingsByNurse } from '../utils/homeCareUtils';
+import { nurseIsBookable, formatProfileLocation, resolvePatientDisplayName, isValidEmergencyPhone, sortActivePatientBookings } from '../utils/homeCareUtils';
 import {
   isPackageDuration,
   isValidBookingYmd,
@@ -51,6 +51,9 @@ export function hydrateNurse(nurse) {
     ...nurse,
     languages: parseJsonField(nurse.languages, []),
     specialties: parseJsonField(nurse.specialties, []),
+    photoURL: nurse.photoURL || nurse.profilePhotoUrl || '',
+    licenseDocUrl: nurse.licenseUrl || meta.licenseDocUrl || '',
+    idDocUrl: nurse.idDocumentUrl || meta.idDocUrl || '',
     fees: parseJsonField(nurse.fees, {}),
     availability: parseJsonField(nurse.availability, {}),
   };
@@ -387,6 +390,8 @@ export async function nurseAcceptBooking(bookingId, nurse) {
     method: 'POST',
     body: { nursePhone: nurse.phone || '', nurseWhatsapp: nurse.whatsapp || nurse.phone || '' },
   });
+  // A plan over several days starts straight away.
+  if (booking && isPackageDuration(booking.durationType)) await markBookingOngoing(bookingId);
 }
 
 export async function nurseDeclineBooking(bookingId) {
@@ -394,9 +399,7 @@ export async function nurseDeclineBooking(bookingId) {
 }
 
 export async function claimEmergencyBooking(bookingId, nurse) {
-  const booking = await fetchBooking(bookingId);
-  if (!booking) throw new Error('Request not found.');
-  if (booking.nurseId) throw new Error('Already claimed by another nurse.');
+  // The server refuses a second claim; the booking cannot be opened before it is this nurse's.
   await api(`/api/v1/homecare/bookings/${bookingId}/claim-emergency`, {
     method: 'POST',
     body: { nurseId: nurse.id, nurseName: nurse.fullName, nursePhone: nurse.phone || '' },
@@ -440,7 +443,11 @@ export async function addVisitLog(bookingId, log) {
 
 export async function fetchVisitLogs(bookingId) {
   const data = await api(`/api/v1/homecare/bookings/${bookingId}/visit-logs`);
-  return Array.isArray(data) ? data : [];
+  return (Array.isArray(data) ? data : []).map((l) => ({
+    ...l,
+    vitals: parseJsonField(l.vitals, {}),
+    careSummary: l.careSummary || l.careProvided || '',
+  }));
 }
 
 export async function submitVisitReport(bookingId, report) {
@@ -501,7 +508,7 @@ export async function submitPatientFeedback(bookingId, feedback) {
   if (!feedback?.rating) return;
   await api(`/api/v1/homecare/bookings/${bookingId}/feedback`, {
     method: 'PATCH',
-    body: { rating: Number(feedback.rating), comment: feedback.comment || feedback.text || '' },
+    body: { rating: Number(feedback.rating), comment: feedback.comment || feedback.review || feedback.text || '' },
   });
 }
 
@@ -552,7 +559,7 @@ export async function fetchPatientActiveBookings(patientId) {
       if (n) nurseById[id] = n;
     }),
   );
-  return collapseActivePatientBookingsByNurse(
+  return sortActivePatientBookings(
     active.map((b) => ({
       ...b,
       nursePhotoURL: nurseById[b.nurseId]?.profilePhotoUrl || b.nursePhotoURL || null,

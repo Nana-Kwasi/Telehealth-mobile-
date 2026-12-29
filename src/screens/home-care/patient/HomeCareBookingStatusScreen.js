@@ -1,8 +1,8 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, Linking, ActivityIndicator, Alert } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
-import { fetchBooking, extendHomeCarePackage } from '../../../services/homeCareService';
-import { statusLabel, contactRevealed, formatGhs } from '../../../utils/homeCareUtils';
+import { fetchBooking, cancelBooking, extendHomeCarePackage } from '../../../services/homeCareService';
+import { careTypeLabel, statusLabel, contactRevealed, bookingFeeText } from '../../../utils/homeCareUtils';
 import { BOOKING_STATUS, PACKAGE_DURATION_TYPES } from '../../../constants/homeCareConstants';
 import { HomeCareColors as C } from '../../../constants/homeCareColors';
 import { hc } from '../../../components/home-care/homeCareStyles';
@@ -23,6 +23,24 @@ export default function HomeCareBookingStatusScreen({ navigation, route }) {
   const [loading, setLoading] = useState(true);
   const [extEnd, setExtEnd] = useState('');
   const [extDur, setExtDur] = useState('weekly');
+
+  const onCancel = () => {
+    Alert.alert('Cancel this booking?', booking?.nurseId ? 'Your nurse will be told.' : 'We will stop looking for a nurse.', [
+      { text: 'Keep it', style: 'cancel' },
+      {
+        text: 'Yes, cancel',
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            await cancelBooking(bookingId, { cancelledBy: 'patient' });
+            await load();
+          } catch (e) {
+            Alert.alert('Could not cancel', e.message || 'Please try again.');
+          }
+        },
+      },
+    ]);
+  };
 
   const load = async () => {
     try {
@@ -94,9 +112,10 @@ export default function HomeCareBookingStatusScreen({ navigation, route }) {
       <Text style={hc.title}>Booking status</Text>
       <View style={hc.card}>
         <Text style={{ fontWeight: '800', fontSize: 18 }}>{statusLabel(booking.status)}</Text>
-        <Text style={hc.sub}>Nurse: {booking.nurseName}</Text>
-        <Text style={hc.sub}>Reference: {formatGhs(booking.referenceFeeAmount)} {booking.referenceFeeLabel}</Text>
-        <Text style={hc.sub}>Start: {booking.startDate}</Text>
+        <Text style={hc.sub}>Nurse: {booking.nurseName || 'Finding a nurse near you'}</Text>
+        <Text style={hc.sub}>{careTypeLabel(booking.careType)}</Text>
+        <Text style={hc.sub}>Reference: {bookingFeeText(booking)}</Text>
+        {booking.startDate ? <Text style={hc.sub}>Start: {booking.startDate}</Text> : null}
         {booking.endDate ? <Text style={hc.sub}>Expected end: {booking.endDate}</Text> : null}
         {booking.packageClosureReason === 'period_end' ? (
           <Text style={hc.disclaimer}>This package closed automatically when its scheduled dates ended.</Text>
@@ -159,12 +178,20 @@ export default function HomeCareBookingStatusScreen({ navigation, route }) {
         </TouchableOpacity>
       ) : null}
 
-      <TouchableOpacity
-        style={hc.btnOutline}
-        onPress={() => navigation.navigate('HomeCareReport', { bookingId, nurseId: booking.nurseId })}
-      >
-        <Text style={hc.btnOutlineText}>Report nurse</Text>
-      </TouchableOpacity>
+      {['pending', 'accepted'].includes(booking.status) ? (
+        <TouchableOpacity style={hc.btnOutline} onPress={onCancel}>
+          <Text style={hc.btnOutlineText}>Cancel booking</Text>
+        </TouchableOpacity>
+      ) : null}
+
+      {booking.nurseId ? (
+        <TouchableOpacity
+          style={hc.btnOutline}
+          onPress={() => navigation.navigate('HomeCareReport', { bookingId, nurseId: booking.nurseId })}
+        >
+          <Text style={hc.btnOutlineText}>Report nurse</Text>
+        </TouchableOpacity>
+      ) : null}
 
       <TouchableOpacity
         style={[hc.btn, { marginTop: 16 }]}

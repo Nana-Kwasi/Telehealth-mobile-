@@ -38,6 +38,12 @@ export default function HomeCareDateField({
     if (date) onChange(formatHomeCareDate(date));
   };
 
+  // The wheel only reports a change when it moves, so the date it opened on has to be saved here.
+  const finish = () => {
+    if (!parsed) onChange(formatHomeCareDate(pickerValue));
+    setOpen(false);
+  };
+
   return (
     <View style={{ marginBottom: 12 }}>
       {label ? <Text style={hc.label}>{label}</Text> : null}
@@ -67,7 +73,7 @@ export default function HomeCareDateField({
         />
       ) : null}
       {Platform.OS === 'ios' && open ? (
-        <TouchableOpacity style={{ alignSelf: 'flex-end', marginTop: 6 }} onPress={() => setOpen(false)}>
+        <TouchableOpacity style={{ alignSelf: 'flex-end', marginTop: 6, paddingVertical: 8, paddingHorizontal: 4 }} onPress={finish}>
           <Text style={{ color: C.primary, fontWeight: '700' }}>Done</Text>
         </TouchableOpacity>
       ) : null}

@@ -7,7 +7,7 @@ import {
   nurseDeclineBooking,
   fetchNurseProfile,
 } from '../../../services/homeCareService';
-import { maskPatientName, formatGhs } from '../../../utils/homeCareUtils';
+import { careTypeLabel, maskPatientName, bookingFeeText } from '../../../utils/homeCareUtils';
 import { HomeCareColors as C } from '../../../constants/homeCareColors';
 import { hc } from '../../../components/home-care/homeCareStyles';
 import NursePageHeader from '../../../components/home-care/NursePageHeader';
@@ -53,11 +53,11 @@ export default function NurseIncomingRequestsScreen({ navigation, profile, embed
       {list.map((b) => (
         <View key={b.id} style={hc.card}>
           <Text style={{ fontWeight: '800' }}>{maskPatientName(b.patientName)}</Text>
-          <Text style={hc.sub}>{b.careType} · {b.durationType}</Text>
+          <Text style={hc.sub}>{careTypeLabel(b.careType)} · {b.durationType}</Text>
           <Text style={hc.sub}>{b.address}</Text>
           <Text style={hc.sub}>Start: {b.startDate}</Text>
           <Text style={{ marginTop: 6, fontWeight: '600', color: C.primaryDark }}>
-            Ref. {formatGhs(b.referenceFeeAmount)} {b.referenceFeeLabel}
+            Ref. {bookingFeeText(b)}
           </Text>
           <View style={{ flexDirection: 'row', gap: 10, marginTop: 12 }}>
             <TouchableOpacity style={[hc.btn, { flex: 1 }]} onPress={() => accept(b)}>

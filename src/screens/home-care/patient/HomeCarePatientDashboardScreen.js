@@ -44,7 +44,7 @@ function BookingCard({ booking, onPress }) {
             <Text style={styles.bookingMeta}>{booking.startDate || 'Date to be confirmed'}</Text>
           </View>
           <Text style={styles.bookingFee}>
-            {formatGhs(booking.referenceFeeAmount)}{' '}
+            {Number(booking.referenceFeeAmount) > 0 ? `${formatGhs(booking.referenceFeeAmount)} ` : ''}
             <Text style={styles.bookingFeeSub}>{booking.referenceFeeLabel || ''}</Text>
           </Text>
         </View>

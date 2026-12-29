@@ -117,7 +117,7 @@ export async function generateScheduledCallsReport(startDate, endDate) {
       id: c.id,
       clientName: c.clientName || 'Client',
       scheduledTime: c.scheduledTime ? new Date(c.scheduledTime).toLocaleString() : '—',
-      duration: c.duration || 30,
+      duration: c.durationMinutes || c.duration || 30,
       status: c.status || 'scheduled',
     })),
   };

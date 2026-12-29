@@ -10,6 +10,8 @@ import {
 import { ZC, zcStyles, ZC_SERIF } from '../../constants/zencare';
 import { payForBooking } from '../../services/paystack';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { syncPrivacyConsentToUser } from '../../services/privacyConsentService';
+import { touchActivity } from '../../services/sessionIdle';
 import { COUPLE_STORAGE_KEYS } from '../../constants/coupleTherapyConfig';
 
 const SLOTS = ['09:00', '09:30', '10:00', '10:30', '11:00', '11:30',
@@ -210,6 +212,12 @@ export default function MedPsychBookingScreen({ navigation }) {
         membershipTier: committed.serviceType === 'second_opinion'
           ? 'second_opinion' : 'medpsych',
       }));
+      await AsyncStorage.multiSet([
+        ['userId', String(res.userId)],
+        ['userName', committed.details.fullName || ''],
+      ]);
+      await touchActivity();
+      syncPrivacyConsentToUser({ userId: res.userId, role: 'client', profileId: res.userId }).catch(() => {});
       await clearFlow(); // the password must not outlive the flow
 
       // AppNavigator holds `profile` in state and only re-reads it on this

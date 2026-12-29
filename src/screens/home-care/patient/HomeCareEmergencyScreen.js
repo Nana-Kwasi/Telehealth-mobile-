@@ -143,7 +143,9 @@ export default function HomeCareEmergencyScreen({ navigation }) {
       ) : null}
       {!locLoading && locFailed ? (
         <Text style={[hc.sub, { color: '#b45309', marginBottom: 8 }]}>
-          Could not detect location. Enter your address manually or tap retry.
+          {coords
+            ? 'We have your position, but not the street address. Please type it so the nurse can find you.'
+            : 'Could not detect location. Enter your address manually or tap retry.'}
         </Text>
       ) : null}
       {!locLoading && !manualOnly && address ? (

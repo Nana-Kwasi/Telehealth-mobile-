@@ -48,6 +48,7 @@ export const fmtDateTime = (v) => { const d = toDate(v); return d ? d.toLocaleSt
 export function fmtHours(h) {
   if (h == null || Number.isNaN(Number(h))) return '—';
   const n = Number(h);
+  if (n <= 0) return '—'; // nothing finished yet
   if (n < 1) return `${Math.max(1, Math.round(n * 60))}m`;
   if (n < 48) return `${n.toFixed(n < 10 ? 1 : 0)}h`;
   return `${(n / 24).toFixed(1)}d`;

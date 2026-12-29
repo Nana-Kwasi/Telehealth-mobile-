@@ -17,7 +17,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { callState, callTimeLabel, CALL_STATE_COLORS } from '../../utils/callState';
-import DateTimePicker from '@react-native-community/datetimepicker';
+import DateField from '../../components/provider/DateField';
 import { api } from '../../services/apiClient';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getCachedClientData, getCachedTherapistData } from '../../services/clientDataService';
@@ -63,8 +63,6 @@ const ClientScheduleScreen = ({ navigation, route }) => {
     duration: '30',
     notes: ''
   });
-  const [showDatePicker, setShowDatePicker] = useState(false);
-  const [showTimePicker, setShowTimePicker] = useState(false);
 
   const appointmentTypes = {
     individual: { name: 'Individual', color: '#3B82F6' },
@@ -689,15 +687,13 @@ const ClientScheduleScreen = ({ navigation, route }) => {
                 <View style={styles.formGroup}>
                   <Text style={styles.label}>Date *</Text>
                   <View style={styles.dateInputContainer}>
-                    <TouchableOpacity
-                      style={styles.dateInput}
-                      onPress={() => setShowDatePicker(true)}
-                    >
-                      <Text style={styles.dateInputText}>
-                        {scheduleForm.date || 'Select date'}
-                      </Text>
-                      <Ionicons name="calendar-outline" size={20} color={Colors.primary} />
-                    </TouchableOpacity>
+                    <DateField
+                      value={scheduleForm.date}
+                      placeholder="Select date"
+                      minimumDate={new Date()}
+                      accent={Colors.primary}
+                      onChange={(date) => setScheduleForm((p) => ({ ...p, date }))}
+                    />
                     <TouchableOpacity
                       style={styles.viewCalendarButton}
                       onPress={handleViewTherapistCalendar}
@@ -706,66 +702,17 @@ const ClientScheduleScreen = ({ navigation, route }) => {
                       <Text style={styles.viewCalendarText}>View Calendar</Text>
                     </TouchableOpacity>
                   </View>
-                  {showDatePicker && (
-                    <DateTimePicker
-        // Pinned, not left to the OS: the picker follows the SYSTEM appearance,
-        // so on a device in dark mode it drew light text on this light sheet and
-        // was invisible. The simulator was in light mode, which is why it only
-        // showed up on real hardware.
-        themeVariant="light"
-        accentColor={Colors.primary}
-                      value={scheduleForm.date ? new Date(scheduleForm.date) : new Date()}
-                      mode="date"
-                      display="default"
-                      minimumDate={new Date()}
-                      onChange={(event, selectedDate) => {
-                        setShowDatePicker(false);
-                        if (selectedDate) {
-                          setScheduleForm({
-                            ...scheduleForm,
-                            date: localYmd(selectedDate)
-                          });
-                        }
-                      }}
-                    />
-                  )}
                 </View>
 
                 <View style={styles.formGroup}>
                   <Text style={styles.label}>Time *</Text>
-                  <TouchableOpacity
-                    style={styles.timeInput}
-                    onPress={() => setShowTimePicker(true)}
-                  >
-                    <Text style={styles.timeInputText}>
-                      {scheduleForm.time || 'Select time'}
-                    </Text>
-                    <Ionicons name="time-outline" size={20} color={Colors.primary} />
-                  </TouchableOpacity>
-                  {showTimePicker && (
-                    <DateTimePicker
-        // Pinned, not left to the OS: the picker follows the SYSTEM appearance,
-        // so on a device in dark mode it drew light text on this light sheet and
-        // was invisible. The simulator was in light mode, which is why it only
-        // showed up on real hardware.
-        themeVariant="light"
-        accentColor={Colors.primary}
-                      value={scheduleForm.time ? new Date(`2000-01-01T${scheduleForm.time}`) : new Date()}
-                      mode="time"
-                      display="default"
-                      onChange={(event, selectedTime) => {
-                        setShowTimePicker(false);
-                        if (selectedTime) {
-                          const hours = selectedTime.getHours().toString().padStart(2, '0');
-                          const minutes = selectedTime.getMinutes().toString().padStart(2, '0');
-                          setScheduleForm({
-                            ...scheduleForm,
-                            time: `${hours}:${minutes}`
-                          });
-                        }
-                      }}
-                    />
-                  )}
+                  <DateField
+                    value={scheduleForm.time}
+                    timeOnly
+                    placeholder="Select time"
+                    accent={Colors.primary}
+                    onChange={(time) => setScheduleForm((p) => ({ ...p, time }))}
+                  />
                 </View>
 
                 <View style={styles.formGroup}>
@@ -1307,10 +1254,8 @@ const styles = StyleSheet.create({
   },
   dateInputContainer: {
     flexDirection: 'row',
+    alignItems: 'center',
     gap: 8,
-    backgroundColor: '#ffffff',
-    borderWidth: 1,
-    borderColor: 'rgba(16,16,16,0.16)',
   },
   dateInput: {
     flex: 1,
