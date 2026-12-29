@@ -4,18 +4,25 @@ import {
   Text,
   StyleSheet,
   TouchableOpacity,
-  ImageBackground,
+  Image,
   StatusBar,
   ScrollView,
   Linking,
+  useWindowDimensions,
 } from 'react-native';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useIsFocused } from '@react-navigation/native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Colors } from '../constants/colors';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Glass, { glassPane, glassShadow, INK, LEAF } from '../components/PublicGlass';
+import NessaHubHeartLogo from '../components/NessaHubHeartLogo';
+import { CardArt, HomeWaves, TalkIcon } from '../components/HomeWaves';
 import TherapyTypeModal from '../components/TherapyTypeModal';
 import { clearFlow, updateFlow } from '../services/medpsychFlow';
 import { PROVIDER_PORTAL_LINKS } from '../constants/providerPortal';
+
+const DOCTOR_RATIO = 900 / 1152;
 
 const INTENT_OPTIONS = [
   {
@@ -23,16 +30,16 @@ const INTENT_OPTIONS = [
     title: 'Psychiatry',
     sub: 'Mental health',
     icon: 'brain',
-    color: '#6ee7b7',
-    styleKey: 'pillTherapy',
+    colors: ['#3cc27a', '#0f8f49'],
+    art: 'mind',
   },
   {
     key: 'medical',
     title: 'Doctor',
     sub: 'Medical care',
     icon: 'stethoscope',
-    color: '#93c5fd',
-    styleKey: 'pillMedical',
+    colors: ['#6fb1ff', '#2f7ff0'],
+    art: 'doctor',
   },
   // Home Care is parked, not removed — the module, its navigator and its
   // screens are untouched, so restoring this entry brings it straight back.
@@ -41,15 +48,14 @@ const INTENT_OPTIONS = [
   //   title: 'Home-Care',
   //   sub: 'At-home support',
   //   emoji: '🏠',
-  //   styleKey: 'pillHomeCare',
+  //   colors: ['#ffb067', '#d9701a'],
   // },
   {
     key: 'medpsych',
     title: 'Psychology & Counseling',
     sub: 'Talking therapy',
-    icon: 'head-heart-outline',
-    color: '#fcd34d',
-    styleKey: 'pillCounsel',
+    colors: ['#ffcf4d', '#f39a12'],
+    art: 'talk',
   },
   {
     // For someone ALREADY under care elsewhere who wants an independent view on
@@ -60,8 +66,8 @@ const INTENT_OPTIONS = [
     title: 'Second Opinion',
     sub: 'Review my current care',
     icon: 'file-search-outline',
-    color: '#5eead4',
-    styleKey: 'pillSecond',
+    colors: ['#3cc27a', '#0f8f49'],
+    art: 'review',
   },
 ];
 
@@ -74,8 +80,15 @@ async function startFreshFlow(serviceType, therapyType) {
 }
 
 const IntentScreen = ({ navigation }) => {
-  // White clock and battery only here; this screen stays mounted under the others.
+  // The dark clock and battery are set only here; this screen stays mounted under the others.
   const focused = useIsFocused();
+  const insets = useSafeAreaInsets();
+  const { width, height } = useWindowDimensions();
+  const w = Math.min(width, 520); // on a tablet the content stays phone-wide, in the middle
+  // Where the cards begin: lower on tall phones, higher on short ones, never over the headline.
+  const heroH = Math.max(insets.top + 236, Math.min(w * 0.93, height * 0.43));
+  const doctorH = heroH - insets.top - 22 + 62; // her coat fades out behind the first cards
+  const doctorW = doctorH * DOCTOR_RATIO;
   // Psychology & Counseling asks WHICH kind of therapy before the sign-up
   // form, then hands off to the flow that already handles it.
   const [showTypeModal, setShowTypeModal] = useState(false);
@@ -153,236 +166,127 @@ const IntentScreen = ({ navigation }) => {
   };
 
   return (
-    <ImageBackground
-      source={require('../../assets/back.jpeg')}
-      style={styles.bg}
-      resizeMode="cover"
-    >
-      {focused ? <StatusBar barStyle="light-content" /> : null}
+    <View style={styles.bg}>
+      {focused ? <StatusBar barStyle="dark-content" /> : null}
+      <HomeWaves width={width} height={height} />
       {/* Scrolls only when the screen is too short for everything (small phones,
-          large text); otherwise it lays out exactly as before. */}
-      <ScrollView style={styles.overlayScroll} contentContainerStyle={styles.overlay} showsVerticalScrollIndicator={false} bounces={false}>
-        <View style={styles.brand}>
-          <View style={styles.logoMark}>
-            <Text style={styles.logoLetter}>N</Text>
+          large text). */}
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={[styles.page, { width: w, minHeight: height, paddingBottom: insets.bottom + 30 }]}
+        showsVerticalScrollIndicator={false}
+        bounces={false}
+      >
+        <Image
+          source={require('../../assets/home-doctor.webp')}
+          style={{ position: 'absolute', top: insets.top + 22, right: -doctorW * 0.1, width: doctorW, height: doctorH }}
+          accessible={false}
+        />
+
+        <View style={{ height: heroH, paddingTop: insets.top + 12 }}>
+          <View style={{ marginLeft: -4 }}><NessaHubHeartLogo width={Math.min(w * 0.46, 200)} tagline={false} /></View>
+          <View style={styles.headline}>
+            <Text style={[styles.title, { fontSize: w * 0.082, lineHeight: w * 0.096 }]} maxFontSizeMultiplier={1.05}>
+              Your health,{'\n'}<Text style={styles.titleGreen}>your way.</Text>
+            </Text>
+            <Text style={styles.sub} maxFontSizeMultiplier={1.15}>What do you need today?</Text>
+            <View style={styles.rule} />
           </View>
-          <Text style={styles.logoName}>NessaHub</Text>
         </View>
 
-        <View style={styles.headline}>
-          <Text style={styles.title}>Your health,{'\n'}your way.</Text>
-          <Text style={styles.sub}>What do you need today?</Text>
-        </View>
-
-        <View style={styles.pillsRow}>
+        <View style={styles.cards}>
           {INTENT_OPTIONS.map((opt) => (
             <TouchableOpacity
               key={opt.key}
-              style={[styles.pill, styles[opt.styleKey]]}
+              style={styles.cardShadow}
               onPress={() => handleSelect(opt.key)}
-              activeOpacity={0.82}
+              activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel={`${opt.title}. ${opt.sub}`}
             >
-              <View style={styles.pillTop}>
-                <View style={[styles.pillIcon, { backgroundColor: `${opt.color}26`, borderColor: `${opt.color}66` }]}>
-                  <MaterialCommunityIcons name={opt.icon} size={22} color={opt.color} />
+              <View style={styles.card}>
+                <Glass />
+                <View style={styles.cardArt} pointerEvents="none"><CardArt kind={opt.art} size={opt.art === 'mind' || opt.art === 'doctor' ? 70 : 56} /></View>
+                <View style={styles.cardTop}>
+                  <LinearGradient colors={opt.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.cardIcon}>
+                    {opt.icon ? <MaterialCommunityIcons name={opt.icon} size={27} color="#fff" /> : <TalkIcon size={28} />}
+                  </LinearGradient>
+                  <View style={styles.arrow}><Ionicons name="arrow-forward" size={17} color="#1d7a40" /></View>
                 </View>
-                <Ionicons name="arrow-forward" size={16} color="rgba(255,255,255,0.55)" />
+                {/* Capped scaling: with large system text the titles broke
+                    mid-word ("Psychiatr / y") in a too-narrow card. */}
+                <Text style={styles.cardTitle} numberOfLines={2} maxFontSizeMultiplier={1.15}>{opt.title}</Text>
+                <Text style={styles.cardSub} numberOfLines={2} maxFontSizeMultiplier={1.15}>{opt.sub}</Text>
               </View>
-              {/* Capped scaling: with large system text the titles broke
-                  mid-word ("Psychiatr / y") in a too-narrow card. */}
-              <Text style={styles.pillTitle} numberOfLines={2} maxFontSizeMultiplier={1.2}>{opt.title}</Text>
-              <Text style={styles.pillSub} numberOfLines={2} maxFontSizeMultiplier={1.2}>{opt.sub}</Text>
             </TouchableOpacity>
           ))}
         </View>
 
-        <View>
-          {/* Healthcare providers apply on the provider portal in the browser. */}
-          <TouchableOpacity
-            style={styles.providerCard}
-            onPress={() => Linking.openURL(PROVIDER_PORTAL_LINKS.home).catch(() => {})}
-            activeOpacity={0.85}
-            accessibilityRole="link"
-            accessibilityLabel="Healthcare provider? Apply to join NessaHub. Opens onboard.nessahub.com"
-          >
-            <MaterialCommunityIcons name="hospital-building" size={18} color="#5eead4" />
-            <Text style={styles.providerText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={1.2}>
-              Healthcare provider? <Text style={styles.providerTextStrong}>Join NessaHub</Text>
-            </Text>
-            <View style={styles.providerBtn}>
-              <Text style={styles.providerBtnText} maxFontSizeMultiplier={1.2}>Apply</Text>
-              <Ionicons name="open-outline" size={13} color="#0b2a4a" />
-            </View>
-          </TouchableOpacity>
+        <View style={styles.spacer} />
 
-          <TouchableOpacity
-            style={styles.loginBtn}
-            onPress={() => navigation.navigate('Login')}
-            activeOpacity={0.75}
-          >
-            <Text style={styles.loginBtnText}>Already have an account? Sign in</Text>
-          </TouchableOpacity>
-        </View>
+        {/* Healthcare providers apply on the provider portal in the browser. */}
+        <TouchableOpacity
+          style={styles.providerShadow}
+          onPress={() => Linking.openURL(PROVIDER_PORTAL_LINKS.home).catch(() => {})}
+          activeOpacity={0.85}
+          accessibilityRole="link"
+          accessibilityLabel="Healthcare provider? Apply to join NessaHub. Opens onboard.nessahub.com"
+        >
+          <View style={styles.provider}>
+            <Glass />
+            <MaterialCommunityIcons name="shield-lock" size={26} color="#1c8f4c" />
+            <Text style={styles.providerText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} maxFontSizeMultiplier={1.15}>
+              Healthcare provider? <Text style={styles.link}>Join NessaHub</Text>
+            </Text>
+            <LinearGradient colors={['rgba(108,190,140,0.95)', 'rgba(38,128,74,0.95)']} style={styles.apply}>
+              <Text style={styles.applyText} maxFontSizeMultiplier={1.15}>Apply</Text>
+              <Ionicons name="open-outline" size={16} color="#fff" />
+            </LinearGradient>
+          </View>
+        </TouchableOpacity>
+
+        <TouchableOpacity style={styles.signIn} onPress={() => navigation.navigate('Login')} activeOpacity={0.7} accessibilityRole="button">
+          <Text style={styles.signInText} maxFontSizeMultiplier={1.2}>
+            Already have an account? <Text style={styles.link}>Sign in</Text>
+          </Text>
+        </TouchableOpacity>
       </ScrollView>
       <TherapyTypeModal
         visible={showTypeModal}
         onClose={() => setShowTypeModal(false)}
         onSelect={startCounselling}
       />
-
-    </ImageBackground>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
-  bg: {
-    flex: 1,
-    width: '100%',
-    height: '100%',
-  },
-  overlayScroll: {
-    flex: 1,
-    backgroundColor: 'rgba(10,20,14,0.72)',
-  },
-  overlay: {
-    flexGrow: 1,
-    paddingHorizontal: 16,
-    paddingTop: 72,
-    paddingBottom: 32,
-    justifyContent: 'space-between',
-    gap: 20,
-  },
-  brand: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  logoMark: {
-    width: 38,
-    height: 38,
-    borderRadius: 10,
-    backgroundColor: Colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  logoLetter: {
-    color: 'white',
-    fontWeight: '800',
-    fontSize: 18,
-  },
-  logoName: {
-    fontSize: 20,
-    fontWeight: '800',
-    color: 'white',
-    letterSpacing: -0.3,
-  },
-  headline: {
-    marginTop: -40,
-  },
-  title: {
-    fontSize: 38,
-    fontWeight: '800',
-    color: '#ffffff',
-    lineHeight: 44,
-    letterSpacing: -0.8,
-    marginBottom: 10,
-  },
-  sub: {
-    fontSize: 16,
-    color: 'rgba(255,255,255,0.6)',
-    fontWeight: '400',
-  },
-  // Two by two: four cards across left each about 80pt wide, too narrow for
-  // the titles at any text size above the smallest.
-  pillsRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    rowGap: 12,
-  },
-  pill: {
-    width: '48.4%',
-    padding: 14,
-    borderRadius: 18,
-    borderWidth: 1,
-    minHeight: 124,
-    backgroundColor: 'rgba(255,255,255,0.06)',
-  },
-  pillTherapy: { backgroundColor: 'rgba(74,124,89,0.28)', borderColor: 'rgba(110,231,183,0.35)' },
-  pillMedical: { backgroundColor: 'rgba(30,107,184,0.26)', borderColor: 'rgba(147,197,253,0.35)' },
-  pillCounsel: { backgroundColor: 'rgba(184,134,11,0.24)', borderColor: 'rgba(252,211,77,0.35)' },
-  pillHomeCare: { backgroundColor: 'rgba(180,83,9,0.22)', borderColor: 'rgba(253,186,116,0.4)' },
-  pillSecond: { backgroundColor: 'rgba(13,148,136,0.24)', borderColor: 'rgba(94,234,212,0.35)' },
-  pillTop: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    marginBottom: 12,
-  },
-  pillIcon: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  pillTitle: {
-    fontSize: 15,
-    fontWeight: '800',
-    color: '#ffffff',
-    lineHeight: 19,
-    marginBottom: 3,
-  },
-  pillSub: {
-    fontSize: 12,
-    color: 'rgba(255,255,255,0.65)',
-    lineHeight: 16,
-  },
-  providerCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    paddingVertical: 9,
-    paddingLeft: 14,
-    paddingRight: 9,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: 'rgba(94,234,212,0.3)',
-    backgroundColor: 'rgba(11,42,74,0.5)',
-  },
-  providerText: {
-    flex: 1,
-    fontSize: 13.5,
-    color: 'rgba(255,255,255,0.75)',
-  },
-  providerTextStrong: {
-    color: '#ffffff',
-    fontWeight: '800',
-  },
-  providerBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    backgroundColor: '#ffffff',
-    borderRadius: 10,
-    paddingVertical: 7,
-    paddingHorizontal: 12,
-  },
-  providerBtnText: {
-    color: '#0b2a4a',
-    fontWeight: '800',
-    fontSize: 13,
-  },
-  loginBtn: {
-    alignItems: 'center',
-    paddingVertical: 14,
-  },
-  loginBtnText: {
-    color: 'rgba(255,255,255,0.55)',
-    fontSize: 14,
-    fontWeight: '500',
-  },
+  bg: { flex: 1, backgroundColor: '#e4f7ec' },
+  page: { alignSelf: 'center' },
+  headline: { flex: 1, justifyContent: 'center', paddingLeft: 16, paddingBottom: 26 },
+  title: { fontWeight: '800', letterSpacing: -0.9, color: INK },
+  titleGreen: { color: '#17853f' },
+  sub: { marginTop: 10, fontSize: 16.5, fontWeight: '500', letterSpacing: -0.2, color: INK },
+  rule: { marginTop: 12, width: 56, height: 3.5, borderRadius: 2, backgroundColor: '#17853f' },
+  // Two by two: four across left each card too narrow for its title.
+  cards: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 11, paddingHorizontal: 12 },
+  cardShadow: { width: '48.6%', borderRadius: 24, ...glassShadow },
+  card: { flexGrow: 1, minHeight: 130, padding: 14, borderRadius: 24, ...glassPane },
+  cardArt: { position: 'absolute', right: 6, bottom: -2 },
+  cardTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 12 },
+  cardIcon: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
+  arrow: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.9)', backgroundColor: 'rgba(255,255,255,0.28)' },
+  cardTitle: { fontSize: 17, lineHeight: 20.5, fontWeight: '700', letterSpacing: -0.4, color: INK },
+  cardSub: { marginTop: 3, fontSize: 13.5, lineHeight: 17, color: '#3d5049' },
+  spacer: { flexGrow: 1, minHeight: 16, maxHeight: 34 },
+  providerShadow: { marginHorizontal: 12, borderRadius: 27, ...glassShadow },
+  provider: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 54, paddingLeft: 13, paddingRight: 8, borderRadius: 27, ...glassPane },
+  providerText: { flex: 1, fontSize: 14, color: INK },
+  link: { color: LEAF, fontWeight: '700' },
+  apply: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 36, paddingHorizontal: 12, borderRadius: 14, borderWidth: 1, borderColor: 'rgba(255,255,255,0.45)' },
+  applyText: { color: '#fff', fontSize: 15, fontWeight: '700' },
+  signIn: { alignSelf: 'center', minHeight: 44, marginTop: 8, paddingHorizontal: 16, justifyContent: 'center' },
+  signInText: { fontSize: 15, color: INK },
 });
 
 export default IntentScreen;

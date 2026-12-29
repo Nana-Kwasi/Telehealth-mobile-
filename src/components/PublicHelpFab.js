@@ -22,11 +22,15 @@ const SIZE = 58;
 const EDGE = 8;
 const SPOT_KEY = 'nessa.loginHelpSpot';
 
+/** Where the person last dropped the button; the same place is used on every screen. */
+let dropped = null;
+
 /**
- * Lets the login screen's help button be dragged anywhere on the screen. It
- * stays where it is dropped, also the next time; a tap still opens help.
+ * Lets the help button be dragged anywhere on the screen. It stays where it is
+ * dropped, on every public screen and also the next time; a tap still opens
+ * help. Until it is moved, each screen has its own free corner (`start`).
  */
-function DraggableSpot({ insets, children }) {
+function DraggableSpot({ insets, start, children }) {
   const { width, height } = useWindowDimensions();
   const bounds = useRef(null);
   bounds.current = {
@@ -39,9 +43,8 @@ function DraggableSpot({ insets, children }) {
     const b = bounds.current;
     return { x: Math.min(b.maxX, Math.max(b.minX, x)), y: Math.min(b.maxY, Math.max(b.minY, y)) };
   };
-  // Starts low on the right, clear of the form.
   const spot = useRef(null);
-  if (!spot.current) spot.current = keepInside({ x: width, y: height });
+  if (!spot.current) spot.current = keepInside(dropped || start);
   const pos = useRef(new Animated.ValueXY(spot.current)).current;
 
   useEffect(() => {
@@ -49,6 +52,7 @@ function DraggableSpot({ insets, children }) {
     AsyncStorage.getItem(SPOT_KEY).then((raw) => {
       const saved = raw ? JSON.parse(raw) : null;
       if (!alive || !Number.isFinite(saved?.x) || !Number.isFinite(saved?.y)) return;
+      dropped = saved;
       spot.current = keepInside(saved);
       pos.setValue(spot.current);
     }).catch(() => {});
@@ -66,6 +70,7 @@ function DraggableSpot({ insets, children }) {
     const at = (g) => keepInside({ x: spot.current.x + g.dx, y: spot.current.y + g.dy });
     const drop = (_, g) => {
       spot.current = at(g);
+      dropped = spot.current;
       pos.setValue(spot.current);
       AsyncStorage.setItem(SPOT_KEY, JSON.stringify(spot.current)).catch(() => {});
     };
@@ -91,6 +96,7 @@ function DraggableSpot({ insets, children }) {
 
 export default function PublicHelpFab({ navigationRef }) {
   const insets = useSafeAreaInsets();
+  const { width, height } = useWindowDimensions();
   const [route, setRoute] = useState(null);
   const [signedIn, setSignedIn] = useState(true);
   const [open, setOpen] = useState(false);
@@ -118,31 +124,36 @@ export default function PublicHelpFab({ navigationRef }) {
 
   if (signedIn || !route || NEVER_ON.has(route)) return null;
 
-  const button = (place) => (
+  // On the first two screens the button is clear glass, like the cards beneath it.
+  const glass = route === 'Intent' || route === 'Welcome';
+
+  // A free corner on each screen: beside the logo on the glass ones, whose cards
+  // fill the bottom; low on the right at sign-in; low on the left elsewhere.
+  const start = glass ? { x: width - SIZE - 14, y: insets.top + 8 }
+    : route === 'Login' ? { x: width, y: height }
+      : { x: 18, y: height - SIZE - Math.max(insets.bottom, 16) - (route === 'IntroHome' ? 12 : 84) };
+
+  const button = (
     <TouchableOpacity
       onPress={() => setOpen(true)}
       activeOpacity={0.85}
       accessibilityRole="button"
       accessibilityLabel="Help: ask Ness or read the FAQ"
-      style={[s.fab, place]}
+      style={[s.fab, glass && s.fabGlass]}
     >
-      <LinearGradient colors={['#5a9a6d', '#2f5e3f']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.disc}>
+      <LinearGradient
+        colors={glass ? ['rgba(104,196,140,0.82)', 'rgba(34,122,68,0.82)'] : ['#5a9a6d', '#2f5e3f']}
+        start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[s.disc, glass && s.discGlass]}>
         <Ionicons name="chatbubble-ellipses" size={26} color="#fff" />
       </LinearGradient>
-      <View style={s.dot}><Ionicons name="help" size={12} color="#fff" /></View>
+      <View style={[s.dot, glass && s.dotGlass]}><Ionicons name="help" size={12} color="#fff" /></View>
     </TouchableOpacity>
   );
 
   return (
     <>
       <View pointerEvents="box-none" style={[StyleSheet.absoluteFill, { zIndex: 50 }]}>
-        {route === 'Login' ? (
-          <DraggableSpot insets={insets}>{button({ left: 0, top: 0 })}</DraggableSpot>
-        ) : button(route === 'Intent'
-          // The intent screen's cards fill the bottom; its top-right corner,
-          // level with the logo, is empty.
-          ? { top: 70, right: 18 }
-          : { bottom: Math.max(insets.bottom, 16) + (route === 'IntroHome' ? 12 : 84), left: 18 })}
+        <DraggableSpot key={route} insets={insets} start={start}>{button}</DraggableSpot>
       </View>
       <HelpCenterModal visible={open} onClose={() => setOpen(false)} audience="visitor" />
     </>
@@ -151,10 +162,13 @@ export default function PublicHelpFab({ navigationRef }) {
 
 const s = StyleSheet.create({
   fab: {
-    position: 'absolute', width: 58, height: 58, borderRadius: 29,
+    width: SIZE, height: SIZE, borderRadius: SIZE / 2,
     shadowColor: '#000', shadowOpacity: 0.35, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 10,
   },
   disc: { flex: 1, borderRadius: 29, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: 'rgba(255,255,255,0.35)' },
+  fabGlass: { shadowColor: '#14532d', shadowOpacity: 0.18, elevation: 0 },
+  discGlass: { borderColor: 'rgba(255,255,255,0.75)' },
+  dotGlass: { backgroundColor: '#d3222f' },
   dot: {
     position: 'absolute', top: -2, right: -2, width: 20, height: 20, borderRadius: 10, backgroundColor: '#b8860b',
     alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: '#fff',

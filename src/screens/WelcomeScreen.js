@@ -1,96 +1,37 @@
-import React, { useState, useEffect } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  ImageBackground,
-  Dimensions,
-  ScrollView,
-} from 'react-native';
+import React from 'react';
+import { Image, ScrollView, StatusBar, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Colors } from '../constants/colors';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useIsFocused } from '@react-navigation/native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Glass, { glassPane, glassShadow, INK, LEAF } from '../components/PublicGlass';
+import { HomeWaves, TherapyArt } from '../components/HomeWaves';
+import NessaHubHeartLogo from '../components/NessaHubHeartLogo';
 
-const { width } = Dimensions.get('window');
-
-const therapyTypes = [
-  {
-    key: 'individual',
-    title: 'Individual',
-    label: 'For myself',
-    icon: '👤',
-    bgColor: '#1a1a1a',
-    borderColor: '#404040',
-  },
-  {
-    key: 'couples',
-    title: 'Couples',
-    label: 'For me and my partner',
-    icon: '💑',
-    bgColor: '#1a1a1a',
-    borderColor: '#404040',
-  },
-  {
-    key: 'teen',
-    title: 'Teen',
-    label: 'For my child',
-    icon: '🧒',
-    bgColor: '#1a1a1a',
-    borderColor: '#404040',
-  },
+const THERAPY_TYPES = [
+  { key: 'individual', title: 'Individual', label: 'For myself' },
+  { key: 'couples', title: 'Couples', label: 'For me and\nmy partner' },
+  { key: 'teen', title: 'Teen', label: 'For my child' },
 ];
 
+const TypeIcon = ({ kind }) => {
+  if (kind === 'teen') return <MaterialCommunityIcons name="face-man" size={31} color="#fff" />;
+  if (kind === 'individual') return <Ionicons name="person" size={24} color="#fff" />;
+  return (
+    <View style={styles.pair}>
+      <Ionicons name="person" size={20} color="#fff" />
+      <Ionicons name="person" size={20} color="#fff" />
+      <Ionicons name="heart" size={12} color="#e23a4e" style={styles.pairHeart} />
+    </View>
+  );
+};
+
 const WelcomeScreen = ({ navigation }) => {
-  const [counters, setCounters] = useState({
-    therapists: 0,
-    sessions: 0,
-    clients: 0,
-    messages: 0,
-  });
-
-  const finalValues = {
-    therapists: 150,
-    sessions: 278,
-    clients: 1000,
-    messages: 500,
-  };
-
-  useEffect(() => {
-    const duration = 2000;
-    const steps = 60;
-    const stepDuration = duration / steps;
-
-    Object.keys(finalValues).forEach((key) => {
-      const increment = finalValues[key] / steps;
-      let currentValue = 0;
-      let stepCount = 0;
-
-      const interval = setInterval(() => {
-        stepCount++;
-        currentValue += increment;
-
-        if (stepCount >= steps || currentValue >= finalValues[key]) {
-          currentValue = finalValues[key];
-          clearInterval(interval);
-        }
-
-        setCounters((prev) => ({
-          ...prev,
-          [key]: Math.floor(currentValue),
-        }));
-      }, stepDuration);
-    });
-  }, []);
-
-  const formatNumber = (num) => {
-    if (num == null) return '0';
-    if (num >= 1000000) {
-      return (num / 1000000).toFixed(1) + 'M+';
-    } else if (num >= 1000) {
-      return (num / 1000).toFixed(0) + 'K+';
-    }
-    return num.toLocaleString() + '+';
-  };
+  const focused = useIsFocused();
+  const insets = useSafeAreaInsets();
+  const { width, height } = useWindowDimensions();
+  const w = Math.min(width, 520); // on a tablet the content stays phone-wide, in the middle
 
   const handleStart = async (type) => {
     try {
@@ -140,356 +81,146 @@ const WelcomeScreen = ({ navigation }) => {
   };
 
   return (
-    <ImageBackground
-      source={require('../../assets/back.jpeg')}
-      style={styles.backgroundImage}
-      resizeMode="cover"
-    >
-      <View style={styles.overlay}>
-        <ScrollView
-          style={styles.container}
-          contentContainerStyle={styles.contentContainer}
-          showsVerticalScrollIndicator={false}
-          bounces={true}
-        >
-          {/* System Name Header */}
-          <View style={styles.header}>
-            <Text style={styles.systemName}>NessaHub</Text>
-            <Text style={styles.tagline}>You deserve to be happy</Text>
-          </View>
+    <View style={styles.bg}>
+      {focused ? <StatusBar barStyle="dark-content" /> : null}
+      <HomeWaves width={width} height={height} />
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={{ width: w, alignSelf: 'center', minHeight: height, paddingBottom: insets.bottom + 34 }}
+        showsVerticalScrollIndicator={false}
+        bounces={false}
+      >
+        <Image
+          source={require('../../assets/therapy-stones.webp')}
+          style={{ position: 'absolute', top: insets.top - 59, left: (w - width) / 2, width, height: width * (1180 / 1118) }}
+          accessible={false}
+        />
 
-          {/* Therapy Type Buttons - Small, Same Row */}
-          <View style={styles.buttonsSection}>
-            <Text style={styles.sectionLabel}>What type of therapy are you looking for?</Text>
-            <View style={styles.buttonsRow}>
-              {therapyTypes.map((type) => (
-                <TouchableOpacity
-                  key={type.key}
-                  style={[
-                    styles.smallButton,
-                    {
-                      backgroundColor: type.bgColor,
-                      borderColor: type.borderColor,
-                    },
-                  ]}
-                  onPress={() => handleStart(type.key)}
-                  activeOpacity={0.8}
-                >
-                  <Text style={styles.buttonIcon}>{type.icon}</Text>
-                  <Text style={styles.buttonTitle}>{type.title}</Text>
-                  <Text style={styles.buttonLabel}>{type.label}</Text>
-                </TouchableOpacity>
-              ))}
+        <View style={{ paddingTop: insets.top + 12, marginLeft: -4 }}>
+          <NessaHubHeartLogo width={Math.min(w * 0.46, 200)} tagline={false} />
+        </View>
+        <View style={styles.headline}>
+          <Text style={[styles.title, { fontSize: w * 0.082, lineHeight: w * 0.097 }]} maxFontSizeMultiplier={1.05}>
+            You deserve{'\n'}to be <Text style={styles.happy}>happy</Text>
+          </Text>
+          <View style={styles.rule} />
+          <Text style={styles.ask} maxFontSizeMultiplier={1.15}>What type of therapy{'\n'}are you looking for?</Text>
+        </View>
+
+        <View style={styles.types}>
+          {THERAPY_TYPES.map((t) => (
+            <TouchableOpacity
+              key={t.key}
+              style={styles.typeShadow}
+              onPress={() => handleStart(t.key)}
+              activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel={`${t.title}. ${t.label.replace('\n', ' ')}`}
+            >
+              <View style={styles.type}>
+                <Glass />
+                <View style={styles.typeArt} pointerEvents="none"><TherapyArt kind={t.key} width={(w - 44) / 3} /></View>
+                <LinearGradient colors={['#5cb583', '#2c8a53']} style={styles.typeIcon}><TypeIcon kind={t.key} /></LinearGradient>
+                <Text style={styles.typeTitle} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.1}>{t.title}</Text>
+                <Text style={styles.typeLabel} maxFontSizeMultiplier={1.1}>{t.label}</Text>
+                <View style={styles.arrow}><Ionicons name="arrow-forward" size={16} color={INK} /></View>
+              </View>
+            </TouchableOpacity>
+          ))}
+        </View>
+
+        <TouchableOpacity style={[styles.block, styles.r27]} onPress={() => navigation.navigate('Login')} activeOpacity={0.8} accessibilityRole="button">
+          <View style={[styles.login, styles.r27]}>
+            <Glass />
+            <View style={styles.loginIcon}><Ionicons name="person-outline" size={21} color={INK} /></View>
+            <Text style={styles.loginText} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.15}>
+              Already have an account?  <Text style={styles.link}>Login</Text>
+            </Text>
+            <Ionicons name="chevron-forward" size={20} color={INK} />
+          </View>
+        </TouchableOpacity>
+
+        <View style={[styles.block, styles.r24]}>
+          <View style={[styles.hill, styles.r24, { height: (w - 24) * 0.47 }]}>
+            <Image source={require('../../assets/therapy-hill.webp')} style={styles.hillImage} resizeMode="cover" accessible={false} />
+            <TouchableOpacity
+              style={styles.doctorLink}
+              onPress={() => navigation.navigate('Intent')}
+              activeOpacity={0.7}
+              accessibilityRole="button"
+              accessibilityLabel="Looking for a medical doctor instead?"
+              hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+            >
+              <View style={styles.heart}><Ionicons name="heart-outline" size={18} color={INK} /></View>
+              <Text style={styles.doctorLinkText} numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.05}>Looking for a medical doctor instead?</Text>
+            </TouchableOpacity>
+            <View style={styles.hillText}>
+              <Text style={styles.hillTitle} maxFontSizeMultiplier={1.1}>Therapy that{'\n'}<Text style={styles.link}>comes to you.</Text></Text>
+              <View style={styles.online}><View style={styles.dot} /><Text style={styles.onlineText} maxFontSizeMultiplier={1.1}>100% online</Text></View>
             </View>
           </View>
+        </View>
 
-          {/* Login Button */}
-          <TouchableOpacity
-            style={styles.loginButton}
-            onPress={() => navigation.navigate('Login')}
-            activeOpacity={0.8}
-          >
-            <Text style={styles.loginButtonText}>Already have an account? Login</Text>
-          </TouchableOpacity>
-
-          {/* Back to Intent Selection */}
-          <TouchableOpacity
-            style={styles.backToIntentButton}
-            onPress={() => navigation.navigate('Intent')}
-            activeOpacity={0.8}
-          >
-            <Text style={styles.backToIntentText}>Looking for a medical doctor instead?</Text>
-          </TouchableOpacity>
-
-          {/* Stats Section */}
-          <View style={styles.statsSection}>
-            <Text style={styles.statsSectionTitle}>The world's largest therapy service.</Text>
-            <Text style={styles.statsSectionSubtitle}>100% online.</Text>
-            <View style={styles.statsCard}>
-              <View style={styles.statItem}>
-                <Text style={styles.statNumber}>{formatNumber(counters.therapists)}</Text>
-                <Text style={styles.statLabel}>Licensed therapists</Text>
-              </View>
-              <View style={styles.statItem}>
-                <Text style={styles.statNumber}>{formatNumber(counters.sessions)}</Text>
-                <Text style={styles.statLabel}>Therapy sessions completed</Text>
-              </View>
-              <View style={styles.statItem}>
-                <Text style={styles.statNumber}>{formatNumber(counters.clients)}</Text>
-                <Text style={styles.statLabel}>People helped</Text>
-              </View>
-              <View style={styles.statItem}>
-                <Text style={styles.statNumber}>{formatNumber(counters.messages)}</Text>
-                <Text style={styles.statLabel}>Messages, chat, audio, video sessions</Text>
-              </View>
+        {/* Only what is true on the day it is read: no counts of any kind. */}
+        <View style={[styles.block, styles.r24]}>
+          <View style={[styles.facts, styles.r24]}>
+            <Glass />
+            <View style={styles.fact}>
+              <Text style={styles.factBig} maxFontSizeMultiplier={1.1}>Your way</Text>
+              <View style={styles.factRow}><Ionicons name="videocam" size={21} color="#2c8a53" /><Text style={styles.factText} maxFontSizeMultiplier={1.1}>Video, audio{'\n'}or chat</Text></View>
+            </View>
+            <View style={styles.divider} />
+            <View style={styles.fact}>
+              <Text style={styles.factBig} maxFontSizeMultiplier={1.1}>Licensed</Text>
+              <View style={styles.factRow}><Ionicons name="checkmark-circle" size={21} color="#2c8a53" /><Text style={styles.factText} maxFontSizeMultiplier={1.1}>Trained mental{'\n'}health experts</Text></View>
             </View>
           </View>
-
-          {/* Therapists Features Section */}
-          <View style={styles.featuresSection}>
-            <Text style={styles.featuresTitle}>Professional and qualified therapists who you can trust</Text>
-            <View style={styles.featuresGrid}>
-              <View style={styles.featureCard}>
-                <Text style={styles.featureIcon}>🎓</Text>
-                <Text style={styles.featureTitle}>Licensed & Credentialed</Text>
-                <Text style={styles.featureDescription}>
-                  All therapists are licensed, trained, experienced, and accredited psychologists, marriage and family therapists, clinical social workers or professional counselors.
-                </Text>
-              </View>
-              <View style={styles.featureCard}>
-                <Text style={styles.featureIcon}>🔒</Text>
-                <Text style={styles.featureTitle}>Private & Secure</Text>
-                <Text style={styles.featureDescription}>
-                  Your sessions are completely confidential and secure. We use encryption and follow strict privacy guidelines to protect your information.
-                </Text>
-              </View>
-              <View style={styles.featureCard}>
-                <Text style={styles.featureIcon}>💬</Text>
-                <Text style={styles.featureTitle}>Multiple Ways to Communicate</Text>
-                <Text style={styles.featureDescription}>
-                  Communicate with your therapist through video, phone, live chat, or messaging - whatever works best for your schedule and comfort level.
-                </Text>
-              </View>
-              <View style={styles.featureCard}>
-                <Text style={styles.featureIcon}>📱</Text>
-                <Text style={styles.featureTitle}>Accessible Anywhere</Text>
-                <Text style={styles.featureDescription}>
-                  Access therapy from the comfort of your home, office, or anywhere you have a private space and internet connection.
-                </Text>
-              </View>
-            </View>
-          </View>
-        </ScrollView>
-      </View>
-    </ImageBackground>
+        </View>
+      </ScrollView>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
-  backgroundImage: {
-    flex: 1,
-    width: '100%',
-    height: '100%',
-  },
-  overlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.4)', // Dark overlay for better contrast
-  },
-  container: {
-    flex: 1,
-  },
-  contentContainer: {
-    flexGrow: 1,
-    padding: 20,
-    paddingTop: 60,
-    paddingBottom: 30,
-  },
-  header: {
-    alignItems: 'center',
-    marginBottom: 40,
-    marginTop: 20,
-  },
-  systemName: {
-    fontSize: 42,
-    fontWeight: 'bold',
-    color: '#FFFFFF',
-    marginBottom: 8,
-    letterSpacing: 1,
-    textShadowColor: 'rgba(0, 0, 0, 0.5)',
-    textShadowOffset: { width: 0, height: 2 },
-    textShadowRadius: 4,
-  },
-  tagline: {
-    fontSize: 18,
-    color: 'rgba(255, 255, 255, 0.9)',
-    fontWeight: '300',
-    letterSpacing: 0.5,
-  },
-  buttonsSection: {
-    width: '100%',
-    marginBottom: 60,
-  },
-  sectionLabel: {
-    fontSize: 16,
-    color: 'rgba(255, 255, 255, 0.85)',
-    textAlign: 'center',
-    marginBottom: 20,
-    fontWeight: '500',
-  },
-  buttonsRow: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: 12,
-    width: '100%',
-    paddingHorizontal: 10,
-  },
-  smallButton: {
-    flex: 1,
-    borderRadius: 12,
-    padding: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: 100,
-    maxWidth: (width - 60) / 3,
-    borderWidth: 1.5,
-    elevation: 4,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.5,
-    shadowRadius: 4,
-  },
-  buttonIcon: {
-    fontSize: 28,
-    marginBottom: 6,
-  },
-  buttonTitle: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: '#FFFFFF',
-    textAlign: 'center',
-    marginBottom: 4,
-    letterSpacing: 0.3,
-  },
-  buttonLabel: {
-    fontSize: 11,
-    color: 'rgba(255, 255, 255, 0.7)',
-    textAlign: 'center',
-    fontWeight: '400',
-  },
-  statsSection: {
-    width: '100%',
-    marginBottom: 40,
-    marginTop: 20,
-  },
-  statsSectionTitle: {
-    fontSize: 24,
-    fontWeight: '700',
-    color: '#FFFFFF',
-    textAlign: 'center',
-    marginBottom: 8,
-    textShadowColor: 'rgba(0, 0, 0, 0.5)',
-    textShadowOffset: { width: 0, height: 2 },
-    textShadowRadius: 4,
-  },
-  statsSectionSubtitle: {
-    fontSize: 16,
-    color: 'rgba(255, 255, 255, 0.9)',
-    textAlign: 'center',
-    marginBottom: 24,
-    fontWeight: '500',
-  },
-  statsCard: {
-    backgroundColor: 'rgba(255, 255, 255, 0.15)',
-    borderRadius: 16,
-    padding: 20,
-    width: '100%',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.3)',
-    elevation: 4,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.3,
-    shadowRadius: 4,
-  },
-  statsGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-  },
-  statItem: {
-    width: '48%',
-    alignItems: 'center',
-    marginBottom: 16,
-  },
-  statNumber: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: '#10b981',
-    marginBottom: 6,
-  },
-  statLabel: {
-    fontSize: 12,
-    color: '#FFFFFF',
-    textAlign: 'center',
-    opacity: 0.95,
-    lineHeight: 16,
-  },
-  featuresSection: {
-    width: '100%',
-    marginBottom: 40,
-    marginTop: 20,
-  },
-  featuresTitle: {
-    fontSize: 22,
-    fontWeight: '700',
-    color: '#FFFFFF',
-    textAlign: 'center',
-    marginBottom: 24,
-    textShadowColor: 'rgba(0, 0, 0, 0.5)',
-    textShadowOffset: { width: 0, height: 2 },
-    textShadowRadius: 4,
-    paddingHorizontal: 20,
-  },
-  featuresGrid: {
-    gap: 16,
-  },
-  featureCard: {
-    backgroundColor: 'rgba(255, 255, 255, 0.15)',
-    borderRadius: 16,
-    padding: 20,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.3)',
-    elevation: 2,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.2,
-    shadowRadius: 4,
-  },
-  featureIcon: {
-    fontSize: 32,
-    marginBottom: 12,
-  },
-  featureTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: '#FFFFFF',
-    marginBottom: 8,
-  },
-  featureDescription: {
-    fontSize: 14,
-    color: 'rgba(255, 255, 255, 0.9)',
-    lineHeight: 20,
-  },
-  loginButton: {
-    marginTop: 0,
-    marginBottom: 30,
-    backgroundColor: 'rgba(255, 255, 255, 0.2)',
-    paddingVertical: 14,
-    paddingHorizontal: 24,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.3)',
-    alignItems: 'center',
-    width: '100%',
-    maxWidth: 400,
-    alignSelf: 'center',
-  },
-  loginButtonText: {
-    color: '#FFFFFF',
-    fontSize: 15,
-    fontWeight: '600',
-  },
-  backToIntentButton: {
-    marginTop: 12,
-    alignItems: 'center',
-    padding: 10,
-  },
-  backToIntentText: {
-    color: 'rgba(255, 255, 255, 0.7)',
-    fontSize: 13,
-    textDecorationLine: 'underline',
-  },
+  bg: { flex: 1, backgroundColor: '#e4f7ec' },
+  r24: { borderRadius: 24 },
+  r27: { borderRadius: 27 },
+  headline: { marginTop: 20, paddingLeft: 16 },
+  title: { fontWeight: '700', letterSpacing: -0.9, color: INK },
+  happy: { color: LEAF, fontWeight: '800' },
+  rule: { marginTop: 11, width: 54, height: 3.5, borderRadius: 2, backgroundColor: LEAF },
+  ask: { marginTop: 11, fontSize: 16, lineHeight: 21, fontWeight: '500', letterSpacing: -0.2, color: INK },
+  types: { flexDirection: 'row', gap: 10, paddingHorizontal: 12, marginTop: 20 },
+  typeShadow: { flex: 1, borderRadius: 20, ...glassShadow },
+  type: { flexGrow: 1, minHeight: 176, alignItems: 'center', paddingTop: 13, paddingBottom: 12, paddingHorizontal: 4, borderRadius: 20, ...glassPane },
+  typeArt: { position: 'absolute', left: 0, bottom: -2 },
+  typeIcon: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', borderWidth: 1.6, borderColor: 'rgba(255,255,255,0.8)' },
+  pair: { flexDirection: 'row', paddingTop: 6 },
+  pairHeart: { position: 'absolute', top: -3, left: 14 },
+  typeTitle: { marginTop: 8, fontSize: 16.5, fontWeight: '700', letterSpacing: -0.3, color: INK },
+  typeLabel: { marginTop: 3, fontSize: 13, lineHeight: 16, textAlign: 'center', color: '#3d5049' },
+  arrow: { width: 30, height: 30, marginTop: 'auto', borderRadius: 15, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.95)', backgroundColor: 'rgba(255,255,255,0.5)' },
+  block: { marginHorizontal: 12, marginTop: 14, ...glassShadow },
+  login: { flexDirection: 'row', alignItems: 'center', gap: 12, height: 54, paddingLeft: 8, paddingRight: 16, ...glassPane },
+  loginIcon: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.45)' },
+  loginText: { flex: 1, fontSize: 15, color: INK },
+  link: { color: LEAF, fontWeight: '700' },
+  hill: { ...glassPane },
+  hillImage: { position: 'absolute', width: '100%', height: '100%' },
+  doctorLink: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-end', gap: 7, marginTop: 9, marginRight: 12, maxWidth: '76%' },
+  heart: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.5)' },
+  doctorLinkText: { flexShrink: 1, fontSize: 12.5, color: INK, textDecorationLine: 'underline' },
+  hillText: { position: 'absolute', left: '47%', right: 8, bottom: 16 },
+  hillTitle: { fontSize: 20, lineHeight: 24, fontWeight: '800', letterSpacing: -0.5, color: INK },
+  online: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 7, marginTop: 9, paddingHorizontal: 12, height: 28, borderRadius: 14, borderWidth: 1, borderColor: 'rgba(255,255,255,0.9)', backgroundColor: 'rgba(255,255,255,0.5)' },
+  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#2c8a53' },
+  onlineText: { fontSize: 13, fontWeight: '500', color: INK },
+  facts: { flexDirection: 'row', alignItems: 'center', paddingVertical: 14, ...glassPane },
+  fact: { flex: 1, paddingLeft: 22 },
+  factBig: { fontSize: 20, fontWeight: '800', letterSpacing: -0.4, color: LEAF },
+  factRow: { flexDirection: 'row', alignItems: 'center', gap: 9, marginTop: 4 },
+  factText: { fontSize: 13, lineHeight: 16.5, color: '#3d5049' },
+  divider: { width: 1.2, height: '80%', backgroundColor: 'rgba(44,138,83,0.45)' },
 });
 
 export default WelcomeScreen;
