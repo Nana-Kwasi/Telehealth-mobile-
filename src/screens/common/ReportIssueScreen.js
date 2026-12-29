@@ -181,7 +181,7 @@ export default function ReportIssueScreen({ profile, reporterType, accent = '#1e
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#f1f5f9' },
+  container: { flex: 1, backgroundColor: '#f5f5f5' },
   title: { fontSize: 20, fontWeight: '800', color: '#0f172a' },
   sub: { fontSize: 13, color: '#64748b', marginBottom: 14 },
   card: { backgroundColor: '#fff', borderRadius: 12, borderWidth: 1, borderColor: '#e2e8f0', padding: 14 },

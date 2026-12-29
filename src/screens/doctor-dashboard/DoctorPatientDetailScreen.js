@@ -889,9 +889,9 @@ export default function DoctorPatientDetailScreen({ route, navigation }) {
                 {selfDischargeRequest.message ? (
                   <Text style={{ fontSize: 12, color: '#92400e', marginBottom: 6 }}>{selfDischargeRequest.message}</Text>
                 ) : null}
-                {selfDischargeRequest.submittedAt?.seconds ? (
+                {toDateSafe(selfDischargeRequest.submittedAt) ? (
                   <Text style={{ fontSize: 11, color: '#b45309' }}>
-                    Submitted: {new Date(selfDischargeRequest.submittedAt.seconds * 1000).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                    Submitted: {toDateSafe(selfDischargeRequest.submittedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
                   </Text>
                 ) : null}
               </View>
@@ -917,11 +917,11 @@ export default function DoctorPatientDetailScreen({ route, navigation }) {
             <Text style={[styles.sectionTitle, { marginTop: 16 }]}>Latest Vitals</Text>
             {latestVitals ? (
               <View style={[styles.infoCard, { borderLeftWidth: 3, borderLeftColor: '#dc2626' }]}>
-                {latestVitals.recordedAt?.seconds && (
+                {toDateSafe(latestVitals.recordedAt) && (
                   <View style={styles.infoRow}>
                     <Text style={styles.infoLabel}>Recorded</Text>
                     <Text style={[styles.infoValue, { fontSize: 11, color: '#94a3b8' }]}>
-                      {new Date(latestVitals.recordedAt.seconds * 1000).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                      {toDateSafe(latestVitals.recordedAt).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
                     </Text>
                   </View>
                 )}

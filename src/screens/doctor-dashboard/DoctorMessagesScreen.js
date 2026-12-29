@@ -703,7 +703,7 @@ const styles = StyleSheet.create({
   emptyText: { fontSize: 16, fontWeight: '600', color: '#94a3b8' },
   emptySub: { fontSize: 12, color: '#cbd5e1', textAlign: 'center', paddingHorizontal: 32 },
   // Chat
-  chatContainer: { flex: 1, backgroundColor: '#eef2f8' },
+  chatContainer: { flex: 1, backgroundColor: '#f5f5f5' },
   chatHeader: {
     backgroundColor: C.primaryDark, paddingHorizontal: 14, paddingVertical: 12,
     flexDirection: 'row', alignItems: 'center',

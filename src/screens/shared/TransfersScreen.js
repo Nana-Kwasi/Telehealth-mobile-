@@ -63,7 +63,7 @@ export default function TransfersScreen({ role = 'DOCTOR', navigation }) {
 
   return (
     <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled"
-      style={[{ flex: 1, backgroundColor: '#f8fafc' }, ground]}
+      style={[{ flex: 1, backgroundColor: '#f5f5f5' }, ground]}
       contentContainerStyle={s.wrap}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}
     >

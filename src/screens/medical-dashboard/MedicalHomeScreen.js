@@ -5,8 +5,9 @@ import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity,
   ActivityIndicator, RefreshControl, Image, Dimensions,
   Modal, TextInput, Alert, KeyboardAvoidingView, Platform, Switch, DeviceEventEmitter } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import HeroArt from '../../components/HeroArt';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { CalendarArt } from '../../components/HomeArt';
+import { HeroDate, HomeHeading, HomeHero, HomePanel, QuickRow, StatCards, homeCard } from '../../components/MedicalHomeParts';
 import { LineChart, PieChart } from 'react-native-chart-kit';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { api, getStoredUserId } from '../../services/apiClient';
@@ -112,6 +113,7 @@ const MedicalHomeScreen = ({ navigation }) => {
   const features = usePlatformFeatures();
   const [appointments, setAppointments] = useState([]);
   const [calendarMonth, setCalendarMonth] = useState(new Date());
+  const [calendarOpen, setCalendarOpen] = useState(true);
   // Days that have an appointment. `date` is already a local YYYY-MM-DD string,
   // so it is compared as-is — no timezone conversion to drift the day.
   const appointmentDates = React.useMemo(() => {
@@ -450,19 +452,19 @@ const MedicalHomeScreen = ({ navigation }) => {
 
   const quickActions = [
     primaryDoctor
-      ? { icon: 'calendar-outline', label: 'Book Appointment', color: '#1d4ed8', bg: '#dfeafc', onPress: () => navigation.navigate('MedicalAppointments', { book: true }) }
-      : { icon: 'search-outline', label: 'Find Doctor', color: '#1d4ed8', bg: '#dfeafc', onPress: () => navigation.getParent()?.navigate('DoctorSearch') },
-    { icon: 'videocam-outline', label: 'Video Calls', color: '#7c3aed', bg: '#eee7ff', onPress: () => navigation.navigate('MedicalVideo') },
-    { icon: 'chatbubbles-outline', label: 'Messages', color: '#0ea5e9', bg: '#dff4ff', onPress: () => navigation.navigate('MedicalMessages') },
-    { icon: 'medkit-outline', label: 'Prescriptions', color: '#10b981', bg: '#dcfce7', onPress: () => navigation.navigate('MedicalPrescriptions') },
-    { icon: 'document-text-outline', label: 'Medical History', color: '#f59e0b', bg: '#fff3d6', onPress: () => navigation.navigate('MedicalHistory') },
-    { icon: 'shield-checkmark-outline', label: 'Insurance', color: '#0ea5e9', bg: '#dff6ff', onPress: () => navigation.getParent()?.navigate('InsuranceDetails') },
-    { icon: 'call-outline', label: 'Emergency Contacts', color: '#f97316', bg: '#ffedd5', onPress: () => navigation.getParent()?.navigate('EmergencyContact') },
-    { icon: 'download-outline', label: 'Health Records', color: '#22c55e', bg: '#dcfce7', onPress: () => navigation.getParent()?.navigate('HealthRecords') },
-    { icon: 'heart-outline', label: 'Record Vitals', color: '#ef4444', bg: '#ffe4e6', onPress: () => navigation.getParent()?.navigate('HealthRecords') },
-    { icon: 'medical-outline', label: 'E-Pharmacy', color: '#7c3aed', bg: '#f3e8ff', onPress: () => navigation.getParent()?.navigate('EPharmacy') },
-    { icon: 'person-circle-outline', label: 'My Profile', color: '#64748b', bg: '#e2e8f0', onPress: () => navigation.navigate('MedicalSettings') },
-    { icon: 'alert-circle-outline', label: 'Support', color: '#ef4444', bg: '#ffe4e6', onPress: () => navigation.getParent()?.navigate('Support') },
+      ? { icon: 'calendar-plus', label: 'Book Appointment', color: '#1d4ed8', onPress: () => navigation.navigate('MedicalAppointments', { book: true }) }
+      : { icon: 'doctor', label: 'Find Doctor', color: '#1d4ed8', onPress: () => navigation.getParent()?.navigate('DoctorSearch') },
+    { icon: 'video', label: 'Video Calls', color: '#7c3aed', onPress: () => navigation.navigate('MedicalVideo') },
+    { icon: 'message-text', label: 'Messages', color: '#0ea5e9', onPress: () => navigation.navigate('MedicalMessages') },
+    { icon: 'pill', label: 'Prescriptions', color: '#10b981', onPress: () => navigation.navigate('MedicalPrescriptions') },
+    { icon: 'clipboard-text-clock', label: 'Medical History', color: '#f59e0b', onPress: () => navigation.navigate('MedicalHistory') },
+    { icon: 'shield-check', label: 'Insurance', color: '#0ea5e9', onPress: () => navigation.getParent()?.navigate('InsuranceDetails') },
+    { icon: 'phone-alert', label: 'Emergency Contacts', color: '#f97316', onPress: () => navigation.getParent()?.navigate('EmergencyContact') },
+    { icon: 'folder-heart', label: 'Health Records', color: '#22c55e', onPress: () => navigation.getParent()?.navigate('HealthRecords') },
+    { icon: 'heart-pulse', label: 'Record Vitals', color: '#ef4444', onPress: () => navigation.getParent()?.navigate('HealthRecords') },
+    { icon: 'storefront', label: 'E-Pharmacy', color: '#7c3aed', onPress: () => navigation.getParent()?.navigate('EPharmacy') },
+    { icon: 'account-circle', label: 'My Profile', color: '#64748b', onPress: () => navigation.navigate('MedicalSettings') },
+    { icon: 'lifebuoy', label: 'Support', color: '#ef4444', onPress: () => navigation.getParent()?.navigate('Support') },
   ];
 
   if (isLoading) {
@@ -477,6 +479,7 @@ const MedicalHomeScreen = ({ navigation }) => {
     <>
     <ScrollView
       style={styles.container}
+      contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
       refreshControl={
         <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={MedicalColors.primary} />
@@ -486,33 +489,17 @@ const MedicalHomeScreen = ({ navigation }) => {
       <TransferConsentCard kind="MEDICAL" />
       {featureOn(features, 'intakeForms') ? <MyIntakeFormsMobile accent="#1e6bb8" /> : null}
       {featureOn(features, 'scoredMeasures') ? <MyQuestionnairesMobile accent="#1e6bb8" /> : null}
-      {/* Welcome Banner */}
-      <View style={styles.welcomeCard}>
-        {/* Behind the header content, faded left-to-right so the
-            greeting stays on a near-solid surface. */}
-        <HeroArt
-          source={require('../../../assets/patient-hero.jpg')}
-          scrim={MedicalColors.primary}
-          width={210}
-          opacity={1}
-        />
-        {/* Half the card for the greeting, half for the artwork. The avatar
-            and the "Active" badge were both here and in the drawer; one of
-            each is enough and the drawer is where a profile belongs. */}
-        <View style={styles.welcomeCopy}>
-          <Text style={styles.welcomeGreeting}>Hello, {userName.split(' ')[0]}</Text>
-          <Text style={styles.welcomeSubtitle}>How are you feeling today?</Text>
-          {!primaryDoctor && (
-            <TouchableOpacity
-              style={styles.findDoctorButton}
-              onPress={() => navigation.getParent()?.navigate('DoctorSearch')}
-            >
-              <Ionicons name="search" size={16} color="#1d4ed8" />
-              <Text style={styles.findDoctorText}>Find a Doctor</Text>
-            </TouchableOpacity>
-          )}
-        </View>
-      </View>
+      <HomeHero color={MedicalColors.primary} clear="rgba(30,107,184,0)" source={require('../../../assets/patient-hero.jpg')} artWidth={196} style={styles.gapBelow}>
+        <Text style={styles.welcomeGreeting} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>Hello, {userName.split(' ')[0]}! 👋</Text>
+        <HeroDate />
+        <Text style={styles.welcomeSubtitle}>How are you{'\n'}feeling today?</Text>
+        {!primaryDoctor && (
+          <TouchableOpacity style={styles.findDoctorButton} onPress={() => navigation.getParent()?.navigate('DoctorSearch')} accessibilityRole="button">
+            <Ionicons name="search" size={16} color="#1d4ed8" />
+            <Text style={styles.findDoctorText}>Find a Doctor</Text>
+          </TouchableOpacity>
+        )}
+      </HomeHero>
 
       {/* New booking banner */}
       {newBookingDoctor && (
@@ -542,66 +529,47 @@ const MedicalHomeScreen = ({ navigation }) => {
       <View style={styles.fullBleed}><PhoneVerifyBannerMobile /></View>
       <ClaimConfirmationsMobile />
 
-      {/* Quick Stats */}
-      <View style={styles.statsGrid}>
-        <View style={styles.statCard}>
-          <Ionicons name="calendar-outline" size={24} color={MedicalColors.primary} />
-          <Text style={styles.statNumber}>{upcomingAppointments.length}</Text>
-          <Text style={styles.statLabel}>Upcoming</Text>
-        </View>
-        <View style={styles.statCard}>
-          <Ionicons name="checkmark-circle-outline" size={24} color={MedicalColors.success} />
-          <Text style={styles.statNumber}>{completedCount}</Text>
-          <Text style={styles.statLabel}>Completed</Text>
-        </View>
-        <View style={styles.statCard}>
-          <Ionicons name="document-text-outline" size={24} color={MedicalColors.accent} />
-          <Text style={styles.statNumber}>{prescriptions.length}</Text>
-          <Text style={styles.statLabel}>Prescriptions</Text>
-        </View>
-      </View>
+      <StatCards
+        style={styles.gapBelow}
+        items={[
+          { icon: 'calendar-month', color: MedicalColors.primary, value: upcomingAppointments.length, label: 'Upcoming', go: () => navigation.navigate('MedicalAppointments') },
+          { icon: 'check-circle-outline', color: MedicalColors.success, value: completedCount, label: 'Completed', go: () => navigation.navigate('MedicalAppointments') },
+          { icon: 'pill', color: MedicalColors.accent, value: prescriptions.length, label: 'Prescriptions', go: () => navigation.navigate('MedicalPrescriptions') },
+        ]}
+      />
 
-      {/* Your Doctor Card */}
+      {/* Their doctor, then the three things done most with them. */}
       {primaryDoctor && (
-        <View style={styles.yourDoctorCard}>
-          <View style={styles.ydLabelRow}>
-            <Ionicons name="heart" size={13} color="rgba(255,255,255,0.7)" />
-            <Text style={styles.ydLabel}>Your Doctor</Text>
-          </View>
+        <View style={styles.careRow}>
           <TouchableOpacity
-            style={styles.ydBody}
+            style={styles.careWho}
             activeOpacity={0.8}
             onPress={() => navigation.getParent()?.navigate('DoctorDetail', { doctorId: primaryDoctor.id })}
+            accessibilityRole="button"
+            accessibilityLabel={`Your doctor, Dr. ${primaryDoctor.name}. View profile`}
           >
             <View style={styles.ydAvatar}>
               {primaryDoctor.photoURL ? (
-                <Image source={{ uri: resolveFileUrl(primaryDoctor.photoURL)}} style={{ width: '100%', height: '100%', borderRadius: 24 }} />
+                <Image source={{ uri: resolveFileUrl(primaryDoctor.photoURL) }} style={{ width: '100%', height: '100%' }} />
               ) : (
                 <Text style={styles.ydAvatarText}>{getInitials(primaryDoctor.name)}</Text>
               )}
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={styles.ydName}>Dr. {primaryDoctor.name}</Text>
-              <Text style={styles.ydSpec}>{primaryDoctor.spec}</Text>
-              <Text style={{ fontSize: 10, color: 'rgba(255,255,255,0.55)', marginTop: 2 }}>Tap to view profile →</Text>
-            </View>
-            <View style={styles.ydActions}>
-              <TouchableOpacity
-                style={styles.ydBtnPrimary}
-                onPress={() => navigation.navigate('MedicalAppointments', { book: true })}
-              >
-                <Ionicons name="calendar-outline" size={14} color="#fff" />
-                <Text style={styles.ydBtnPrimaryText}>Schedule</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={styles.ydBtnOutline}
-                onPress={() => navigation.navigate('MedicalMessages')}
-              >
-                <Ionicons name="chatbubbles-outline" size={14} color="rgba(255,255,255,0.85)" />
-                <Text style={styles.ydBtnOutlineText}>Message</Text>
-              </TouchableOpacity>
+              <Text style={styles.ydName} numberOfLines={2}>Dr. {primaryDoctor.name}</Text>
+              <Text style={styles.ydSpec} numberOfLines={1}>{primaryDoctor.spec}</Text>
             </View>
           </TouchableOpacity>
+          {[
+            { icon: 'calendar-plus', label: 'Schedule', go: () => navigation.navigate('MedicalAppointments', { book: true }) },
+            { icon: 'message-text', label: 'Message', go: () => navigation.navigate('MedicalMessages') },
+            { icon: 'emoticon-happy-outline', label: 'Check-In', go: openDailyCheckIn },
+          ].map((x) => (
+            <TouchableOpacity key={x.label} style={styles.careItem} onPress={x.go} activeOpacity={0.8} accessibilityRole="button" accessibilityLabel={x.label}>
+              <MaterialCommunityIcons name={x.icon} size={28} color="#ffffff" />
+              <Text style={styles.careItemText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{x.label}</Text>
+            </TouchableOpacity>
+          ))}
         </View>
       )}
 
@@ -622,31 +590,11 @@ const MedicalHomeScreen = ({ navigation }) => {
         </TouchableOpacity>
       )}
 
-      {/* Quick Actions */}
-      <Text style={styles.sectionTitle}>Quick Actions</Text>
-      <View style={styles.quickActionsCard}>
-        <View style={styles.quickGrid}>
-          {quickActions.map((action) => {
-            const isPrimary = action.label === 'Book Appointment';
-            return (
-              <TouchableOpacity
-                key={action.label}
-                style={[styles.quickBtn,isPrimary && styles.quickBtnPrimary]}
-                onPress={action.onPress}
-                activeOpacity={0.9}
-              >
-                <View style={[styles.quickIcon, { backgroundColor: action.bg }]}>
-                  <Ionicons name={action.icon} size={20} color={action.color} />
-                </View>
-                <Text style={[styles.quickLabel, { color: action.color }]}>{action.label}</Text>
-              </TouchableOpacity>
-            );
-          })}
-        </View>
-      </View>
+      <HomeHeading title="Quick Actions" action="See All" onAction={() => navigation.openDrawer?.()} />
+      <QuickRow items={quickActions} inset={16} />
 
       {/* Upcoming Appointments */}
-      <Text style={[styles.sectionTitle, { marginTop: 8 }]}>Upcoming Appointments</Text>
+      <HomeHeading title="Upcoming Appointments" action="See All" onAction={() => navigation.navigate('MedicalAppointments')} />
       {upcomingAppointments.length === 0 ? (
         <View style={styles.emptyCard}>
           <View style={{ marginBottom: 8 }}><IconBubbleMobile icon="Calendar" tone="sky" size={32} /></View>
@@ -695,58 +643,6 @@ const MedicalHomeScreen = ({ navigation }) => {
           </View>
         ))
       )}
-  {appointments.length > 0 && (
-        <>
-          <Text style={[styles.sectionTitle, { marginTop: 8 }]}>Health Overview</Text>
-
-          {/* Line Chart — monthly appointment frequency */}
-          <View style={styles.chartCard}>
-            <Text style={styles.chartTitle}>Appointments (Last 6 Months)</Text>
-            <LineChart
-              data={{
-                labels: monthlyData.labels,
-                datasets: [{ data: monthlyData.data.length > 0 ? monthlyData.data : [0] }],
-              }}
-              width={SCREEN_WIDTH - 32}
-              height={180}
-              fromZero
-              segments={Math.min(4, Math.max(1, ...monthlyData.data))}
-              chartConfig={{
-                backgroundColor: MedicalColors.surface,
-                backgroundGradientFrom: MedicalColors.surface,
-                backgroundGradientTo: MedicalColors.surface,
-                decimalPlaces: 0,
-                color: (opacity = 1) => `rgba(30, 107, 184, ${opacity})`,
-                labelColor: () => MedicalColors.textSecondary,
-                style: { borderRadius: 12 },
-                propsForDots: { r: '4', strokeWidth: '2', stroke: MedicalColors.primary },
-              }}
-              bezier
-              style={styles.chart}
-            />
-          </View>
-
-          {/* Pie Chart — appointment status breakdown */}
-          {pieData.length > 0 && (
-            <View style={styles.chartCard}>
-              <Text style={styles.chartTitle}>Appointment Status Breakdown</Text>
-              <PieChart
-                data={pieData}
-                width={SCREEN_WIDTH - 32}
-                height={180}
-                chartConfig={{
-                  color: (opacity = 1) => `rgba(0,0,0,${opacity})`,
-                }}
-                accessor="population"
-                backgroundColor="transparent"
-                paddingLeft="16"
-                absolute
-              />
-            </View>
-          )}
-        </>
-      )}
-
       {/* Vitals row — big button (first time only) + always-visible "+" quick log button */}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 12, zIndex: 50 }}>
         {!hasLoggedVitals ? (
@@ -841,7 +737,7 @@ const MedicalHomeScreen = ({ navigation }) => {
       )}
 
       {/* Medication reminders set in My Care, with today's doses. */}
-      <TodaysMedsCardMobile navigation={navigation} careRoute="MedicalCare" accent="#1e6bb8" />
+      <View style={styles.fullBleed}><TodaysMedsCardMobile navigation={navigation} careRoute="MedicalCare" accent="#1e6bb8" /></View>
 
       {/* Daily check-in history. Mobile could log a check-in but never showed one
           back, so a patient had no way to see what they had recorded — the web
@@ -885,8 +781,10 @@ const MedicalHomeScreen = ({ navigation }) => {
           patient could not see their scheduled dates without opening another
           screen. Marks any day that has an appointment, same as the therapy
           client home. */}
-      <Text style={styles.sectionTitle}>My appointments calendar</Text>
-      <View style={styles.calCard}>
+      <HomePanel
+        icon="calendar-month" color={MedicalColors.primary} title="My Appointments Calendar" sub="Tap a free day to book"
+        art={<CalendarArt width={84} blue />} open={calendarOpen} onToggle={() => setCalendarOpen((v) => !v)} style={styles.gapBelow}
+      >
         <View style={styles.calNav}>
           <TouchableOpacity
             onPress={() => setCalendarMonth(new Date(calendarMonth.getFullYear(), calendarMonth.getMonth() - 1))}
@@ -953,14 +851,31 @@ const MedicalHomeScreen = ({ navigation }) => {
             ? 'Highlighted days have an appointment. Tap a free day to book.'
             : 'No appointments yet — tap a day to book one.'}
         </Text>
+      </HomePanel>
+
+      {/* One card, not two. Both answer "where am I and what is it like" —
+          as separate surfaces with their own padding the row read as clutter.
+          The weather re-reads whenever the coordinates change, so updating
+          the location updates the weather. */}
+      <View style={styles.metaCard}>
+        <View style={styles.metaCardLeft}>
+          <LocationSummaryCardMobile
+            embedded
+            profile={locationProfile}
+            onEdit={() => navigation.navigate('MedicalSettings')}
+          />
+        </View>
       </View>
 
-      {/* Charts Section */}
+      {/* Weather: the last card on the page. */}
+      {/* Full width: squeezed into half the row it
+          wrapped the temperature and condition one letter per line. */}
+      <View style={styles.fullBleed}><WeatherCardMobile profile={locationProfile} /></View>
 
       {/* Recent Activity */}
       {recentActivity.length > 0 && (
         <>
-          <Text style={[styles.sectionTitle, { marginTop: 8 }]}>Recent Activity</Text>
+          <HomeHeading title="Recent Activity" />
           <View style={styles.activityCard}>
             {recentActivity.map((item, idx) => (
               <View
@@ -992,29 +907,61 @@ const MedicalHomeScreen = ({ navigation }) => {
         </>
       )}
 
-      {/* One card, not two. Both answer "where am I and what is it like" —
-          as separate surfaces with their own padding the row read as clutter.
-          The weather re-reads whenever the coordinates change, so updating
-          the location updates the weather. */}
-      <View style={styles.metaCard}>
-        <View style={styles.metaCardLeft}>
-          <LocationSummaryCardMobile
-            embedded
-            profile={locationProfile}
-            onEdit={() => navigation.navigate('MedicalSettings')}
-          />
-        </View>
-      </View>
+      {/* Charts, after everything there is to do. */}
+      {appointments.length > 0 && (
+        <>
+          <HomeHeading title="Health Overview" />
 
-      {/* Weather: the last card on the page. */}
-      {/* Full width: squeezed into half the row it
-          wrapped the temperature and condition one letter per line. */}
-      <View style={styles.fullBleed}><WeatherCardMobile profile={locationProfile} /></View>
+          {/* Line Chart — monthly appointment frequency */}
+          <View style={styles.chartCard}>
+            <Text style={styles.chartTitle}>Appointments (Last 6 Months)</Text>
+            <LineChart
+              data={{
+                labels: monthlyData.labels,
+                datasets: [{ data: monthlyData.data.length > 0 ? monthlyData.data : [0] }],
+              }}
+              width={SCREEN_WIDTH - 67}
+              height={180}
+              fromZero
+              segments={Math.min(4, Math.max(1, ...monthlyData.data))}
+              chartConfig={{
+                backgroundColor: MedicalColors.surface,
+                backgroundGradientFrom: MedicalColors.surface,
+                backgroundGradientTo: MedicalColors.surface,
+                decimalPlaces: 0,
+                color: (opacity = 1) => `rgba(30, 107, 184, ${opacity})`,
+                labelColor: () => MedicalColors.textSecondary,
+                style: { borderRadius: 12 },
+                propsForDots: { r: '4', strokeWidth: '2', stroke: MedicalColors.primary },
+              }}
+              bezier
+              style={styles.chart}
+            />
+          </View>
+
+          {/* Pie Chart — appointment status breakdown */}
+          {pieData.length > 0 && (
+            <View style={styles.chartCard}>
+              <Text style={styles.chartTitle}>Appointment Status Breakdown</Text>
+              <PieChart
+                data={pieData}
+                width={SCREEN_WIDTH - 67}
+                height={180}
+                chartConfig={{
+                  color: (opacity = 1) => `rgba(0,0,0,${opacity})`,
+                }}
+                accessor="population"
+                backgroundColor="transparent"
+                paddingLeft="16"
+                absolute
+              />
+            </View>
+          )}
+        </>
+      )}
 
       {/* Shared FAQ (backend /api/v1/faq) — same answers as the website. */}
       <View style={styles.fullBleed}><FaqSection compact audience="patient" /></View>
-
-      <View style={{ height: 32 }} />
     </ScrollView>
 
     {/* Intake Modal — Tell doctor what's wrong */}
@@ -1217,11 +1164,10 @@ const MedicalHomeScreen = ({ navigation }) => {
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: MedicalColors.background,
-    padding: 16,
-  },
+  container: { flex: 1, backgroundColor: MedicalColors.background },
+  // Room at the end for the floating assistant button.
+  content: { padding: 16, paddingBottom: 100 },
+  gapBelow: { marginBottom: 12 },
   loadingContainer: {
     flex: 1,
     justifyContent: 'center',
@@ -1230,23 +1176,9 @@ const styles = StyleSheet.create({
   },
 
   /* Welcome */
-  // Equal split: the greeting takes half, the artwork the other half.
-  // Stays in the blue half: text and the button never run onto the photo.
-  welcomeCopy: { flexBasis: '50%', maxWidth: '50%', minWidth: 0, paddingRight: 10 },
 
   // ── Location + weather, one card ──
-  metaCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#ffffff',
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: '#e4e7ee',
-    paddingVertical: 4,
-    paddingHorizontal: 6,
-    marginBottom: 14,
-    overflow: 'hidden',
-  },
+  metaCard: { ...homeCard, flexDirection: 'row', alignItems: 'center', paddingVertical: 4, paddingHorizontal: 6, marginBottom: 12, overflow: 'hidden' },
   // flex on the halves, not the row, so the divider keeps its 1px.
   metaCardLeft: { flex: 1.35, minWidth: 0 },
   metaCardRight: { flex: 1, minWidth: 0 },
@@ -1257,57 +1189,8 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(15,20,36,0.09)',
   },
 
-  welcomeCard: {
-    // Clips the hero artwork to the card's rounded corners — an
-    // absolutely positioned child is not clipped by borderRadius alone.
-    overflow: 'hidden',
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    backgroundColor: MedicalColors.primary,
-    borderRadius: 24,
-    padding: 20,
-    minHeight: 185,
-    marginBottom: 14,
-  },
-  welcomeGreeting: {
-    fontSize: 20,
-    fontWeight: '700',
-    color: '#FFFFFF',
-    marginBottom: 4,
-  },
-  welcomeSubtitle: {
-    fontSize: 14,
-    color: 'rgba(255,255,255,0.8)',
-  },
-  welcomeAvatar: {
-    width: 54, height: 54, borderRadius: 27,
-    borderWidth: 2, borderColor: 'rgba(255,255,255,0.5)',
-  },
-  welcomeAvatarPlaceholder: {
-    width: 54, height: 54, borderRadius: 27,
-    backgroundColor: 'rgba(255,255,255,0.25)',
-    justifyContent: 'center', alignItems: 'center',
-    borderWidth: 2, borderColor: 'rgba(255,255,255,0.4)',
-  },
-  welcomeAvatarInitials: { fontSize: 20, fontWeight: '800', color: '#fff' },
-  statusBadgeWelcome: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    backgroundColor: 'rgba(255,255,255,0.9)',
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 20,
-  },
-  statusBadgeDischarged: {
-    backgroundColor: 'rgba(254,226,226,0.95)',
-  },
-  statusBadgeText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#16a34a',
-  },
+  welcomeGreeting: { fontSize: 25, fontWeight: '800', letterSpacing: -0.4, color: '#FFFFFF' },
+  welcomeSubtitle: { marginTop: 10, fontSize: 14, lineHeight: 19, fontWeight: '500', color: '#FFFFFF' },
   // Solid white on the blue: the see-through version vanished into the photo.
   findDoctorButton: {
     flexDirection: 'row',
@@ -1412,110 +1295,23 @@ const styles = StyleSheet.create({
     color: '#1d4ed8',
   },
 
-  /* Your Doctor Card */
-  yourDoctorCard: {
-    backgroundColor: MedicalColors.primary,
-    borderRadius: 16,
-    padding: 16,
-    marginBottom: 20,
+  /* Their doctor */
+  careRow: {
+    flexDirection: 'row', alignItems: 'center', paddingVertical: 11, paddingLeft: 10, marginBottom: 14, borderRadius: 22,
+    backgroundColor: MedicalColors.primary, boxShadow: '0px 4px 14px rgba(19,60,100,0.16)',
   },
-  ydLabelRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    marginBottom: 10,
-  },
-  ydLabel: {
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 0.8,
-    textTransform: 'uppercase',
-    color: 'rgba(255,255,255,0.65)',
-  },
-  ydBody: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
+  careWho: { flex: 2.1, flexDirection: 'row', alignItems: 'center', gap: 9, paddingRight: 6 },
+  careItem: { flex: 1, alignItems: 'center', gap: 3, paddingHorizontal: 4, borderLeftWidth: 1, borderLeftColor: 'rgba(255,255,255,0.28)' },
+  careItemText: { fontSize: 12, fontWeight: '600', color: '#ffffff' },
   ydAvatar: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    backgroundColor: 'rgba(255,255,255,0.2)',
-    borderWidth: 2,
-    borderColor: 'rgba(255,255,255,0.3)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    overflow: 'hidden',
+    width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', overflow: 'hidden',
+    backgroundColor: 'rgba(255,255,255,0.2)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.4)',
   },
-  ydAvatarText: {
-    fontSize: 20,
-    fontWeight: '800',
-    color: 'white',
-  },
-  ydName: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: 'white',
-    marginBottom: 2,
-  },
-  ydSpec: {
-    fontSize: 12,
-    color: 'rgba(255,255,255,0.7)',
-  },
-  ydActions: {
-    gap: 6,
-    alignItems: 'flex-end',
-  },
-  ydBtnPrimary: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    backgroundColor: 'rgba(255,255,255,0.2)',
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 8,
-  },
-  ydBtnPrimaryText: {
-    color: 'white',
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  ydBtnOutline: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    borderWidth: 1.5,
-    borderColor: 'rgba(255,255,255,0.35)',
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 8,
-  },
-  ydBtnOutlineText: {
-    color: 'rgba(255,255,255,0.85)',
-    fontSize: 12,
-    fontWeight: '600',
-  },
+  ydAvatarText: { fontSize: 16, fontWeight: '800', color: 'white' },
+  ydName: { fontSize: 13, fontWeight: '800', color: 'white' },
+  ydSpec: { fontSize: 11.5, color: 'rgba(255,255,255,0.85)', marginTop: 1 },
 
-  /* Stats */
-  statsGrid: { flexDirection: 'row', gap: 9, marginBottom: 14 },
-  statCard: {
-    flexGrow: 1, flexBasis: '30%', alignItems: 'center', paddingVertical: 13, paddingHorizontal: 6, borderRadius: 20, backgroundColor: MedicalColors.surface, boxShadow: '0px 4px 14px rgba(19,60,100,0.08)',
-  },
-  statNumber: {
-    fontSize: 22,
-    fontWeight: '700',
-    color: MedicalColors.text,
-    marginTop: 6,
-  },
-  statLabel: { fontSize: 12, fontWeight: '600', color: MedicalColors.textSecondary, marginTop: 2 },
 
-  /* Section title */
-  calCard: {
-    backgroundColor: '#fff', borderRadius: 20, padding: 14,
-    marginBottom: 20,
-    borderWidth: 1, borderColor: '#e2e8f0',
-  },
   calNav: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 },
   calMonthTitle: { fontSize: 15, fontWeight: '700', color: MedicalColors.text },
   calWeekRow: { flexDirection: 'row' },
@@ -1535,33 +1331,12 @@ const styles = StyleSheet.create({
   calDayNumBooked: { color: '#fff', fontWeight: '700' },
   calDot: { width: 4, height: 4, borderRadius: 2, backgroundColor: '#fff', marginTop: 2 },
   calLegend: { fontSize: 11, color: '#94a3b8', textAlign: 'center', marginTop: 10 },
-  sectionTitle: { fontSize: 18, fontWeight: '800', letterSpacing: -0.3, color: MedicalColors.text, marginBottom: 10 },
 
   // For shared cards that already carry the page's side margin.
   fullBleed: { marginHorizontal: -16 },
-  /* Quick Actions */
-  quickActionsCard: { marginBottom: 20 },
-  quickGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 9 },
-  quickBtn: {
-    flexGrow: 1, flexBasis: '30%', minHeight: 92, alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 11, paddingHorizontal: 5,
-    backgroundColor: '#ffffff', borderRadius: 20, boxShadow: '0px 4px 14px rgba(19,60,100,0.08)',
-  },
-  quickBtnPrimary: {
-    borderColor: '#dfeafc',
-    backgroundColor: '#ffffff',
-  },
-  quickIcon: { width: 42, height: 42, borderRadius: 21, justifyContent: 'center', alignItems: 'center' },
-  quickLabel: { fontSize: 12, fontWeight: '700', lineHeight: 15, textAlign: 'center' },
 
   /* Charts */
-  chartCard: {
-    backgroundColor: MedicalColors.surface,
-    borderRadius: 14,
-    padding: 16,
-    marginBottom: 14,
-    borderWidth: 1,
-    borderColor: MedicalColors.border,
-  },
+  chartCard: { ...homeCard, padding: 16, marginBottom: 12, overflow: 'hidden' },
   chartTitle: {
     fontSize: 13,
     fontWeight: '700',
@@ -1573,14 +1348,7 @@ const styles = StyleSheet.create({
   },
 
   /* Recent Activity */
-  activityCard: {
-    backgroundColor: MedicalColors.surface,
-    borderRadius: 14,
-    marginBottom: 16,
-    borderWidth: 1,
-    borderColor: MedicalColors.border,
-    overflow: 'hidden',
-  },
+  activityCard: { ...homeCard, marginBottom: 14, overflow: 'hidden' },
   activityRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1620,14 +1388,7 @@ const styles = StyleSheet.create({
   },
 
   /* Empty */
-  emptyCard: {
-    backgroundColor: MedicalColors.surface,
-    borderRadius: 14,
-    padding: 32,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: MedicalColors.border,
-  },
+  emptyCard: { ...homeCard, padding: 22, marginBottom: 14, alignItems: 'center' },
   emptyText: {
     fontSize: 14,
     color: MedicalColors.textSecondary,
@@ -1647,17 +1408,7 @@ const styles = StyleSheet.create({
   },
 
   /* Appointment Cards */
-  appointmentCard: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    backgroundColor: MedicalColors.surface,
-    borderRadius: 14,
-    padding: 14,
-    marginBottom: 10,
-    borderWidth: 1,
-    borderColor: MedicalColors.border,
-  },
+  appointmentCard: { ...homeCard, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 13, marginBottom: 10 },
   apptLeft: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1709,7 +1460,7 @@ const styles = StyleSheet.create({
   // Intake button
   vitalsBtn: {
     flexDirection: 'row', alignItems: 'center', gap: 12,
-    backgroundColor: '#dc2626', borderRadius: 14, padding: 14, marginBottom: 12,
+    backgroundColor: '#dc2626', borderRadius: 22, padding: 14, marginBottom: 12,
   },
   vitalsBtnIcon: {
     width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.2)',
@@ -1727,10 +1478,7 @@ const styles = StyleSheet.create({
   vitalsMiniBtnText: { fontSize: 11, fontWeight: '700', color: '#16a34a' },
 
   /* Daily check-in history card */
-  checkInCard: {
-    backgroundColor: '#fff', borderRadius: 14, borderWidth: 1, borderColor: '#e2e8f0',
-    marginBottom: 12, paddingHorizontal: 14, paddingVertical: 12,
-  },
+  checkInCard: { ...homeCard, marginBottom: 12, paddingHorizontal: 14, paddingVertical: 12 },
   checkInHeader: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 8 },
   checkInTitle: { flex: 1, fontSize: 14, fontWeight: '800', color: '#0f172a' },
   checkInAction: { fontSize: 12, fontWeight: '700', color: '#2563eb' },
@@ -1745,7 +1493,7 @@ const styles = StyleSheet.create({
   checkInDate: { fontSize: 11, color: '#94a3b8' },
   intakeBtn: {
     flexDirection: 'row', alignItems: 'center', gap: 12,
-    backgroundColor: '#fff', borderRadius: 14, padding: 14, marginBottom: 12,
+    backgroundColor: '#fff', borderRadius: 22, padding: 14, marginBottom: 12,
     borderWidth: 1.5, borderColor: '#fca5a5',
   },
   intakeBtnIcon: {

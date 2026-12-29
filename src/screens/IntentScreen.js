@@ -15,7 +15,7 @@ import { useIsFocused } from '@react-navigation/native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Glass, { glassPane, glassShadow, INK, LEAF } from '../components/PublicGlass';
+import { SignInBar, WhiteSheet, glassShadow, tintPane, INK, LEAF } from '../components/PublicGlass';
 import NessaHubHeartLogo from '../components/NessaHubHeartLogo';
 import { CardArt, HomeWaves, TalkIcon } from '../components/HomeWaves';
 import TherapyTypeModal from '../components/TherapyTypeModal';
@@ -173,7 +173,7 @@ const IntentScreen = ({ navigation }) => {
           large text). */}
       <ScrollView
         style={{ flex: 1 }}
-        contentContainerStyle={[styles.page, { width: w, minHeight: height, paddingBottom: insets.bottom + 30 }]}
+        contentContainerStyle={[styles.page, { width: w, minHeight: height }]}
         showsVerticalScrollIndicator={false}
         bounces={false}
       >
@@ -194,6 +194,7 @@ const IntentScreen = ({ navigation }) => {
           </View>
         </View>
 
+        <WhiteSheet width={width} w={w} paddingBottom={insets.bottom + 26}>
         <View style={styles.cards}>
           {INTENT_OPTIONS.map((opt) => (
             <TouchableOpacity
@@ -205,13 +206,12 @@ const IntentScreen = ({ navigation }) => {
               accessibilityLabel={`${opt.title}. ${opt.sub}`}
             >
               <View style={styles.card}>
-                <Glass />
                 <View style={styles.cardArt} pointerEvents="none"><CardArt kind={opt.art} size={opt.art === 'mind' || opt.art === 'doctor' ? 70 : 56} /></View>
                 <View style={styles.cardTop}>
                   <LinearGradient colors={opt.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.cardIcon}>
                     {opt.icon ? <MaterialCommunityIcons name={opt.icon} size={27} color="#fff" /> : <TalkIcon size={28} />}
                   </LinearGradient>
-                  <View style={styles.arrow}><Ionicons name="arrow-forward" size={17} color="#1d7a40" /></View>
+                  <View style={styles.arrow}><Ionicons name="arrow-forward" size={17} color="#ffffff" /></View>
                 </View>
                 {/* Capped scaling: with large system text the titles broke
                     mid-word ("Psychiatr / y") in a too-narrow card. */}
@@ -233,23 +233,19 @@ const IntentScreen = ({ navigation }) => {
           accessibilityLabel="Healthcare provider? Apply to join NessaHub. Opens onboard.nessahub.com"
         >
           <View style={styles.provider}>
-            <Glass />
             <MaterialCommunityIcons name="shield-lock" size={26} color="#1c8f4c" />
             <Text style={styles.providerText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} maxFontSizeMultiplier={1.15}>
               Healthcare provider? <Text style={styles.link}>Join NessaHub</Text>
             </Text>
-            <LinearGradient colors={['rgba(108,190,140,0.95)', 'rgba(38,128,74,0.95)']} style={styles.apply}>
+            <LinearGradient colors={['#2f8f56', '#1b6d3c']} style={styles.apply}>
               <Text style={styles.applyText} maxFontSizeMultiplier={1.15}>Apply</Text>
               <Ionicons name="open-outline" size={16} color="#fff" />
             </LinearGradient>
           </View>
         </TouchableOpacity>
 
-        <TouchableOpacity style={styles.signIn} onPress={() => navigation.navigate('Login')} activeOpacity={0.7} accessibilityRole="button">
-          <Text style={styles.signInText} maxFontSizeMultiplier={1.2}>
-            Already have an account? <Text style={styles.link}>Sign in</Text>
-          </Text>
-        </TouchableOpacity>
+        <SignInBar action="Sign in" onPress={() => navigation.navigate('Login')} />
+        </WhiteSheet>
       </ScrollView>
       <TherapyTypeModal
         visible={showTypeModal}
@@ -271,22 +267,20 @@ const styles = StyleSheet.create({
   // Two by two: four across left each card too narrow for its title.
   cards: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 11, paddingHorizontal: 12 },
   cardShadow: { width: '48.6%', borderRadius: 24, ...glassShadow },
-  card: { flexGrow: 1, minHeight: 130, padding: 14, borderRadius: 24, ...glassPane },
+  card: { flexGrow: 1, minHeight: 130, padding: 14, borderRadius: 24, ...tintPane },
   cardArt: { position: 'absolute', right: 6, bottom: -2 },
   cardTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 12 },
   cardIcon: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
-  arrow: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.9)', backgroundColor: 'rgba(255,255,255,0.28)' },
+  arrow: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: '#1f7a43' },
   cardTitle: { fontSize: 17, lineHeight: 20.5, fontWeight: '700', letterSpacing: -0.4, color: INK },
   cardSub: { marginTop: 3, fontSize: 13.5, lineHeight: 17, color: '#3d5049' },
-  spacer: { flexGrow: 1, minHeight: 16, maxHeight: 34 },
+  spacer: { height: 16 },
   providerShadow: { marginHorizontal: 12, borderRadius: 27, ...glassShadow },
-  provider: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 54, paddingLeft: 13, paddingRight: 8, borderRadius: 27, ...glassPane },
+  provider: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 54, paddingLeft: 13, paddingRight: 8, borderRadius: 27, ...tintPane },
   providerText: { flex: 1, fontSize: 14, color: INK },
   link: { color: LEAF, fontWeight: '700' },
   apply: { flexDirection: 'row', alignItems: 'center', gap: 5, height: 36, paddingHorizontal: 12, borderRadius: 14, borderWidth: 1, borderColor: 'rgba(255,255,255,0.45)' },
   applyText: { color: '#fff', fontSize: 15, fontWeight: '700' },
-  signIn: { alignSelf: 'center', minHeight: 44, marginTop: 8, paddingHorizontal: 16, justifyContent: 'center' },
-  signInText: { fontSize: 15, color: INK },
 });
 
 export default IntentScreen;

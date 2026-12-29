@@ -1,6 +1,7 @@
 import { coordinate } from '../../utils/coordinate';
 import useReloadOnReturn from '../../hooks/useReloadOnReturn';
 import { visitDate } from '../../utils/visitDate';
+import { toDateSafe } from '../../utils/dateDisplay';
 import { IconBubbleMobile } from '../../components/EmptyStateMobile';
 import React, { useState, useEffect, useMemo } from 'react';
 import {
@@ -9,7 +10,8 @@ import {
   Modal, TextInput, FlatList, Alert, KeyboardAvoidingView, Platform,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import HeroArt from '../../components/HeroArt';
+import { CalendarArt } from '../../components/HomeArt';
+import { HeroDate, HomeHeading, HomeHero, HomePanel, QuickRow, StatCards, homeCard } from '../../components/MedicalHomeParts';
 import DailyBriefCard from '../../components/DailyBriefCard';
 import InboxTriageCard from '../../components/InboxTriageCard';
 import { SessionsToReviewMobile } from '../../components/SessionTranscriptsMobile';
@@ -89,6 +91,7 @@ function DonutChart({ segments }) {
 export default function DoctorHomeScreen({ navigation }) {
   const [profile, setProfile] = useState(null);
   const [allAppts, setAllAppts] = useState([]);
+  const [calendarOpen, setCalendarOpen] = useState(true);
   const [stats, setStats] = useState({ patients: 0, todayAppts: 0, pending: 0, completed: 0, revenue: 0, weekAppts: 0 });
   const [todaySchedule, setTodaySchedule] = useState([]);
   const [recentActivity, setRecentActivity] = useState([]);
@@ -220,7 +223,7 @@ export default function DoctorHomeScreen({ navigation }) {
 
       const activity = [...appts]
         .filter(a => a.createdAt)
-        .sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0))
+        .sort((a, b) => (toDateSafe(b.createdAt) || 0) - (toDateSafe(a.createdAt) || 0) || visitDate(b).localeCompare(visitDate(a)))
         .slice(0, 6);
 
       setStats({
@@ -459,28 +462,15 @@ export default function DoctorHomeScreen({ navigation }) {
       automaticallyAdjustKeyboardInsets
       keyboardShouldPersistTaps="handled"
       style={styles.container}
+      contentContainerStyle={{ paddingTop: 14, paddingBottom: 100 }}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); loadData(); }} tintColor={DoctorColors.primary} />}
     >
-      {/* Header (badges live here so the location card never stacks over them) */}
-      <View style={styles.header}>
-        {/* Behind the header content, faded left-to-right so the
-            greeting stays on a near-solid surface. */}
-        <HeroArt
-          source={require('../../../assets/clinician-hero.jpg')}
-          scrim={DoctorColors.primaryDark}
-          width={140}
-        />
-        {/* Greeting only. The avatar duplicated the one in the drawer header,
-            and the "Verified" pill was hardcoded — it rendered for every doctor
-            regardless of whether any credential had actually been checked, so
-            it asserted something the system had not established. */}
-        <View style={styles.headerTopRow}>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.greeting}>{greeting()}</Text>
-            <Text style={styles.doctorName}>Dr. {profile?.name || 'Doctor'}</Text>
-            <Text style={styles.specialty}>{profile?.specialty || profile?.specialization || 'General Practice'}</Text>
-          </View>
-        </View>
+      <HomeHero color={DoctorColors.primaryDark} clear="rgba(21,90,156,0)" source={require('../../../assets/clinician-hero.jpg')} artWidth={150} style={styles.hero}>
+        {/* Name and today's work only: the drawer carries the profile. */}
+        <Text style={styles.greeting}>{greeting()}</Text>
+        <Text style={styles.doctorName} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.75}>Dr. {profile?.name || 'Doctor'}</Text>
+        <Text style={styles.specialty} numberOfLines={1}>{profile?.specialty || profile?.specialization || 'General Practice'}</Text>
+        <HeroDate />
         <View style={styles.headerBadgesRow}>
           <View style={styles.badge}>
             <Ionicons name="today-outline" size={13} color={DoctorColors.primary} />
@@ -493,59 +483,36 @@ export default function DoctorHomeScreen({ navigation }) {
             </View>
           )}
         </View>
-      </View>
+      </HomeHero>
 
-      {/* Stats: a row of numbers under the header, as on the client home */}
-      <View style={styles.statsGrid}>
-        {[
-          { label: 'Patients',    value: stats.patients,                        icon: 'people',           color: '#1e40af' },
-          { label: 'Today',       value: stats.todayAppts,                      icon: 'calendar',         color: '#166534' },
-          { label: 'Pending',     value: stats.pending,                         icon: 'time',             color: '#92400e' },
-          { label: 'Completed',   value: stats.completed,                       icon: 'checkmark-circle', color: '#4c1d95' },
-          { label: 'Earned',      value: `₵${stats.revenue.toLocaleString()}`,  icon: 'trending-up',      color: '#0f766e' },
-          { label: 'This Week',   value: stats.weekAppts,                       icon: 'pulse',            color: '#075985' },
-        ].map((s, i) => (
-          <View key={i} style={styles.statCard}>
-            <Ionicons name={`${s.icon}-outline`} size={22} color={s.color} style={{ marginBottom: 6 }} />
-            <Text style={[styles.statValue, { color: s.color }]}>{s.value}</Text>
-            <Text style={[styles.statLabel, { color: s.color + 'aa' }]}>{s.label}</Text>
-          </View>
-        ))}
-      </View>
+      <StatCards
+        style={styles.stats}
+        items={[
+          { label: 'Patients', value: stats.patients, icon: 'account-group', color: '#1e40af', go: () => navigation.navigate('DoctorPatients') },
+          { label: 'Today', value: stats.todayAppts, icon: 'calendar-today', color: '#166534', go: () => navigation.navigate('DoctorAppointments') },
+          { label: 'Pending', value: stats.pending, icon: 'clock-outline', color: '#92400e', go: () => navigation.navigate('DoctorAppointments') },
+          { label: 'Completed', value: stats.completed, icon: 'check-circle-outline', color: '#4c1d95', go: () => navigation.navigate('DoctorAppointments') },
+          { label: 'Earned', value: `₵${stats.revenue.toLocaleString()}`, icon: 'finance', color: '#0f766e', go: () => navigation.navigate('DoctorEarnings') },
+          { label: 'This Week', value: stats.weekAppts, icon: 'calendar-week', color: '#075985', go: () => navigation.navigate('DoctorAppointments') },
+        ].map((x) => ({ ...x, tinted: true }))}
+      />
 
-      {/* Quick Actions */}
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Quick Actions</Text>
-        <View>
-          <View style={styles.quickGrid}>
-            {[
-              { label: 'Patients',      icon: 'people',         screen: 'DoctorPatients',      color: '#2563eb', bg: '#eff6ff' },
-              { label: 'Appointments',  icon: 'calendar',       screen: 'DoctorAppointments',  color: '#16a34a', bg: '#dcfce7' },
-              { label: 'Video Calls',   icon: 'videocam',       screen: 'DoctorVideo',         color: '#7c3aed', bg: '#f3e8ff' },
-              { label: 'Prescriptions', icon: 'medkit',         screen: 'DoctorPrescriptions', color: '#d97706', bg: '#fef3c7' },
-              { label: 'Messages',      icon: 'chatbubbles',    screen: 'DoctorMessages',      color: '#0284c7', bg: '#e0f2fe' },
-              { label: 'Notes',         icon: 'document-text',  screen: 'DoctorNotes',         color: '#dc2626', bg: '#fee2e2' },
-              { label: 'E-Pharmacy',    icon: 'storefront',     onPress: openEPharmacy,         color: '#0f766e', bg: '#ccfbf1' },
-            ].map((a, i) => (
-              <TouchableOpacity key={i} style={styles.quickBtn} onPress={() => a.onPress ? a.onPress() : navigation.navigate(a.screen)}>
-                <View style={[styles.quickIcon, { backgroundColor: a.bg }]}>
-                  <Ionicons name={`${a.icon}-outline`} size={20} color={a.color} />
-                </View>
-                <Text style={[styles.quickLabel, { color: a.color }]}>{a.label}</Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-        </View>
-      </View>
+      <View style={styles.headingInset}><HomeHeading title="Quick Actions" action="See All" onAction={() => navigation.openDrawer?.()} /></View>
+      <QuickRow
+        items={[
+          { label: 'Patients', icon: 'account-group', color: '#2563eb', screen: 'DoctorPatients' },
+          { label: 'Appointments', icon: 'calendar-month', color: '#16a34a', screen: 'DoctorAppointments' },
+          { label: 'Video Calls', icon: 'video', color: '#7c3aed', screen: 'DoctorVideo' },
+          { label: 'Prescriptions', icon: 'pill', color: '#d97706', screen: 'DoctorPrescriptions' },
+          { label: 'Messages', icon: 'message-text', color: '#0284c7', screen: 'DoctorMessages' },
+          { label: 'Notes', icon: 'note-edit', color: '#dc2626', screen: 'DoctorNotes' },
+          { label: 'E-Pharmacy', icon: 'storefront', color: '#0f766e', onPress: openEPharmacy },
+        ].map((x) => ({ ...x, onPress: x.onPress || (() => navigation.navigate(x.screen)) }))}
+      />
 
       {/* Today's Schedule */}
       <View style={styles.section}>
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Today's Schedule</Text>
-          <TouchableOpacity onPress={() => navigation.navigate('DoctorAppointments')}>
-            <Text style={styles.seeAll}>See all</Text>
-          </TouchableOpacity>
-        </View>
+        <HomeHeading title="Today's Schedule" action="See All" onAction={() => navigation.navigate('DoctorAppointments')} />
         {todaySchedule.length === 0 ? (
           <View style={styles.emptyCard}>
             <View style={{ marginBottom: 8 }}><IconBubbleMobile icon="Calendar" tone="sky" size={26} /></View>
@@ -572,61 +539,11 @@ export default function DoctorHomeScreen({ navigation }) {
         )}
       </View>
 
-      <View style={styles.cardInset}>
-      {/* Counted server-side; the model only writes the sentence over those
-          figures, so the card is right even when the model is not there. */}
-      <DailyBriefCard
-        navigation={navigation}
-        accent={DoctorColors.primary}
-        routeFor={(key) => ({
-          appointments: 'DoctorAppointments',
-          unread_messages: 'DoctorMessages',
-          followups_to_review: 'DoctorCheckIns',
-          new_results: 'DoctorDiagnosticResults',
-        }[key])}
-      />
-      </View>
-
-      {/* Transcribed sessions whose notes are not saved yet. */}
-      <View style={{ paddingHorizontal: 16 }}><SessionsToReviewMobile accent={DoctorColors.primary} /></View>
-
-      <View style={styles.cardInset}>
-      {/* The companion to the brief's unread count: which of them need you
-          first. Sorted on request, because it costs a model call per message. */}
-      <InboxTriageCard
-        accent={DoctorColors.primary}
-        onOpen={() => navigation.navigate('DoctorMessages')}
-      />
-      </View>
-
-      {/* Recent Patients */}
-      <View style={styles.section}>
-        <View style={styles.sectionHeader}>
-          <Text style={styles.sectionTitle}>Recent Patients</Text>
-          <TouchableOpacity onPress={() => navigation.navigate('DoctorPatients')}>
-            <Text style={styles.seeAll}>See all</Text>
-          </TouchableOpacity>
-        </View>
-        {recentPatients.map(p => (
-          <TouchableOpacity
-            key={p.id}
-            style={styles.patientRow}
-            onPress={() => navigation.getParent()?.navigate('DoctorPatientDetail', { patientId: p.id, patientName: p.name, patientEmail: p.email })}
-          >
-            <View style={styles.patientAvatar}>
-              <Text style={styles.patientAvatarText}>{(p.name || 'P')[0].toUpperCase()}</Text>
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.patientName}>{p.name}</Text>
-              <Text style={styles.patientMeta}>Last visit: {p.lastDate || '—'}</Text>
-            </View>
-            <Ionicons name="chevron-forward" size={16} color="#94a3b8" />
-          </TouchableOpacity>
-        ))}
-      </View>
-
       {/* Mini Calendar */}
-      <View style={[styles.section, { marginTop: 4 }]}>
+      <HomePanel
+        icon="calendar-month" color={DoctorColors.primary} title="My Calendar" sub="Tap a free day to schedule a patient"
+        art={<CalendarArt width={84} blue />} open={calendarOpen} onToggle={() => setCalendarOpen((v) => !v)} style={styles.calPanel}
+      >
         <View style={styles.calHeader}>
           <TouchableOpacity onPress={prevMonth} style={styles.calNav}>
             <Ionicons name="chevron-back" size={18} color={DoctorColors.text} />
@@ -690,11 +607,65 @@ export default function DoctorHomeScreen({ navigation }) {
             );
           })}
         </View>
+      </HomePanel>
+
+      <View style={styles.cardInset}>
+      {/* Counted server-side; the model only writes the sentence over those
+          figures, so the card is right even when the model is not there. */}
+      <DailyBriefCard
+        navigation={navigation}
+        accent={DoctorColors.primary}
+        routeFor={(key) => ({
+          appointments: 'DoctorAppointments',
+          unread_messages: 'DoctorMessages',
+          followups_to_review: 'DoctorCheckIns',
+          new_results: 'DoctorDiagnosticResults',
+        }[key])}
+      />
+      </View>
+
+      {/* Transcribed sessions whose notes are not saved yet. */}
+      <View style={{ paddingHorizontal: 16 }}><SessionsToReviewMobile accent={DoctorColors.primary} /></View>
+
+      <View style={styles.cardInset}>
+      {/* The companion to the brief's unread count: which of them need you
+          first. Sorted on request, because it costs a model call per message. */}
+      <InboxTriageCard
+        accent={DoctorColors.primary}
+        onOpen={() => navigation.navigate('DoctorMessages')}
+      />
+      </View>
+
+      {/* Recent Patients */}
+      <View style={styles.section}>
+        <HomeHeading title="Recent Patients" action="See All" onAction={() => navigation.navigate('DoctorPatients')} />
+        {recentPatients.map(p => (
+          <TouchableOpacity
+            key={p.id}
+            style={styles.patientRow}
+            onPress={() => navigation.getParent()?.navigate('DoctorPatientDetail', { patientId: p.id, patientName: p.name, patientEmail: p.email })}
+          >
+            <View style={styles.patientAvatar}>
+              <Text style={styles.patientAvatarText}>{(p.name || 'P')[0].toUpperCase()}</Text>
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.patientName}>{p.name}</Text>
+              <Text style={styles.patientMeta}>Last visit: {p.lastDate || '—'}</Text>
+            </View>
+            <Ionicons name="chevron-forward" size={16} color="#94a3b8" />
+          </TouchableOpacity>
+        ))}
+      </View>
+
+      <View style={styles.locationCardSlot}>
+        <LocationSummaryCardMobile profile={profile} onEdit={() => navigation.navigate('DoctorSettings')} />
+        {/* Weather at the doctor's saved location — every role's home has it now. */}
+        <View style={{ marginTop: 10, marginHorizontal: 16 }}><WeatherCardMobile profile={profile} embedded /></View>
       </View>
 
       {/* Recent Activity */}
       <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Recent Activity</Text>
+        <HomeHeading title="Recent Activity" />
         {recentActivity.length === 0 ? (
           <View style={styles.emptyCard}>
             <Text style={styles.emptyText}>Activity will appear as appointments are booked.</Text>
@@ -782,15 +753,8 @@ export default function DoctorHomeScreen({ navigation }) {
         </View>
       )}
 
-      <View style={styles.locationCardSlot}>
-        <LocationSummaryCardMobile profile={profile} onEdit={() => navigation.navigate('DoctorSettings')} />
-        {/* Weather at the doctor's saved location — every role's home has it now. */}
-        <View style={{ marginTop: 10, marginHorizontal: 16 }}><WeatherCardMobile profile={profile} embedded /></View>
-      </View>
-
       {/* Shared FAQ (backend /api/v1/faq) — same answers as the website. */}
       <FaqSection compact audience="clinician" />
-      <View style={{ height: 32 }} />
     </ScrollView>
 
     {/* ── E-Pharmacy Modal ── */}
@@ -1020,37 +984,15 @@ export default function DoctorHomeScreen({ navigation }) {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: DoctorColors.background },
+  hero: { marginHorizontal: 16 },
+  stats: { marginHorizontal: 16, marginTop: 12, marginBottom: 14 },
+  headingInset: { paddingHorizontal: 16 },
+  calPanel: { marginHorizontal: 16, marginBottom: 14 },
   centered: { flex: 1, justifyContent: 'center', alignItems: 'center' },
-  header: {
-    // Clips the hero artwork to the card's rounded corners — an
-    // absolutely positioned child is not clipped by borderRadius alone.
-    overflow: 'hidden',
-    backgroundColor: DoctorColors.primaryDark,
-    marginHorizontal: 16,
-    marginTop: 12,
-    borderRadius: 24,
-    paddingHorizontal: 18,
-    paddingTop: 18,
-    paddingBottom: 16,
-    boxShadow: '0px 5px 16px rgba(19,60,100,0.16)',
-  },
-  headerTopRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-  },
-  headerBadgesRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    marginTop: 14,
-    paddingTop: 14,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: 'rgba(255,255,255,0.2)',
-  },
-  greeting: { fontSize: 13, color: 'rgba(255,255,255,0.65)', marginBottom: 3 },
+  headerBadgesRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 10 },
+  greeting: { fontSize: 13, color: 'rgba(255,255,255,0.85)', marginBottom: 2 },
   doctorName: { fontSize: 22, fontWeight: '800', color: '#fff', marginBottom: 2 },
-  specialty: { fontSize: 12, color: 'rgba(255,255,255,0.7)' },
+  specialty: { fontSize: 12.5, color: 'rgba(255,255,255,0.85)' },
   // Cards that carry a small margin of their own line up with the 16 px page edge.
   cardInset: { marginHorizontal: 12 },
   locationCardSlot: {
@@ -1063,23 +1005,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10, paddingVertical: 4, borderRadius: 20,
   },
   badgeText: { fontSize: 12, fontWeight: '600', color: DoctorColors.primary },
-  statsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 9, marginHorizontal: 16, marginTop: 12, marginBottom: 18 },
-  statCard: {
-    flexGrow: 1, flexBasis: '30%', alignItems: 'center', paddingVertical: 13, paddingHorizontal: 6, borderRadius: 20, backgroundColor: '#fff', boxShadow: '0px 4px 14px rgba(19,60,100,0.08)',
-  },
-  statValue: { fontSize: 22, fontWeight: '900', marginBottom: 2 },
-  statLabel: { fontSize: 12, textAlign: 'center', fontWeight: '600' },
-  section: { paddingHorizontal: 16, marginBottom: 20 },
-  sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
-  sectionTitle: { fontSize: 18, fontWeight: '800', letterSpacing: -0.3, color: DoctorColors.text, marginBottom: 10 },
-  seeAll: { fontSize: 13, color: DoctorColors.primary, fontWeight: '600' },
-  quickGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 9 },
-  quickBtn: {
-    flexGrow: 1, flexBasis: '30%', minHeight: 92, alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 11, paddingHorizontal: 5,
-    backgroundColor: '#ffffff', borderRadius: 20, boxShadow: '0px 4px 14px rgba(19,60,100,0.08)',
-  },
-  quickIcon: { width: 42, height: 42, borderRadius: 21, justifyContent: 'center', alignItems: 'center' },
-  quickLabel: { fontSize: 12, fontWeight: '700', lineHeight: 15, textAlign: 'center' },
+  section: { paddingHorizontal: 16, marginBottom: 14 },
   // Calendar
   calHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
   calNav: { padding: 6, borderRadius: 8, backgroundColor: '#f1f5f9' },
@@ -1101,10 +1027,8 @@ const styles = StyleSheet.create({
   calMore: { fontSize: 8, color: '#94a3b8', paddingLeft: 2 },
   // Schedule
   scheduleCard: {
-    backgroundColor: '#fff', borderRadius: 10, padding: 12, marginBottom: 8,
+    ...homeCard, padding: 12, marginBottom: 8,
     flexDirection: 'row', alignItems: 'center', gap: 10,
-    shadowColor: '#000', shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.04, shadowRadius: 3, elevation: 1,
   },
   timeBox: {
     borderRadius: 8, paddingHorizontal: 10, paddingVertical: 8,
@@ -1115,7 +1039,7 @@ const styles = StyleSheet.create({
   // Activity
   activityRow: {
     flexDirection: 'row', alignItems: 'center', gap: 10,
-    backgroundColor: '#fff', borderRadius: 10, padding: 12, marginBottom: 6,
+    backgroundColor: '#fff', borderRadius: 16, padding: 12, marginBottom: 7,
     borderLeftWidth: 3, borderLeftColor: '#e2e8f0',
     shadowColor: '#000', shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.03, shadowRadius: 3, elevation: 1,
@@ -1125,7 +1049,7 @@ const styles = StyleSheet.create({
   activityTime: { fontSize: 11, color: DoctorColors.textSecondary, marginTop: 2 },
   // Patients
   patientRow: {
-    backgroundColor: '#fff', borderRadius: 10, padding: 12, marginBottom: 6,
+    ...homeCard, padding: 12, marginBottom: 8,
     flexDirection: 'row', alignItems: 'center', gap: 10,
   },
   patientAvatar: {
@@ -1136,14 +1060,12 @@ const styles = StyleSheet.create({
   patientName: { fontSize: 14, fontWeight: '600', color: DoctorColors.text },
   patientMeta: { fontSize: 11, color: DoctorColors.textSecondary },
   emptyCard: {
-    backgroundColor: '#fff', borderRadius: 10, padding: 24, alignItems: 'center', gap: 8,
+    ...homeCard, padding: 22, alignItems: 'center', gap: 8,
   },
   emptyText: { fontSize: 13, color: '#94a3b8', textAlign: 'center' },
   // Charts
   chartCard: {
-    backgroundColor: '#fff', borderRadius: 16, padding: 16, marginBottom: 12,
-    shadowColor: '#000', shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06, shadowRadius: 8, elevation: 2,
+    ...homeCard, padding: 16, marginBottom: 12,
   },
   chartTitle: { fontSize: 14, fontWeight: '700', color: DoctorColors.text, marginBottom: 12 },
   chartLegend: { flexDirection: 'row', justifyContent: 'center', gap: 20, marginTop: 8 },

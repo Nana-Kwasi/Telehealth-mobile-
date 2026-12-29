@@ -24,9 +24,9 @@ import { ZC } from '../constants/zencare';
  * a fixed scene, which is the effect in the reference.
  */
 export default function ZCGround({ children, style, plain = false }) {
-  // Therapy clients and therapists: smoke white, no lavender artwork.
+  // Therapy clients, therapists, doctors and medical patients: smoke white, no lavender artwork.
   const route = useContext(NavigationRouteContext);
-  if (plain || route?.name?.startsWith('Therapist')) return <View style={[styles.root, styles.plain, style]}>{children}</View>;
+  if (plain || /^(Therapist|Doctor|Medical)/.test(route?.name || '')) return <View style={[styles.root, styles.plain, style]}>{children}</View>;
   return (
     <ImageBackground
       source={require('../../assets/zc-ground.jpg')}

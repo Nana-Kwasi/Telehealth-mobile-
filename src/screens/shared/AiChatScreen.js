@@ -1144,8 +1144,8 @@ function ThinkingLine({ reading = false }) {
 }
 
 const baseStyles = StyleSheet.create({
-  flex: { flex: 1, backgroundColor: '#ffffff' },
-  centered: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 32, backgroundColor: '#ffffff' },
+  flex: { flex: 1, backgroundColor: '#f5f5f5' },
+  centered: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 32, backgroundColor: '#f5f5f5' },
   unavailable: { textAlign: 'center', color: BASE_ZC.ink3, fontSize: 14, lineHeight: 21 },
   thread: { padding: 16, paddingBottom: 24, gap: 14 },
 

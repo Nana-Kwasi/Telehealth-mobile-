@@ -8,6 +8,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { api, getStoredUserId } from '../../services/apiClient';
 import { DoctorColors as C } from '../../constants/colors';
+import { toDateSafe } from '../../utils/dateDisplay';
 
 function initials(name) {
   if (!name) return '?';
@@ -16,8 +17,9 @@ function initials(name) {
 }
 
 function fmt(ts) {
-  if (!ts?.seconds) return '—';
-  return new Date(ts.seconds * 1000).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+  const d = toDateSafe(ts);
+  if (!d) return '—';
+  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
 /** Firestore stores `patientProfiles.vitals.latest`; tolerate legacy flat shapes */
@@ -215,11 +217,11 @@ export default function DoctorPatientOverviewScreen({ route, navigation }) {
         <Section title="Latest vitals (profile)" icon="pulse-outline">
           {vitals ? (
             <View style={styles.vitalsCard}>
-              {vitals.recordedAt?.seconds ? (
+              {toDateSafe(vitals.recordedAt) ? (
                 <View style={styles.vitalsRow}>
                   <Text style={styles.vitalsLabel}>Recorded</Text>
                   <Text style={styles.vitalsValueMuted}>
-                    {new Date(vitals.recordedAt.seconds * 1000).toLocaleString(undefined, { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                    {toDateSafe(vitals.recordedAt).toLocaleString(undefined, { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
                   </Text>
                 </View>
               ) : null}
@@ -253,7 +255,7 @@ export default function DoctorPatientOverviewScreen({ route, navigation }) {
                   <Text style={styles.vitalsValue}>{vitals.temperature} °{vitals.tempUnit || 'C'}</Text>
                 </View>
               ) : null}
-              {!vitals.recordedAt?.seconds && !(vitals.bpSystolic || vitals.bpDiastolic || vitals.heartRate || vitals.respiratoryRate || vitals.spo2 || vitals.temperature) ? (
+              {!vitals.recordedAt && !(vitals.bpSystolic || vitals.bpDiastolic || vitals.heartRate || vitals.respiratoryRate || vitals.spo2 || vitals.temperature) ? (
                 <Text style={styles.empty}>Vitals object present but no numeric fields — ask patient to re-save vitals.</Text>
               ) : null}
             </View>
@@ -321,7 +323,7 @@ function Empty({ text }) {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#f8fafc' },
+  root: { flex: 1, backgroundColor: '#f5f5f5' },
   hero: {
     backgroundColor: C.primaryDark,
     paddingTop: 52,

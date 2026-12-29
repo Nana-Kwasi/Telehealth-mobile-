@@ -139,7 +139,7 @@ export default function TransferPatientScreen({ route, navigation }) {
   );
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: '#f8fafc' }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: '#f5f5f5' }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={s.wrap} keyboardShouldPersistTaps="handled">
         <Text style={s.h1}>Transfer {patientName || 'patient'}</Text>
         <Text style={s.muted}>

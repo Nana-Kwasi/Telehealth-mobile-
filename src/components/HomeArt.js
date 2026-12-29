@@ -12,14 +12,14 @@ const Leaves = ({ x, y, flip = 1, scale = 1 }) => (
   </G>
 );
 
-export function CalendarArt({ width = 104 }) {
+export function CalendarArt({ width = 104, blue = false }) {
   const cells = [];
   for (let r = 0; r < 3; r += 1) for (let c = 0; c < 5; c += 1) cells.push([c, r]);
   return (
     <Svg width={width} height={width * 0.6} viewBox="0 0 120 72" accessible={false}>
       <Defs>
         <LinearGradient id="calTop" x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0" stopColor="#57b56f" /><Stop offset="1" stopColor="#2f8a49" />
+          <Stop offset="0" stopColor={blue ? '#4f94d8' : '#57b56f'} /><Stop offset="1" stopColor={blue ? '#1e6bb8' : '#2f8a49'} />
         </LinearGradient>
         <LinearGradient id="calBody" x1="0" y1="0" x2="1" y2="1">
           <Stop offset="0" stopColor="#ffffff" /><Stop offset="1" stopColor="#dfe8f2" />
@@ -33,7 +33,7 @@ export function CalendarArt({ width = 104 }) {
       {[42, 54, 67, 80].map((x) => <Rect key={x} x={x} y="6" width="3.4" height="12" rx="1.7" fill="#5b6b7a" />)}
       {cells.map(([c, r]) => (
         <Rect key={`${c}-${r}`} x={34.5 + c * 11} y={31 + r * 10.5} width="7.4" height="6.6" rx="1.6"
-          fill={c === 3 && r === 1 ? '#2f8a49' : '#b8c8de'} />
+          fill={c === 3 && r === 1 ? (blue ? '#1e6bb8' : '#2f8a49') : '#b8c8de'} />
       ))}
     </Svg>
   );

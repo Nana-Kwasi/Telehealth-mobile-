@@ -594,7 +594,7 @@ const MedicalMessagesScreen = () => {
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#eef2f8' },
+  container: { flex: 1, backgroundColor: '#f5f5f5' },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 32, backgroundColor: C.background },
   emptyTitle: { fontSize: 17, fontWeight: '600', color: C.text, marginTop: 14 },
   emptySub: { fontSize: 13, color: C.textSecondary, textAlign: 'center', marginTop: 6 },

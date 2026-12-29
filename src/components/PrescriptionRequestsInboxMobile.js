@@ -162,7 +162,7 @@ export default function PrescriptionRequestsInboxMobile({ rxRoute }) {
 }
 
 const s = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#f8fafc' },
+  container: { flex: 1, backgroundColor: '#f5f5f5' },
   h1: { fontSize: 20, fontWeight: '800', color: '#0f172a' },
   sub: { fontSize: 12.5, color: '#64748b' },
   link: { color: '#1d4ed8', fontWeight: '700' },

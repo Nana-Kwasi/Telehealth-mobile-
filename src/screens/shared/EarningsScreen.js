@@ -43,7 +43,7 @@ export default function EarningsScreen({ serviceKey = 'consultation', accent = '
 
   const rate = rates?.commissionPercent?.[serviceKey];
   return (
-    <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" style={[{ flex: 1, backgroundColor: '#f8fafc' }, ground]} contentContainerStyle={st.wrap}
+    <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" style={[{ flex: 1, backgroundColor: '#f5f5f5' }, ground]} contentContainerStyle={st.wrap}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false); }} />}>
       <Text style={st.muted}>
         {rate != null ? `NessaHub's commission on your bookings is ${rate}% of your price; you keep the rest. ` : ''}

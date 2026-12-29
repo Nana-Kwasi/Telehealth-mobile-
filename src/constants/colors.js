@@ -26,7 +26,7 @@ export const MedicalColors = {
   primaryLight: '#e8f1fb',   // Light blue tint
   secondary: '#0891b2',      // Teal
   accent: '#6366f1',         // Indigo accent
-  background: '#f0f6fc',    // Soft blue-gray
+  background: '#f5f5f5',    // Smoke white
   surface: '#ffffff',       // White
   text: '#1e293b',          // Slate dark
   textSecondary: '#64748b',  // Slate medium
@@ -50,7 +50,7 @@ export const DoctorColors = {
   primaryLight: '#e8f1fb',     // Light blue tint
   secondary: '#0891b2',        // Teal accent
   accent: '#6366f1',           // Indigo accent
-  background: '#f0f6fc',       // Soft blue-gray (same as patient portal)
+  background: '#f5f5f5',       // Smoke white (same as patient portal)
   surface: '#ffffff',          // White
   text: '#1e293b',             // Slate dark
   textSecondary: '#64748b',    // Slate medium

@@ -134,7 +134,7 @@ export function ProviderPreauthMobile({ accent = '#0f766e', listPath = `${I}/pre
   };
   const cancel = (p) => Alert.alert('Cancel request?', '', [{ text: 'No', style: 'cancel' }, { text: 'Cancel it', style: 'destructive', onPress: async () => { try { await api(`${I}/preauth/${p.id}/cancel`, { method: 'POST' }); load(); } catch (e) { Alert.alert('Error', e?.message); } } }]);
   return (
-    <FlatList automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={{ backgroundColor: '#f8fafc' }} data={rows} keyExtractor={r => r.id} contentContainerStyle={{ padding: 12, gap: 8, flexGrow: 1 }}
+    <FlatList automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} style={{ backgroundColor: '#f5f5f5' }} data={rows} keyExtractor={r => r.id} contentContainerStyle={{ padding: 12, gap: 8, flexGrow: 1 }}
       refreshControl={<RefreshControl refreshing={false} onRefresh={load} />} ListEmptyComponent={<><View style={{ alignItems: 'center', marginBottom: 8 }}><IconBubbleMobile icon="Health" tone="indigo" size={30} /></View><Text style={s.empty}>No approval requests yet.</Text></>}
       renderItem={({ item: p }) => (
         <View style={s.card}>

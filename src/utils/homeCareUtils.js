@@ -1,4 +1,5 @@
 import { BOOKING_STATUS, CARE_TYPES } from '../constants/homeCareConstants';
+import { toDateSafe } from './dateDisplay';
 
 export function maskPatientName(fullName = '') {
   const parts = String(fullName).trim().split(/\s+/).filter(Boolean);
@@ -117,7 +118,7 @@ const ACTIVE_DASH_RANK = {
 
 function bookingDashScore(booking) {
   const tier = ACTIVE_DASH_RANK[booking.status] ?? 0;
-  const ts = Math.max(booking.updatedAt?.seconds ?? 0, booking.createdAt?.seconds ?? 0);
+  const ts = Math.max(...[booking.updatedAt, booking.createdAt].map((v) => (toDateSafe(v)?.getTime() || 0) / 1000));
   return tier * 1e12 + ts;
 }
 

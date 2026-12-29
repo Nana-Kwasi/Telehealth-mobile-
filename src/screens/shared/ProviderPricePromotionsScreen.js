@@ -216,7 +216,7 @@ export default function ProviderPricePromotionsScreen() {
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1, backgroundColor: '#f7f9fc' },
+  flex: { flex: 1, backgroundColor: '#f5f5f5' },
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   content: { padding: 16, paddingBottom: 40 },
 

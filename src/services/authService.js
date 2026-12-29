@@ -276,6 +276,7 @@ export async function wipeLocalData() {
       PRIVACY_STORAGE_KEY,
       POLICY_VERSION_KEY,
       DEVICE_ID_KEY,
+      'nessa.tourSeen', // the welcome tour opens once per person, not after every sign-out
     ]);
     const keys = await AsyncStorage.getAllKeys();
     const removable = keys.filter((key) => !keepKeys.has(key));

@@ -141,9 +141,7 @@ export default function DoctorDiagnosticDraftDetailScreen({ route, navigation })
         <Row
           label="Updated"
           value={
-            draft.updatedAt?.seconds
-              ? formatDateTime(draft.updatedAt)
-              : '—'
+            formatDateTime(draft.updatedAt)
           }
         />
       </View>

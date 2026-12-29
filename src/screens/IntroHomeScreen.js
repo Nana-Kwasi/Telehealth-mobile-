@@ -15,12 +15,16 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useIsFocused } from '@react-navigation/native';
 import { Colors } from '../constants/colors';
+import VillageTour from '../components/VillageTour';
 import {
   PRIVACY_STORAGE_KEY,
   POLICIES_URL,
   acceptPrivacyOnDevice,
 } from '../services/privacyConsentService';
+
+const TOUR_SEEN_KEY = 'nessa.tourSeen';
 
 export default function IntroHomeScreen({ navigation }) {
   const insets = useSafeAreaInsets();
@@ -29,6 +33,22 @@ export default function IntroHomeScreen({ navigation }) {
   const [checkingPrivacy, setCheckingPrivacy] = useState(true);
   const [savingPrivacy, setSavingPrivacy] = useState(false);
   const [privacyError, setPrivacyError] = useState('');
+  // The welcome tour opens once per person (remembered on this phone), after the policies are accepted.
+  // Only while it is in front: after a session ends it sits underneath the login screen.
+  const focused = useIsFocused();
+  const [showTour, setShowTour] = useState(false);
+
+  useEffect(() => {
+    if (!privacyAccepted || !focused) { setShowTour(false); return undefined; }
+    let gone = false;
+    const t = setTimeout(async () => {
+      const seen = await AsyncStorage.getItem(TOUR_SEEN_KEY).catch(() => 'true');
+      if (gone || seen === 'true') return;
+      AsyncStorage.setItem(TOUR_SEEN_KEY, 'true').catch(() => {});
+      setShowTour(true);
+    }, 600); // iOS cannot open one pop-up while another is closing
+    return () => { gone = true; clearTimeout(t); };
+  }, [privacyAccepted, focused]);
 
   useEffect(() => {
     (async () => {
@@ -69,6 +89,7 @@ export default function IntroHomeScreen({ navigation }) {
       setShowPrivacyModal(true);
       return;
     }
+    setShowTour(false);
     navigation.navigate('Intent');
   };
 
@@ -111,6 +132,8 @@ export default function IntroHomeScreen({ navigation }) {
         </TouchableOpacity>
         {/* Help lives in the floating button (PublicHelpFab) on every public screen. */}
       </View>
+
+      <VillageTour visible={showTour} onClose={() => setShowTour(false)} onFinish={handleContinue} />
 
       <Modal
         visible={showPrivacyModal && !checkingPrivacy}
