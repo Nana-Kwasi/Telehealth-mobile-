@@ -141,25 +141,21 @@ function attemptTokenRefresh() {
 async function doTokenRefresh() {
   const refreshToken = await AsyncStorage.getItem(STORAGE_KEYS.refreshToken);
   if (!refreshToken) return null;
-  try {
-    const res = await fetch(`${API_BASE}/api/v1/auth/refresh`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ refreshToken }),
-    });
-    if (!res.ok) {
-      await clearSession();
-      return null;
-    }
-    const data = await res.json();
-    await AsyncStorage.multiSet([
-      [STORAGE_KEYS.token, data.token],
-      ...(data.refreshToken ? [[STORAGE_KEYS.refreshToken, data.refreshToken]] : []),
-    ]);
-    return data.token;
-  } catch {
-    return null;
-  }
+  // No internet throws here on purpose: the request fails like any other, and the
+  // person stays signed in. Only the server refusing the token ends a session.
+  const res = await fetch(`${API_BASE}/api/v1/auth/refresh`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ refreshToken }),
+  });
+  if (res.status >= 500 || res.status === 429) throw new Error('The server is busy. Please try again.');
+  if (!res.ok) return null;
+  const data = await res.json();
+  await AsyncStorage.multiSet([
+    [STORAGE_KEYS.token, data.token],
+    ...(data.refreshToken ? [[STORAGE_KEYS.refreshToken, data.refreshToken]] : []),
+  ]);
+  return data.token;
 }
 
 export async function api(path, { method = 'GET', body, authenticated = true, _retry = true } = {}) {
@@ -186,8 +182,11 @@ export async function api(path, { method = 'GET', body, authenticated = true, _r
     // rejected promise so their own loading states unwind, but the error is
     // marked so they can skip showing a technical alert for something the app
     // is already handling.
-    await clearSession();
-    DeviceEventEmitter.emit('sessionExpired');
+    // Only end the session this request belonged to: the person may have signed
+    // out, or in again, while it was on its way. A visitor never had one.
+    const ended = Boolean(token) && (await getStoredToken()) === token;
+    if (ended) await clearSession();
+    DeviceEventEmitter.emit('sessionExpired', ended);
 
     const err = new Error('Your session has ended. Please sign in again.');
     err.sessionExpired = true;

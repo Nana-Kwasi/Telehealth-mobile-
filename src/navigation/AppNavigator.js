@@ -4,7 +4,7 @@ import { guardScreen } from '../components/ScreenGuard';
 import * as Notifications from 'expo-notifications';
 import { createStackNavigator } from '@react-navigation/stack';
 import { createDrawerNavigator } from '@react-navigation/drawer';
-import { View, ActivityIndicator, DeviceEventEmitter, AppState } from 'react-native';
+import { View, ActivityIndicator, Alert, DeviceEventEmitter, AppState } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { resolveRole, performLogout } from '../services/authService';
 import { activeService } from '../utils/careServices';
@@ -1161,7 +1161,7 @@ const AppNavigator = () => {
         if (await isIdleExpired()) {
           try { await performLogout(); } catch { await clearSession(); }
           await clearActivity();
-          DeviceEventEmitter.emit('sessionExpired');
+          DeviceEventEmitter.emit('sessionExpired', true);
           return;
         }
       }
@@ -1171,11 +1171,20 @@ const AppNavigator = () => {
   }, []);
 
   useEffect(() => {
-    const sub = DeviceEventEmitter.addListener('sessionExpired', () => {
+    let toldAt = 0;
+    const sub = DeviceEventEmitter.addListener('sessionExpired', (hadSession) => {
+      if (!hadSession) return;
       setIsAuthenticated(false);
       setProfile(null);
       setUserRole(null);
       setIsLoading(false);
+      const nav = navigationRef.current;
+      if (!nav?.isReady?.()) return;
+      // Several requests fail together; one message and one move are enough.
+      if (Date.now() - toldAt < 5000) return;
+      toldAt = Date.now();
+      nav.reset({ index: 1, routes: [{ name: 'IntroHome' }, { name: 'Login' }] });
+      Alert.alert('Please sign in again', 'You were signed out to keep your account safe.');
     });
     return () => sub.remove();
   }, []);

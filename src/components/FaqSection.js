@@ -1,5 +1,5 @@
 import React, { useContext, useEffect, useMemo, useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, ActivityIndicator, Linking } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { NavigationContext } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -14,8 +14,8 @@ import { api } from '../services/apiClient';
  * audience: 'visitor' | 'client' | 'patient' | 'clinician'.
  */
 /**
- * "Ask Ness": a question in your own words, answered from the FAQ and the app
- * guide only (POST /api/v1/help/ask), matching the website. Public, so it works
+ * "Ask Ness": a question in your own words, answered from the FAQ, the guide,
+ * the policies and the onboarding documents only (POST /api/v1/help/ask), matching the website. Public, so it works
  * before sign-in; the server caps how often.
  */
 function AskNess({ audience, onOpen }) {
@@ -60,6 +60,11 @@ function AskNess({ audience, onOpen }) {
         <View style={styles.answer} accessibilityLiveRegion="polite">
           <Text style={styles.answerQ}>“{reply.question}”</Text>
           <Text style={styles.answerText}>{reply.answer}</Text>
+          {reply.sources?.map((x) => (
+            <TouchableOpacity key={x.url} onPress={() => Linking.openURL(x.url).catch(() => {})} accessibilityRole="link" hitSlop={6}>
+              <Text style={[styles.answerNote, { color: '#2f5e3f', textDecorationLine: 'underline' }]}>Read more: {x.title}</Text>
+            </TouchableOpacity>
+          ))}
           {reply.related?.length ? (
             <View style={styles.related}>
               {reply.related.map((r) => (
@@ -70,8 +75,8 @@ function AskNess({ audience, onOpen }) {
             </View>
           ) : null}
           <Text style={styles.answerNote}>
-            {reply.limited ? 'You have asked a lot today, so this is the closest FAQ answer. ' : ''}
-            Ness answers from our help pages only. It cannot see your account or give medical advice.
+            {reply.limited ? 'You have asked a lot today, so this is the closest answer. ' : ''}
+            Ness answers from our help pages and policies only. It cannot see your account or give medical advice.
           </Text>
         </View>
       ) : null}

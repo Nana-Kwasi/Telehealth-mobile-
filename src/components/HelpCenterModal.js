@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity, StyleSheet, Modal, ScrollView,
-  ActivityIndicator, KeyboardAvoidingView, Platform,
+  ActivityIndicator, KeyboardAvoidingView, Platform, Linking,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -11,12 +11,13 @@ import FaqSection from './FaqSection';
 
 /**
  * The help window for people who have not signed in: "Ask Ness" (answers from
- * the FAQ and app guide only, POST /api/v1/help/ask) and the FAQ itself, as
+ * the FAQ, guide, policies and provider onboarding documents only, POST /api/v1/help/ask) and the FAQ itself, as
  * two tabs. Opened from the floating help button.
  */
 const SUGGESTIONS = [
   'How do I book a doctor?',
-  'How does therapy matching work?',
+  'How do I join as a doctor or therapist?',
+  'What is your refund policy?',
   'Is my information private?',
   'Can teenagers use NessaHub?',
 ];
@@ -34,10 +35,12 @@ export default function HelpCenterModal({ visible, onClose, audience = 'visitor'
     if (!question || busy) return;
     setQ('');
     setBusy(true);
+    // The last few turns, so a follow-up like "and for a pharmacy?" is understood.
+    const history = thread.slice(-6).map((m) => ({ role: m.role === 'me' ? 'user' : 'assistant', text: m.text }));
     setThread((t) => [...t, { role: 'me', text: question }]);
     try {
-      const d = await api('/api/v1/help/ask', { method: 'POST', body: { question, audience }, authenticated: false });
-      setThread((t) => [...t, { role: 'ness', text: d.answer, related: d.related || [], limited: d.limited }]);
+      const d = await api('/api/v1/help/ask', { method: 'POST', body: { question, audience, history }, authenticated: false });
+      setThread((t) => [...t, { role: 'ness', text: d.answer, related: d.related || [], sources: d.sources || [], limited: d.limited }]);
     } catch (err) {
       setThread((t) => [...t, { role: 'ness', text: err?.message || 'Ness could not answer right now. Please try again shortly.', related: [] }]);
     } finally {
@@ -80,8 +83,8 @@ export default function HelpCenterModal({ visible, onClose, audience = 'visitor'
             <ScrollView showsVerticalScrollIndicator={false} ref={scroller} style={{ flex: 1 }} contentContainerStyle={s.thread} keyboardShouldPersistTaps="handled">
               <View style={[s.bubble, s.ness]}>
                 <Text style={s.nessText}>
-                  Hi, I'm Ness. Ask me anything about using NessaHub — booking, therapy, payments, privacy.
-                  I answer from our help pages only and can't see accounts or give medical advice.
+                  Hi, I'm Ness. Ask me anything about using NessaHub — booking, therapy, payments,
+                  our policies, or joining as a doctor, therapist, pharmacy, lab or scan centre. I can't see accounts or give medical advice.
                 </Text>
               </View>
               {thread.length === 0 ? (
@@ -96,6 +99,11 @@ export default function HelpCenterModal({ visible, onClose, audience = 'visitor'
               {thread.map((m, i) => (
                 <View key={i} style={[s.bubble, m.role === 'me' ? s.me : s.ness]}>
                   <Text style={m.role === 'me' ? s.meText : s.nessText}>{m.text}</Text>
+                  {m.sources?.map((x) => (
+                    <TouchableOpacity key={x.url} onPress={() => Linking.openURL(x.url).catch(() => {})} accessibilityRole="link" hitSlop={6}>
+                      <Text style={s.source}>Read more: {x.title}</Text>
+                    </TouchableOpacity>
+                  ))}
                   {m.related?.length ? (
                     <View style={s.relatedRow}>
                       {m.related.map((r) => (
@@ -105,7 +113,7 @@ export default function HelpCenterModal({ visible, onClose, audience = 'visitor'
                       ))}
                     </View>
                   ) : null}
-                  {m.limited ? <Text style={s.note}>You've asked a lot today, so this is the closest FAQ answer.</Text> : null}
+                  {m.limited ? <Text style={s.note}>You've asked a lot today, so this is the closest answer in our help pages.</Text> : null}
                 </View>
               ))}
               {busy ? <View style={[s.bubble, s.ness]}><ActivityIndicator color="#4a7c59" /></View> : null}
@@ -154,6 +162,7 @@ const s = StyleSheet.create({
   suggest: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   relatedRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 },
   chip: { borderWidth: 1, borderColor: '#b9d4bf', backgroundColor: '#eef6f0', borderRadius: 999, paddingHorizontal: 11, paddingVertical: 6 },
+  source: { fontSize: 13, fontWeight: '600', color: '#2f5e3f', textDecorationLine: 'underline', marginTop: 8 },
   chipText: { fontSize: 12.5, fontWeight: '600', color: '#2f5e3f' },
   note: { marginTop: 6, fontSize: 11.5, color: '#94a3b8' },
   inputBar: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingTop: 10, backgroundColor: '#fff', borderTopWidth: 1, borderTopColor: '#e2e8f0' },

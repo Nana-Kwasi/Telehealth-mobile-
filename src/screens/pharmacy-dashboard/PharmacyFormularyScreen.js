@@ -20,6 +20,8 @@ const FIELDS = {
 };
 const OUTCOME = { pending: ['Waiting for review', '#8a4b09'], approved: ['Approved', '#12602f'], rejected: ['Not accepted', '#8f1d17'] };
 
+const AI_LOOK = { ok: ['Looks right', '#12602f', '#ecfdf3'], careful: ['Check this', '#8a4b09', '#fff7ed'], unsure: ['Not sure', '#475569', '#f1f5f9'] };
+
 function StatusText({ s, by }) {
   const color = s === 'approved' ? '#12602f' : s === 'retired' ? '#64748b' : '#8a4b09';
   return <Text style={[st.status, { color }]}>{s === 'draft' ? 'Not reviewed' : s === 'retired' ? 'Removed' : s}{s === 'approved' && by ? ` · ${by}` : ''}</Text>;
@@ -37,6 +39,8 @@ export default function PharmacyFormularyScreen() {
   const [suggestions, setSuggestions] = useState([]);
   const [notes, setNotes] = useState({});
   const [busy, setBusy] = useState('');
+  const [ai, setAi] = useState({});
+  const [asking, setAsking] = useState({});
   const scroll = useRef(null);
 
   const load = useCallback(async () => {
@@ -44,17 +48,41 @@ export default function PharmacyFormularyScreen() {
     if (d) setData({ drugs: d.drugs || [], interactions: d.interactions || [] });
     setCanReview(Boolean(a?.canReview));
     if (Array.isArray(s)) setSuggestions(s);
+    if (a?.canReview) api('/api/v1/ai/prescriptions/formulary/ai-notes').then((n) => setAi(n || {})).catch(() => {});
     setRefreshing(false);
   }, []);
   useEffect(() => { load(); }, [load]);
 
+  // The AI helper only points things out; Approve and Decline stay with the reviewer.
+  const askAi = async (kind, id) => {
+    setAsking((x) => ({ ...x, [id]: true }));
+    let note;
+    try { note = await api(`/api/v1/ai/prescriptions/formulary/${kind}/${id}/ai-check`, { method: 'POST' }); }
+    catch (e) { note = { verdict: 'unsure', note: e?.message || 'The AI helper could not check this one.' }; }
+    setAi((x) => ({ ...x, [id]: note }));
+    setAsking((x) => ({ ...x, [id]: false }));
+  };
+  const aiNote = (kind, id) => {
+    if (!canReview) return null;
+    const n = ai[id];
+    const [label, color, bg] = AI_LOOK[n?.verdict] || AI_LOOK.unsure;
+    return (
+      <>
+        {n ? <Text style={[st.aiNote, { backgroundColor: bg }]}><Text style={{ fontWeight: '800', color }}>AI: {label}. </Text>{n.note}</Text> : null}
+        <TouchableOpacity onPress={() => askAi(kind, id)} disabled={!!asking[id]} hitSlop={8} accessibilityRole="button">
+          <Text style={[st.aiAsk, { color: C.primary }]}>{asking[id] ? 'Checking…' : n ? 'Check again' : 'Ask the AI helper'}</Text>
+        </TouchableOpacity>
+      </>
+    );
+  };
+
   const review = async (kind, id, status) => {
     try {
       const r = await api(`/api/v1/ai/prescriptions/formulary/${kind}/${id}/review`, { method: 'POST', body: { status } });
+      await load(); // the card changes first, so it never says "Not reviewed" under "Approved"
       setMsg({ ok: r?.message || (status === 'approved' ? 'Approved.' : 'Removed from the checks.'), err: '' });
     } catch (e) { setMsg({ ok: '', err: e?.message || 'Could not save.' }); }
     scroll.current?.scrollTo({ y: 0, animated: true });
-    load();
   };
   const decide = async (id, approve) => {
     setBusy(id);
@@ -96,7 +124,7 @@ export default function PharmacyFormularyScreen() {
           : 'Everything is reviewed. Medicines not listed are reported to doctors as "not checked".'} />
 
       <Text style={ui.muted}>{canReview
-        ? 'You are a medical reviewer: your approval changes the warnings every doctor on NessaHub sees.'
+        ? 'You are a medical reviewer: your approval changes the warnings every doctor on NessaHub sees. The AI helper can point things out, but it can be wrong and it never decides.'
         : 'You can suggest additions, changes and removals. A medical reviewer checks each one, and doctors see no change until it is approved.'}</Text>
 
       <Tabs accent={C.primary} value={tab} onChange={(t) => { setTab(t); setDrug(null); setRule(null); }}
@@ -160,6 +188,7 @@ export default function PharmacyFormularyScreen() {
               {x.action === 'remove' ? <Text style={ui.muted}>Doctors would no longer be warned from this entry.</Text> : null}
               {changes.map(k => <Text key={k} style={ui.muted}>{FIELDS[k]}: {x.current ? `${x.current[k] || 'empty'} → ` : ''}<Text style={{ fontWeight: '800', color: '#0f172a' }}>{x.suggested?.[k] || 'empty'}</Text></Text>)}
               {x.note ? <Text style={ui.muted}>Reviewer: {x.note}</Text> : null}
+              {x.status === 'pending' ? aiNote('suggestions', x.id) : null}
               {canReview && x.status === 'pending' ? (
                 <>
                   <TextInput style={[ui.input, { marginTop: 8 }]} maxLength={300} placeholder="Note to them (optional)" placeholderTextColor="#94a3b8"
@@ -183,6 +212,7 @@ export default function PharmacyFormularyScreen() {
             {d.drug_class || d.brand_names ? <Text style={ui.muted}>{[d.drug_class, d.brand_names].filter(Boolean).join(' · ')}</Text> : null}
             <Text style={ui.muted}>Allergy words: {d.allergy_terms || '—'}{d.cross_reactive_terms ? ` · cross: ${d.cross_reactive_terms}` : ''}</Text>
             <Text style={ui.muted}>Reference dosing: {d.reference_dosing || 'not written yet'}</Text>
+            {d.status !== 'retired' ? aiNote('drugs', d.id) : null}
             <View style={st.actions}>
               <Button accent={C.primary} variant="outline" label={canReview ? 'Edit' : 'Suggest change'} onPress={() => open(setDrug, {
                 genericName: d.generic_name, brandNames: d.brand_names || '', drugClass: d.drug_class || '', allergyTerms: d.allergy_terms || '',
@@ -202,6 +232,7 @@ export default function PharmacyFormularyScreen() {
             </View>
             <Text style={[st.status, { color: r.severity === 'moderate' ? '#7a5b06' : '#8f1d17' }]}>{r.severity}</Text>
             <Text style={ui.muted}>{r.effect}{r.advice ? ` — ${r.advice}` : ''}</Text>
+            {r.status !== 'retired' ? aiNote('interactions', r.id) : null}
             <View style={st.actions}>
               <Button accent={C.primary} variant="outline" label={canReview ? 'Edit' : 'Suggest change'} onPress={() => open(setRule, {
                 subjectA: r.subject_a, subjectB: r.subject_b, severity: r.severity, effect: r.effect || '', advice: r.advice || '',
@@ -221,6 +252,8 @@ const st = StyleSheet.create({
   itemHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   itemTitle: { flex: 1, fontSize: 15, fontWeight: '800', color: '#0f172a' },
   status: { fontSize: 12, fontWeight: '800', textTransform: 'capitalize' },
+  aiNote: { fontSize: 13, lineHeight: 19, color: '#334155', borderRadius: 10, padding: 10, marginTop: 6, overflow: 'hidden' },
+  aiAsk: { fontSize: 13, fontWeight: '800', marginTop: 6 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },
   sevRow: { flexDirection: 'row', gap: 6, marginTop: 10 },
   sev: { borderWidth: 1, borderColor: '#cbd5e1', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7 },
