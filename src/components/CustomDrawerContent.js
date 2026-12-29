@@ -10,6 +10,7 @@ import {
   ImageBackground,
   Platform,
   StatusBar,
+  DeviceEventEmitter,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -35,13 +36,16 @@ const CustomDrawerContent = ({ navigation, profile, state }) => {
   const [isPsychiatry, setIsPsychiatry] = useState(false);
   useEffect(() => {
     let alive = true;
-    api('/api/v1/medpsych/me')
+    const ask = () => api('/api/v1/medpsych/me')
       .then((r) => {
         if (alive && r?.membershipTier) setTier(r.membershipTier);
         if (alive) setIsPsychiatry(String(r?.careTrack || '').toLowerCase() === 'psychiatry');
       })
       .catch(() => {});
-    return () => { alive = false; };
+    ask();
+    // Becoming a member opens the full dashboard at once, not at the next sign-in.
+    const changed = DeviceEventEmitter.addListener('nessa.tierChanged', ask);
+    return () => { alive = false; changed.remove(); };
   }, []);
   const isSecondOpinion = tier === 'second_opinion';
   // Matches TherapistDrawerContent: the inset is not trusted on its own,

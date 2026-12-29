@@ -32,7 +32,7 @@ import { chooseService } from '../utils/careServices';
 const STORAGE_KEY = 'th.onboard';
 
 const QuestionnaireScreen = ({ route, navigation }) => {
-  const { therapyType, flow: entryFlow } = route.params || {};
+  const { therapyType, flow: entryFlow, afterMember } = route.params || {};
   // Psychology & Counseling reuses this questionnaire. In that mode nothing is
   // written: the answers are cached with the rest of the flow and committed
   // only after payment, so an abandoned sign-up leaves nothing behind. Sharing
@@ -275,7 +275,9 @@ const QuestionnaireScreen = ({ route, navigation }) => {
         await saveTherapyIntake(signedInId, clientData);
         await AsyncStorage.setItem('th.clientId', signedInId);
         await chooseService(signedInId, 'therapy');
-        navigation.navigate('MatchTherapist');
+        // Just became a member: they already have a therapist, so go home.
+        if (afterMember) navigation.reset({ index: 0, routes: [{ name: 'Main' }] });
+        else navigation.navigate('MatchTherapist');
         return;
       }
 

@@ -100,7 +100,7 @@ function ConsentRequest({ t, onDone }) {
       <Text style={s.title}>Your {role} would like to transfer your care</Text>
       <Text style={s.body}>
         <Text style={s.bold}>{t.fromName}</Text> has asked to transfer your {t.kind === 'MEDICAL' ? 'medical care' : 'therapy'} to{' '}
-        <Text style={s.bold}>{t.toName}</Text>. Reason: {t.reasonLabel}{t.reasonDetails ? ` — ${t.reasonDetails}` : ''}.
+        <Text style={s.bold}>{t.toName}</Text>. Reason: {t.reasonLabel}{t.reasonDetails ? ` — ${t.reasonDetails.trim().replace(/\.+$/, '')}` : ''}.
       </Text>
       <Text style={s.body}>Nothing changes unless you agree.</Text>
       {t.consentText ? <View style={s.quote}><Text style={s.quoteText}>{t.consentText}</Text></View> : null}

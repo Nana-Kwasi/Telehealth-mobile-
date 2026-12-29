@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, StyleSheet, Alert } from 'react-native';
+import { View, Text, TouchableOpacity, ScrollView, StyleSheet, Alert, DeviceEventEmitter } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
 import ZCGround from '../../components/ZCGround';
 import GlassFill, { glassStyle } from '../../components/GlassFill';
@@ -41,6 +42,8 @@ export default function BecomeMemberScreen({ navigation }) {
   const [track, setTrack] = useState('');
   const [keepTherapist, setKeepTherapist] = useState(true);
   const [currentTherapist, setCurrentTherapist] = useState(null);
+  const [therapists, setTherapists] = useState([]);
+  const [chosenId, setChosenId] = useState('');
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -50,14 +53,25 @@ export default function BecomeMemberScreen({ navigation }) {
       const assignments = await api(
         `/api/v1/therapy-management/assignments?clientId=${clientId}`,
       ).catch(() => []);
-      const first = Array.isArray(assignments) ? assignments[0] : null;
-      if (first) setCurrentTherapist(first);
+      const first = Array.isArray(assignments)
+        ? assignments.find((a) => String(a.status || 'active').toLowerCase() === 'active') || assignments[0] : null;
+      const all = await api('/api/v1/therapists', { authenticated: false }).catch(() => []);
+      const list = (Array.isArray(all) ? all : []).map((t) => ({
+        id: t.id || t.uid, name: t.name || t.fullName || 'Therapist', focus: t.specialization || t.specialty || '',
+      }));
+      const mine = first?.therapistId;
+      setCurrentTherapist(first ? { ...first, therapistName: first.therapistName || list.find((t) => t.id === mine)?.name } : null);
+      setTherapists(list.filter((t) => t.id !== mine));
     })();
   }, []);
 
   const submit = async () => {
     if (!track) {
       Alert.alert('Choose a service', 'Let us know which kind of care you would like.');
+      return;
+    }
+    if (!keepTherapist && !chosenId) {
+      Alert.alert('Choose a therapist', 'Choose who you would like to see.');
       return;
     }
     setBusy(true);
@@ -86,13 +100,15 @@ export default function BecomeMemberScreen({ navigation }) {
           currency: paid.currency,
           careTrack: track,
           // null means "keep whoever handled my case".
-          therapistId: keepTherapist ? null : undefined,
+          therapistId: keepTherapist ? null : chosenId,
         },
       });
 
       // The questionnaire builds the programme, and differs by track — so it
       // is asked after the choice, not before.
-      navigation.navigate('Questionnaire', { therapyType: track });
+      await AsyncStorage.removeItem('th.onboard'); // start with this person's own answers
+      DeviceEventEmitter.emit('nessa.tierChanged');
+      navigation.navigate('Questionnaire', { afterMember: true });
     } catch (e) {
       Alert.alert('Could not complete', e?.message || 'Please try again.');
       setBusy(false);
@@ -168,6 +184,21 @@ export default function BecomeMemberScreen({ navigation }) {
               </Text>
             </View>
           </TouchableOpacity>
+          {keepTherapist ? null : therapists.length ? therapists.map((t) => {
+            const on = chosenId === t.id;
+            return (
+              <TouchableOpacity
+                key={t.id}
+                style={[styles.option, on && styles.optionOn, { marginLeft: 16 }]}
+                onPress={() => setChosenId(t.id)}
+                accessibilityRole="button"
+                accessibilityState={{ selected: on }}
+              >
+                <Text style={[styles.optionTitle, on && styles.optionTitleOn]}>{t.name}</Text>
+                {t.focus ? <Text style={zcStyles.meta}>{t.focus}</Text> : null}
+              </TouchableOpacity>
+            );
+          }) : <Text style={zcStyles.meta}>No other therapists are available right now.</Text>}
         </View>
 
         <TouchableOpacity

@@ -80,3 +80,19 @@ export function toIntakeAnswers(intake) {
     reportFileIds: intake?.reportFileIds || [],
   };
 }
+
+/**
+ * The consultation the case page is about: the next one booked, otherwise the
+ * most recent one that took place. (A finished consultation used to vanish and
+ * the case went back to "Specialist assigned".)
+ */
+export function caseConsultation(calls, now = Date.now()) {
+  const all = (Array.isArray(calls) ? calls : [])
+    .map((c) => ({ ...c, when: new Date(c.scheduledTime || c.scheduledAt || NaN) }))
+    .filter((c) => !Number.isNaN(c.when.getTime()) && !/^(cancell?ed|missed|no_show)$/i.test(String(c.status || '')));
+  const finished = (c) => /^(completed|ended)$/i.test(String(c.status || ''));
+  const next = all.filter((c) => !finished(c) && c.when.getTime() > now - 3600000).sort((a, b) => a.when - b.when)[0];
+  if (next) return { ...next, finished: false };
+  const last = all.sort((a, b) => b.when - a.when)[0];
+  return last ? { ...last, finished: finished(last), past: true } : null;
+}

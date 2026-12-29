@@ -50,7 +50,9 @@ export default function MedPsychBookingScreen({ navigation }) {
       if (!f.details?.email) { navigation.replace('MedPsychSignUp'); return; }
       if (!f.therapist?.id) { navigation.replace('MedPsychPsychiatrists'); return; }
       setFlow(f);
-      if (f.booking?.reasonForVisit) setReason(f.booking.reasonForVisit);
+      // Already typed on the second-opinion form: do not ask for it twice.
+      const said = f.booking?.reasonForVisit || (f.serviceType === 'second_opinion' ? f.intake?.reason : '');
+      if (said) setReason(said);
     })();
   }, [navigation]);
 

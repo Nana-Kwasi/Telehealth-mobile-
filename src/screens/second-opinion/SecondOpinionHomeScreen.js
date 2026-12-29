@@ -7,7 +7,7 @@ import ZCGround from '../../components/ZCGround';
 import GlassFill, { glassStyle } from '../../components/GlassFill';
 import { ZC_GREEN as ZC, zcGreenStyles as zcStyles } from '../../constants/therapyGreen';
 import { api, getStoredUserId } from '../../services/apiClient';
-import { describeReviewAreas } from '../../constants/secondOpinionIntake';
+import { describeReviewAreas, caseConsultation } from '../../constants/secondOpinionIntake';
 
 /**
  * Second Opinion — the case dashboard.
@@ -43,11 +43,7 @@ export default function SecondOpinionHomeScreen({ navigation }) {
       setIntake(prof?.preferencesJson ? JSON.parse(prof.preferencesJson) : null);
     } catch { setIntake(null); }
 
-    const upcoming = (Array.isArray(calls) ? calls : [])
-      .map((c) => ({ ...c, when: new Date(c.scheduledTime || c.scheduledAt || NaN) }))
-      .filter((c) => !Number.isNaN(c.when.getTime()) && c.when.getTime() > Date.now() - 3600000)
-      .sort((a, b) => a.when - b.when)[0] || null;
-    setSession(upcoming);
+    setSession(caseConsultation(calls));
     setLoading(false);
   }, []);
 
@@ -55,7 +51,7 @@ export default function SecondOpinionHomeScreen({ navigation }) {
 
   // Derived from what exists rather than stored separately, so it cannot fall
   // out of step with reality.
-  const stageIndex = session ? (session.status === 'completed' ? 3 : 2) : 1;
+  const stageIndex = session ? (session.finished ? 3 : 2) : 1;
 
   const onRefresh = async () => { setRefreshing(true); await load(); setRefreshing(false); };
 
@@ -104,11 +100,18 @@ export default function SecondOpinionHomeScreen({ navigation }) {
                 {' at '}
                 {session.when.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}
               </Text>
+              {session.past ? (
+                <Text style={zcStyles.meta}>
+                  {session.finished
+                    ? 'Your consultation has taken place. Message your specialist if you have questions about their opinion.'
+                    : 'This time has passed. Message your specialist if you still need to be seen.'}
+                </Text>
+              ) : null}
               <TouchableOpacity
                 style={zcStyles.btnPrimary}
-                onPress={() => navigation.navigate('Video')}
+                onPress={() => navigation.navigate(session.past ? 'Messages' : 'Video')}
               >
-                <Text style={zcStyles.btnPrimaryText}>Go to consultation</Text>
+                <Text style={zcStyles.btnPrimaryText}>{session.past ? 'Message your specialist' : 'Go to consultation'}</Text>
               </TouchableOpacity>
             </>
           ) : (
