@@ -7,6 +7,8 @@ import {
 import { useHomeCareNurse } from '../../../contexts/HomeCareNurseContext';
 import { parseCoords } from '../../../utils/homeCareGeo';
 import NursePageHeader from '../../../components/home-care/NursePageHeader';
+import DateField from '../../../components/provider/DateField';
+import { licenceExpired } from '../../../utils/homeCareUtils';
 import NursePhotoPicker from '../../../components/home-care/NursePhotoPicker';
 import { isNurseProfileComplete } from '../../../utils/homeCareProfileComplete';
 import { hc } from '../../../components/home-care/homeCareStyles';
@@ -20,6 +22,7 @@ export default function NurseProfileManageScreen({ profile, embedded = false }) 
   const [yearsExperience, setYearsExperience] = useState(String(n?.yearsExperience ?? ''));
   const [phone, setPhone] = useState(n?.phone || '');
   const [licenseNumber, setLicenseNumber] = useState(n?.licenseNumber || '');
+  const [licenseExpiryDate, setLicenseExpiryDate] = useState(n?.licenseExpiryDate || '');
   const [feesDaily, setFeesDaily] = useState(String(n?.fees?.daily ?? ''));
   const [feesWeekly, setFeesWeekly] = useState(String(n?.fees?.weekly ?? ''));
   const [feesMonthly, setFeesMonthly] = useState(String(n?.fees?.monthly ?? ''));
@@ -57,6 +60,7 @@ export default function NurseProfileManageScreen({ profile, embedded = false }) 
         yearsExperience: Number(yearsExperience) || 0,
         phone: phone.trim(),
         licenseNumber: licenseNumber.trim(),
+        ...(licenseExpiryDate ? { licenseExpiryDate } : {}),
         fees: {
           daily: Number(feesDaily) || 0,
           weekly: Number(feesWeekly) || 0,
@@ -109,6 +113,8 @@ export default function NurseProfileManageScreen({ profile, embedded = false }) 
       <TextInput style={hc.input} value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
       <Text style={hc.label}>License number</Text>
       <TextInput style={hc.input} value={licenseNumber} onChangeText={setLicenseNumber} />
+      <DateField label="License expiry date" value={licenseExpiryDate} onChange={setLicenseExpiryDate} style={{ marginBottom: 12 }} />
+      {licenceExpired({ licenseExpiryDate }) ? <Text style={[hc.sub, { color: '#b91c1c', marginBottom: 8 }]}>This license has expired. Patients cannot book you until you enter a renewed date.</Text> : null}
       <Text style={hc.label}>Languages (comma-separated)</Text>
       <TextInput style={hc.input} value={languages} onChangeText={setLanguages} />
       <Text style={hc.label}>Fees (GHS) — daily / weekly / monthly / yearly</Text>

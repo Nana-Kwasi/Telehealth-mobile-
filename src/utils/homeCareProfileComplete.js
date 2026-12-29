@@ -12,6 +12,7 @@ export function getNurseProfileGaps(nurse) {
   const fees = nurse.fees || {};
   if (!(Number(fees.daily) > 0)) gaps.push('daily fee');
   if (!String(nurse.licenseNumber || '').trim()) gaps.push('license number');
+  if (!String(nurse.licenseExpiryDate || '').trim()) gaps.push('license expiry date');
   return gaps;
 }
 

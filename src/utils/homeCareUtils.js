@@ -38,11 +38,13 @@ export function nurseIsBookable(nurse) {
   if (!nurse) return false;
   if (nurse.accountStatus !== 'approved') return false;
   if (nurse.presenceStatus === 'offline') return false;
-  const exp = nurse.licenseExpiry;
-  if (exp?.seconds) {
-    if (exp.seconds * 1000 < Date.now()) return false;
-  }
-  return true;
+  return !licenceExpired(nurse);
+}
+
+/** The licence is good through its last day. The server applies the same rule. */
+export function licenceExpired(nurse) {
+  const day = String(nurse?.licenseExpiryDate || '').slice(0, 10);
+  return /^\d{4}-\d{2}-\d{2}$/.test(day) && day < new Date().toISOString().slice(0, 10);
 }
 
 export function formatProfileLocation(data) {
