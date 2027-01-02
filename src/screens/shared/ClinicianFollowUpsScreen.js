@@ -257,7 +257,7 @@ export default function ClinicianFollowUpsScreen({ role = 'THERAPIST' }) {
                 placeholder="Search by name or email…"
                 placeholderTextColor="#9aa0b2"
               />
-              <View style={styles.peopleBox}>
+              <ScrollView style={styles.peopleBox} nestedScrollEnabled keyboardShouldPersistTaps="handled">
                 {people
                   .filter((p) => {
                     const q = query.trim().toLowerCase();
@@ -269,12 +269,15 @@ export default function ClinicianFollowUpsScreen({ role = 'THERAPIST' }) {
                     return (
                       <TouchableOpacity key={id} style={styles.personRow}
                         onPress={() => { setSubject({ id, name: nameOf(p) }); setQuery(''); }}>
-                        <Text style={styles.personName}>{nameOf(p)}</Text>
-                        {p.email ? <Text style={styles.personEmail}>{p.email}</Text> : null}
+                        <View style={{ flex: 1 }}>
+                          <Text style={styles.personName} numberOfLines={1}>{nameOf(p)}</Text>
+                          {p.email ? <Text style={styles.personEmail} numberOfLines={1}>{p.email}</Text> : null}
+                        </View>
+                        <Ionicons name="chevron-forward" size={16} color="#9aa0b2" />
                       </TouchableOpacity>
                     );
                   })}
-              </View>
+              </ScrollView>
               {restricted > 0 ? (
                 <Text style={styles.note}>
                   {restricted} other {restricted === 1 ? 'person is' : 'people are'} on the platform
@@ -285,7 +288,7 @@ export default function ClinicianFollowUpsScreen({ role = 'THERAPIST' }) {
           )}
 
           <Text style={[styles.label, { marginTop: 18 }]}>
-            Your question — they see this exactly as written
+            Your question, exactly as they will see it
           </Text>
           <View style={styles.templates}>
             {TEMPLATES.map((t) => (
@@ -429,11 +432,13 @@ const styles = StyleSheet.create({
            backgroundColor: '#ffffff' },
   textarea: { minHeight: 84, textAlignVertical: 'top' },
 
-  peopleBox: { marginTop: 8, maxHeight: 230, borderWidth: 1, borderColor: '#e4e7ee',
-               borderRadius: 10, padding: 4 },
-  personRow: { paddingVertical: 9, paddingHorizontal: 10, borderRadius: 8 },
-  personName: { fontSize: 13.5, fontWeight: '650', color: '#16203a' },
-  personEmail: { fontSize: 11, color: '#6b7283', marginTop: 1 },
+  // A ScrollView, not a View: a View with maxHeight lets its rows spill over the fields below.
+  peopleBox: { marginTop: 8, maxHeight: 236, flexGrow: 0, borderWidth: 1, borderColor: '#e4e7ee', borderRadius: 12,
+    backgroundColor: '#ffffff', overflow: 'hidden' },
+  personRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 11, paddingHorizontal: 14,
+    borderBottomWidth: 1, borderBottomColor: '#eef0f5' },
+  personName: { fontSize: 15, fontWeight: '600', color: '#16203a' },
+  personEmail: { fontSize: 12.5, color: '#6b7283', marginTop: 1 },
 
   chosen: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 8,
             backgroundColor: '#eff4ff', borderRadius: 999,
