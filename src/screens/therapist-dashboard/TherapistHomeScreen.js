@@ -26,8 +26,7 @@ import ClinicianStatusBadge, { clinicianStatusOf } from '../../components/Clinic
 import Svg, { Polyline } from 'react-native-svg';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { api } from '../../services/apiClient';
-import { calculateClientProgress, progressLabel } from '../../utils/clientProgress';
-import { buildProgressMetrics, overallProgressScore } from '../../utils/clientDashboardMetrics';
+import { feelingStyle } from '../../components/ClientProgressMobile';
 import { TherapistColors } from '../../constants/colors';
 import { LineChart, BarChart } from 'react-native-chart-kit';
 import LocationSummaryCardMobile from '../../components/LocationSummaryCardMobile';
@@ -41,10 +40,6 @@ import ClientEPharmacyModal from './ClientEPharmacyModal';
 import { loadTherapistCalendarClients } from '../../services/therapistCalendarService';
 import { mergeLocationProfile, fetchAuthLocationProfile } from '../../utils/locationProfile';
 import { ZC_GREEN as ZC } from '../../constants/therapyGreen';
-import {
-  enrichClientRecord,
-  getClientDisplayName,
-  toFirestoreDate, fetchPersonProfile } from '../../utils/clientTherapyMetrics';
 import { resolveFileUrl } from '../../utils/mediaUrl';
 import AiAssistantFab from '../../components/AiAssistantFab';
 
@@ -319,71 +314,11 @@ const TherapistHomeScreen = ({ navigation, profile }) => {
     } catch (e) { console.error('Month appointments error:', e); }
   };
 
-  const loadClientProgress = async (view = false, therapistId) => {
-    try {
-      const assignments = await api(`/api/v1/therapy-management/assignments?therapistId=${therapistId}`).catch(() => []);
-      const clientIds = (Array.isArray(assignments) ? assignments : []).map(a => a.clientId).filter(Boolean);
-      if (clientIds.length === 0) { setClientProgress([]); return; }
-
-      const progressList = [];
-      for (const cid of clientIds.slice(0, 6)) {
-        try {
-          const data = await fetchPersonProfile(cid);
-          if (!data) continue;
-          const enriched = await enrichClientRecord(cid, { id: cid, ...data });
-          const noteCount = enriched.noteCount ?? 0;
-          // Progress used to be `Math.min(95, 20 + noteCount * 7)` — a count of
-          // the notes the THERAPIST had written, which says nothing about how the
-          // client is doing and rises even as someone deteriorates. Measure the
-          // change in the client's own wellbeing readings instead; null when
-          // there aren't enough of them to say anything honest.
-          const [moodRows, noteRows, goalRows, sessionRows] = await Promise.all([
-            api(`/api/v1/patients/${cid}/daily-feelings`).catch(() => []),
-            api(`/api/v1/clinical-notes?clientId=${cid}`).catch(() => []),
-            api(`/api/v1/therapy-management/goals?clientId=${cid}`).catch(() => []),
-            api(`/api/v1/scheduled-calls?clientId=${cid}`).catch(() => []),
-          ]);
-
-          // ── One number, computed the same way on both dashboards ───────────
-          // The therapist used to show `calculateClientProgress` (a mood trend
-          // against baseline) while the CLIENT saw the composite of four
-          // dimensions from buildProgressMetrics. Same client, two different
-          // percentages — and the therapist's went null whenever there were too
-          // few readings, which is why this panel read "No client data yet"
-          // while the client was looking at 29%.
-          //
-          // Both now go through buildProgressMetrics/overallProgressScore.
-          const metrics = buildProgressMetrics({
-            moodEntries: moodRows,
-            notes: noteRows,
-            goals: Array.isArray(goalRows) ? goalRows : [],
-            sessions: Array.isArray(sessionRows) ? sessionRows : [],
-          });
-          const progress = overallProgressScore(metrics);
-          // Kept for the wording ("improving"/"stable"), which is trend-based
-          // and has no equivalent in the composite score.
-          const progressStat = calculateClientProgress(moodRows, noteRows);
-          const lastDt = toFirestoreDate(enriched.lastSession);
-          const lastSession = lastDt ? lastDt.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'No sessions yet';
-          // Newest six mood values, oldest-first, for the card's sparkline.
-          // Drawn only when there are at least two — a single point is a dot
-          // pretending to be a trend.
-          const recentMoods = (Array.isArray(moodRows) ? moodRows : [])
-            .slice(0, 6)
-            .map((m) => Number(m?.moodValue ?? m?.mood_value))
-            .filter(Number.isFinite)
-            .reverse();
-
-          progressList.push({
-            cid, name: enriched.name || getClientDisplayName(enriched), progress,
-            recentMoods,
-            progressStat, progressText: progressLabel(progressStat),
-            lastSession, noteCount, therapistName: 'Assigned', therapyType: enriched.therapyTypeLabel || 'Not set',
-          });
-        } catch {}
-      }
-      setClientProgress(progressList);
-    } catch (e) { console.error('Client progress error:', e); }
+  // Those who need attention come first. The server works it out, so the client
+  // sees the same answer on their own screen.
+  const loadClientProgress = async () => {
+    const rows = await api('/api/v1/progress/clients').catch(() => []);
+    setClientProgress((Array.isArray(rows) ? rows : []).map((r) => ({ ...r, cid: r.clientId })));
   };
 
   const loadWeeklyData = async (view = false, therapistId) => {
@@ -557,16 +492,28 @@ const TherapistHomeScreen = ({ navigation, profile }) => {
       });
     }
 
-    // `progress` is the object calculateClientProgress returns, not a number.
+    const urgent = (clientProgress || []).filter((c) => c?.feeling?.needsAttention);
+    if (urgent.length) {
+      items.push({
+        key: 'urgent',
+        icon: 'alert-circle-outline',
+        fg: '#a52121', bg: '#fde8e8',
+        label: `Contact today: ${urgent.slice(0, 3).map((c) => c.name).join(', ')}`,
+        detail: 'Reported thoughts of self-harm on the latest PHQ-9.',
+        screen: 'TherapistClients',
+      });
+    }
+
+    // Feeling worse by their own answers, whatever their attendance is.
     const declining = (clientProgress || []).filter(
-      (c) => c?.progress?.direction === 'declining',
+      (c) => !c?.feeling?.needsAttention && ['worse', 'mixed'].includes(c?.feeling?.status),
     );
     if (declining.length) {
       items.push({
         key: 'declining',
         icon: 'trending-down-outline',
         fg: '#a52121', bg: '#fde8e8',
-        label: `${declining.length} client${declining.length > 1 ? 's' : ''} trending down`,
+        label: `${declining.length} client${declining.length > 1 ? 's' : ''} feeling worse`,
         detail: declining.slice(0, 3).map((c) => c.name).filter(Boolean).join(', '),
         screen: 'TherapistMood',
       });
@@ -618,11 +565,6 @@ const TherapistHomeScreen = ({ navigation, profile }) => {
   // Whole numbers on the axis, each once: never more steps than the highest count.
   const axisSteps = Math.max(1, Math.min(4, ...[Math.max(1, ...weeklyData.map((m) => m.sessions || 0))]));
   // Grey when there is nothing to report, so "no data" never looks like a score.
-  const progressColor = (pct) =>
-    (pct === null || pct === undefined) ? '#94a3b8'
-      : pct >= 70 ? '#10b981'
-      : pct >= 40 ? '#f59e0b'
-      : TherapistColors.primary;
 
   const isPastCalDay = (day) => {
     if (!day) return false;
@@ -1076,13 +1018,12 @@ const TherapistHomeScreen = ({ navigation, profile }) => {
           <View style={styles.emptyState}>
             <View style={{ marginBottom: 8 }}><IconBubbleMobile icon="HeartCardiogram" tone="rose" size={26} /></View>
             <Text style={styles.emptyText}>No client data yet</Text>
-            <Text style={styles.emptySubtext}>Progress appears once clients have therapy notes</Text>
+            <Text style={styles.emptySubtext}>Progress appears once clients check in or fill in a questionnaire</Text>
           </View>
         ) : (
           clientProgress.map((c) => {
-            const color = progressColor(c.progress);
-            const pct = c.progress === null || c.progress === undefined ? null : c.progress;
-            const declining = c.progressStat?.direction === 'declining';
+            const { fg: color, icon } = feelingStyle(c.feeling?.status);
+            const part = c.takingPart?.score;
             return (
               <TouchableOpacity
                 key={c.cid}
@@ -1092,7 +1033,7 @@ const TherapistHomeScreen = ({ navigation, profile }) => {
               >
                 <View style={[styles.progIcon, { backgroundColor: `${color}1f` }]}>
                   <Ionicons
-                    name={declining ? 'trending-down' : 'trending-up'}
+                    name={icon}
                     size={22}
                     color={color}
                   />
@@ -1100,15 +1041,9 @@ const TherapistHomeScreen = ({ navigation, profile }) => {
 
                 <View style={styles.progBody}>
                   <Text style={styles.progLabel} numberOfLines={1}>{c.name}</Text>
-                  <View style={styles.progValueRow}>
-                    {/* No readings yet means no number — printing 0% or a
-                        made-up figure is what made the bar contradict the
-                        client's own entries. */}
-                    <Text style={styles.progValue}>{pct === null ? '—' : pct}</Text>
-                    {pct === null ? null : <Text style={styles.progOutOf}>/ 100</Text>}
-                  </View>
-                  <Text style={[styles.progTrend, { color }]} numberOfLines={1}>
-                    {c.progressText || 'Not enough data'}
+                  <Text style={[styles.progTrend, { color, fontSize: 15 }]} numberOfLines={1}>{c.feeling?.label || 'Nothing yet'}</Text>
+                  <Text style={styles.progressMetaText} numberOfLines={1}>
+                    {Number.isFinite(part) ? `Taking part ${part}%` : 'Nothing recorded yet'}
                   </Text>
                 </View>
 

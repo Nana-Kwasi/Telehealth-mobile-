@@ -26,6 +26,7 @@ import WeeklyCheckInCard from '../../components/WeeklyCheckInCard';
 import RecordGapsCard from '../../components/RecordGapsCard';
 import CodingAssistCard from '../../components/CodingAssistCard';
 import { MeasuresPanelMobile } from '../../components/MeasuresMobile';
+import { ClientProgressPanelMobile } from '../../components/ClientProgressMobile';
 import { RecordGapsMobile, TimelineMobile, MseMobile, DiagnosisPlanMobile, PrivateNotesMobile } from '../../components/PsychRecordMobile';
 import { ShareIntakeMobile, IntakeStatusMobile } from '../../components/IntakeMobile';
 import { TemplateNoteMobile } from '../../components/TemplatesMobile';
@@ -554,7 +555,7 @@ export default function TherapistClientDetailScreen({ navigation, route }) {
           ))}
         </ScrollView>
 
-        {activeTab === 'measures' && <MeasuresPanelMobile clientId={clientId} accent={TherapistColors.primary} />}
+        {activeTab === 'measures' && <><ClientProgressPanelMobile clientId={clientId} /><MeasuresPanelMobile clientId={clientId} accent={TherapistColors.primary} /></>}
         {activeTab === 'timeline' && <TimelineMobile key={recordVersion} clientId={clientId} accent={TherapistColors.primary} onAddNote={() => setShowNoteModal(true)} />}
         {activeTab === 'mse' && <MseMobile clientId={clientId} accent={TherapistColors.primary} onSaved={recordChanged} />}
         {activeTab === 'diagnosis' && <DiagnosisPlanMobile clientId={clientId} accent={TherapistColors.primary} onSaved={recordChanged} />}

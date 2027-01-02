@@ -29,7 +29,7 @@ import { fetchClientData, getCachedClientData, getCachedTherapistData } from '..
 import { api, justSignedIn } from '../../services/apiClient';
 import { POLICY_VERSION, POLICY_VERSION_KEY } from '../../services/privacyConsentService';
 import { TherapyColors as Colors } from '../../constants/colors';
-import { buildProgressMetrics, overallProgressScore } from '../../utils/clientDashboardMetrics';
+import { ProgressBodyMobile } from '../../components/ClientProgressMobile';
 import { BarChart, LineChart, PieChart } from 'react-native-chart-kit';
 import NessaHubHeartLogo from '../../components/NessaHubHeartLogo';
 import NotificationBellButton from '../../components/NotificationBellButton';
@@ -174,8 +174,8 @@ const ClientHomeScreen = ({ navigation }) => {
   const [therapistData, setTherapistData] = useState(null);
   const [sessionsCompleted, setSessionsCompleted] = useState(0);
   const [clientGoals, setClientGoals] = useState([]);
-  const [progressMetrics, setProgressMetrics] = useState([]);
-  const [progressScore, setProgressScore] = useState(0);
+  const [progress, setProgress] = useState(null);
+  const progressScore = progress?.takingPart?.score ?? null;
   const [nextSession, setNextSession] = useState(null);
   const [scheduledDates, setScheduledDates] = useState(new Set());
   const [sessionsByMonth, setSessionsByMonth] = useState([]);
@@ -293,16 +293,8 @@ const ClientHomeScreen = ({ navigation }) => {
       const goals = Array.isArray(goalsData) ? goalsData : [];
       setClientGoals(goals);
 
-      // One shared metric model with the web dashboard, so the two cannot drift.
-      const moodRows = await api(`/api/v1/therapy-engagement/clients/${clientId}/moods`).catch(() => []);
-      const metrics = buildProgressMetrics({
-        moodEntries: Array.isArray(moodRows) ? moodRows : [],
-        notes,
-        goals,
-        sessions: allCalls,
-      });
-      setProgressMetrics(metrics);
-      setProgressScore(overallProgressScore(metrics));
+      // Worked out on the server, so this screen, the website and the therapist agree.
+      setProgress(await api('/api/v1/progress/mine').catch(() => null));
 
       const datesSet = new Set();
       const now = new Date();
@@ -602,7 +594,7 @@ const ClientHomeScreen = ({ navigation }) => {
       <View style={styles.row}>
         {[
           { icon: 'calendar-month', color: '#2f6df0', wash: 'rgba(47,109,240,0.07)', value: sessionsCompleted, label: 'Sessions', go: () => navigation.navigate('Schedule') },
-          { icon: 'finance', color: '#7a3fd0', wash: 'rgba(122,63,208,0.07)', value: progressScore == null ? '—' : `${progressScore}%`, label: 'Progress', go: showProgress },
+          { icon: 'finance', color: '#7a3fd0', wash: 'rgba(122,63,208,0.07)', value: progressScore == null ? '—' : `${progressScore}%`, label: 'Taking part', go: showProgress },
           { icon: 'clock-outline', color: '#ee7a1a', wash: 'rgba(238,122,26,0.08)', value: upcomingCount, label: upcomingCount === 1 ? 'New Schedule' : 'New Schedules', go: () => navigation.navigate('Schedule') },
         ].map((x) => (
           <TouchableOpacity key={x.icon} style={[styles.card, styles.stat]} onPress={x.go} activeOpacity={0.85}
@@ -726,7 +718,7 @@ const ClientHomeScreen = ({ navigation }) => {
           <MaterialCommunityIcons name="finance" size={34} color="#2f8a7a" />
           <View style={styles.rowText}>
             <Text style={styles.rowTitle} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>Your Progress</Text>
-            <Text style={styles.rowSub}>Track your mental wellness journey</Text>
+            <Text style={styles.rowSub}>{progress ? `Feeling: ${progress.feeling.label}` : 'How you feel and take part'}</Text>
           </View>
           <View style={styles.ringWrap}>
             <Ring size={54} stroke={6} value={(progressScore || 0) / 100} />
@@ -736,32 +728,7 @@ const ClientHomeScreen = ({ navigation }) => {
         </TouchableOpacity>
         {openPanel === 'progress' ? (
           <View style={styles.panel}>
-        <View style={styles.metricGrid}>
-          {progressMetrics.map((m) => {
-            const hasValue = typeof m.value === 'number';
-            const tint = METRIC_TINTS[m.key] || METRIC_TINTS.default;
-            return (
-              <View key={m.key} style={[styles.metricCard, styles.chartPanel]}>
-                <View style={styles.metricHeader}>
-                  <View style={[styles.metricDot, { backgroundColor: tint }]} />
-                  <Text style={styles.metricLabel}>{m.label}</Text>
-                  <Text style={[styles.metricValue, { color: hasValue ? tint : '#44474f' }]}>
-                    {hasValue ? `${m.value}%` : '—'}
-                  </Text>
-                </View>
-                <View style={styles.progressBarTrack}>
-                  <View
-                    style={[
-                      styles.progressBarFill,
-                      { width: `${hasValue ? m.value : 0}%`, backgroundColor: tint },
-                    ]}
-                  />
-                </View>
-                <Text style={styles.metricDetail}>{m.detail}</Text>
-              </View>
-            );
-          })}
-        </View>
+            {progress ? <ProgressBodyMobile data={progress} /> : <Text style={styles.rowSub}>Your progress will show here.</Text>}
           </View>
         ) : null}
       </View>
@@ -1138,7 +1105,6 @@ const ClientHomeScreen = ({ navigation }) => {
  * like one repeated. Each value clears 4.5:1 on a glass card, so it can carry
  * its own percentage as text rather than only tinting the bar.
  */
-const METRIC_TINTS = { default: GREEN };
 
 const INK = '#14243a';
 const styles = StyleSheet.create({
