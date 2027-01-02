@@ -178,8 +178,8 @@ export async function signInWithEmailOrUsername(identifier, password) {
   await AsyncStorage.setItem('userProfile', JSON.stringify(resolvedProfile));
   await AsyncStorage.setItem('th.userId', data.userId);
 
-  // Detect & publish current location right after login (best-effort).
-  import('./liveLocation').then((m) => m.refreshCurrentLocation({ force: true })).catch(() => {});
+  // Keep their location current from here on.
+  import('./liveLocation').then((m) => { m.stopFollowing(); m.startFollowing(); }).catch(() => {});
 
   // Register this device for push now that we have a session. Deliberately not
   // awaited: a permission prompt or a slow Expo round trip must not hold up the
@@ -247,6 +247,7 @@ export async function performLogout({ userId, role, profile, clearCoupleKeys = f
   // not the same as a revoked refresh-token family. If the stored biometric
   // refresh token is no longer valid, the login screen catches the backend error
   // and disables it there with a clearer recovery message.
+  import('./liveLocation').then((m) => m.stopFollowing()).catch(() => {});
   await clearSession();
   await AsyncStorage.multiRemove(['userProfile', 'clientData', 'therapistData', 'th.clientId', 'userName']);
   await wipeLocalData();
@@ -360,6 +361,7 @@ async function finishSession(data, fallbackEmail) {
 
   await AsyncStorage.setItem('userRole', effectiveRole);
   await AsyncStorage.setItem('userProfile', JSON.stringify(resolvedProfile));
+  import('./liveLocation').then((m) => { m.stopFollowing(); m.startFollowing(); }).catch(() => {});
 
   return { role: effectiveRole, profile: resolvedProfile, refreshToken: data.refreshToken };
 }

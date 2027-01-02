@@ -1,6 +1,6 @@
 import { IconBubbleMobile } from '../../components/EmptyStateMobile';
 import DateField from '../../components/provider/DateField';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { LicenceCardMobile } from '../../components/ProviderInsuranceMobile';
 import {
   View,
@@ -20,6 +20,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { api, getStoredUserId, uploadFile } from '../../services/apiClient';
+import { announceTypedLocation } from '../../services/liveLocation';
 import { toDaySlot } from '../../services/doctorDataService';
 import { DoctorColors } from '../../constants/colors';
 import useAddressAutofillMobile from '../../hooks/useAddressAutofillMobile';
@@ -58,6 +59,9 @@ export default function DoctorSettingsScreen() {
     experience: '',
     consultationTypes: { video: false, chat: false, inPerson: false },
   });
+  // Everything saved on the profile, including what this screen has no field for.
+  const savedMeta = useRef({});
+  const addressOnFile = useRef(null);
   const [photoURL, setPhotoURL] = useState(null);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
 
@@ -85,7 +89,9 @@ export default function DoctorSettingsScreen() {
         // so every field the form edits actually loads back.
         let meta = {};
         try { meta = data.metadataJson ? JSON.parse(data.metadataJson) : {}; } catch { meta = {}; }
+        savedMeta.current = meta;
         const d = { ...meta, ...data };
+        addressOnFile.current = d;
         setDoctorName(d.name || d.fullName || '');
         setPhotoURL(d.photoURL || d.photoUrl || null);
         setForm({
@@ -131,20 +137,26 @@ export default function DoctorSettingsScreen() {
       // as columns; every other field must ride inside metadataJson or it is
       // silently dropped (and would never load back). Send the columns AND a full
       // metadataJson snapshot.
+      // The stored metadata is replaced whole: starting from what is there keeps the
+      // licence, education and qualifications, which this screen does not show.
+      const typed = form.location.trim();
+      // A newly typed place has none of the old one's street or map point.
+      const place = locationMeta.city && typed.includes(locationMeta.city) ? locationMeta : { city: typed };
       const meta = {
+        ...savedMeta.current,
         name: form.name.trim(),
         specialty: form.specialty.trim(),
         specialization: form.specialty.trim(),
         phone: form.phone.trim(),
         bio: form.bio.trim(),
         location: form.location.trim(),
-        city: form.location.trim(),
-        latitude: locationMeta.latitude ?? null,
-        longitude: locationMeta.longitude ?? null,
-        country: locationMeta.country || null,
-        area: locationMeta.area || null,
-        region: locationMeta.region || null,
-        street: locationMeta.street || null,
+        city: place.city || null,
+        latitude: place.latitude ?? null,
+        longitude: place.longitude ?? null,
+        country: place.country || null,
+        area: place.area || null,
+        region: place.region || null,
+        street: place.street || null,
         consultationFee: form.consultationFee ? Number(form.consultationFee) : null,
         languages: form.languages.split(',').map(l => l.trim()).filter(Boolean),
         experience: form.experience ? Number(form.experience) : null,
@@ -162,6 +174,9 @@ export default function DoctorSettingsScreen() {
           metadataJson: JSON.stringify(meta),
         },
       });
+      savedMeta.current = meta;
+      announceTypedLocation(meta, addressOnFile.current).catch(() => {});
+      addressOnFile.current = meta;
       showSuccess('Profile saved successfully.');
     } catch (err) {
       Alert.alert('Error', 'Could not save profile.');

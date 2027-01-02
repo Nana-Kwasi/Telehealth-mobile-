@@ -11,7 +11,9 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { CalendarArt } from '../../components/HomeArt';
-import { HeroDate, HomeHeading, HomeHero, HomePanel, QuickRow, StatCards, homeCard } from '../../components/MedicalHomeParts';
+import { HeroDate, HomeHeading, HomeHero, HomePanel, StatCards, homeCard } from '../../components/MedicalHomeParts';
+import { GlassSheen, glassCard } from '../../components/CareCardMobile';
+import { Shortcuts } from '../../components/provider/CentreHome';
 import DailyBriefCard from '../../components/DailyBriefCard';
 import InboxTriageCard from '../../components/InboxTriageCard';
 import { SessionsToReviewMobile } from '../../components/SessionTranscriptsMobile';
@@ -497,18 +499,22 @@ export default function DoctorHomeScreen({ navigation }) {
         ].map((x) => ({ ...x, tinted: true }))}
       />
 
-      <View style={styles.headingInset}><HomeHeading title="Quick Actions" action="See All" onAction={() => navigation.openDrawer?.()} /></View>
-      <QuickRow
-        items={[
-          { label: 'Patients', icon: 'account-group', color: '#2563eb', screen: 'DoctorPatients' },
-          { label: 'Appointments', icon: 'calendar-month', color: '#16a34a', screen: 'DoctorAppointments' },
-          { label: 'Video Calls', icon: 'video', color: '#7c3aed', screen: 'DoctorVideo' },
-          { label: 'Prescriptions', icon: 'pill', color: '#d97706', screen: 'DoctorPrescriptions' },
-          { label: 'Messages', icon: 'message-text', color: '#0284c7', screen: 'DoctorMessages' },
-          { label: 'Notes', icon: 'note-edit', color: '#dc2626', screen: 'DoctorNotes' },
-          { label: 'E-Pharmacy', icon: 'storefront', color: '#0f766e', onPress: openEPharmacy },
-        ].map((x) => ({ ...x, onPress: x.onPress || (() => navigation.navigate(x.screen)) }))}
-      />
+      <View style={[glassCard, styles.quick]}>
+        <GlassSheen color={DoctorColors.primary} />
+        <HomeHeading title="Quick Actions" action="See All" onAction={() => navigation.openDrawer?.()} />
+        <Shortcuts
+          items={[
+            { label: 'Patients', icon: 'account-group', tone: 'blue', screen: 'DoctorPatients' },
+            { label: 'Appointments', icon: 'calendar-month', tone: 'green', badge: stats.pending, screen: 'DoctorAppointments' },
+            { label: 'Video Calls', icon: 'video', tone: 'violet', screen: 'DoctorVideo' },
+            { label: 'Prescriptions', icon: 'pill', tone: 'amber', screen: 'DoctorPrescriptions' },
+            { label: 'Messages', icon: 'message-text', tone: 'teal', screen: 'DoctorMessages' },
+            { label: 'Notes', icon: 'note-edit', tone: 'rose', screen: 'DoctorNotes' },
+            { label: 'Lab & Scans', icon: 'flask', tone: 'violet', screen: 'DoctorDiagnosticResults' },
+            { label: 'E-Pharmacy', icon: 'storefront', tone: 'teal', go: openEPharmacy },
+          ].map((x) => ({ ...x, go: x.go || (() => navigation.navigate(x.screen)) }))}
+        />
+      </View>
 
       {/* Today's Schedule */}
       <View style={styles.section}>
@@ -986,7 +992,7 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: DoctorColors.background },
   hero: { marginHorizontal: 16 },
   stats: { marginHorizontal: 16, marginTop: 12, marginBottom: 14 },
-  headingInset: { paddingHorizontal: 16 },
+  quick: { marginHorizontal: 16, marginBottom: 16, paddingBottom: 18 },
   calPanel: { marginHorizontal: 16, marginBottom: 14 },
   centered: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   headerBadgesRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 10 },

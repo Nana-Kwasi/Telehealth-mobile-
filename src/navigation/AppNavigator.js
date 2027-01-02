@@ -66,7 +66,7 @@ import EmergencyContactScreen from '../screens/medical-dashboard/EmergencyContac
 import HealthRecordsScreen from '../screens/medical-dashboard/HealthRecordsScreen';
 import ClientInsuranceScreen from '../screens/dashboard/ClientInsuranceScreen';
 import EPharmacyScreen from '../screens/medical-dashboard/EPharmacyScreen';
-import DoctorDetailScreen from '../screens/medical-dashboard/DoctorDetailScreen';
+import ClinicianDetailScreen from '../screens/common/ClinicianDetailScreen';
 import SupportScreen from '../screens/medical-dashboard/SupportScreen';
 import MedicalDiagnosticScreen from '../screens/medical-dashboard/MedicalDiagnosticScreen';
 import MedicalTimelineScreen from '../screens/medical-dashboard/MedicalTimelineScreen';
@@ -1102,9 +1102,9 @@ const AppNavigator = () => {
           setIsLoading(false);
         }
 
-        // Re-detect current location on every app open (best-effort).
+        // Keep the person's location current while the app is open.
         import('../services/liveLocation')
-          .then((m) => m.refreshCurrentLocation())
+          .then((m) => m.startFollowing())
           .catch(() => {});
 
         // Re-register this device for push. Registration used to run only at
@@ -1351,7 +1351,8 @@ const AppNavigator = () => {
         <Stack.Screen name="EPharmacy" options={{ title: 'My E-Pharmacies', headerStyle: { backgroundColor: userRole === 'client' ? GREEN : '#7c3aed' }, headerTintColor: '#fff', headerTitleStyle: { fontWeight: '700' } }}>
           {(props) => <GreenContext.Provider value={userRole === 'client'}><EPharmacyScreen {...props} /></GreenContext.Provider>}
         </Stack.Screen>
-        <Stack.Screen name="DoctorDetail" component={DoctorDetailScreen} options={{ title: 'Doctor Profile', headerStyle: { backgroundColor: MedicalColors.primary }, headerTintColor: '#fff' }} />
+        <Stack.Screen name="DoctorDetail" options={{ title: 'Your doctor', headerStyle: { backgroundColor: MedicalColors.primary }, headerTintColor: '#fff' }}>{(props) => <ClinicianDetailScreen {...props} kind="doctor" />}</Stack.Screen>
+        <Stack.Screen name="TherapistDetail" options={{ title: 'Your therapist', headerStyle: { backgroundColor: GREEN }, headerTintColor: '#fff' }}>{(props) => <ClinicianDetailScreen {...props} kind="therapist" />}</Stack.Screen>
         <Stack.Screen name="Support" component={SupportScreen} options={{ title: 'Support & Report', headerStyle: { backgroundColor: MedicalColors.primary }, headerTintColor: '#fff' }} />
         <Stack.Screen name="TransferPatient" component={TransferPatientScreen} options={{ title: 'Transfer patient', headerStyle: { backgroundColor: '#0f172a' }, headerTintColor: '#fff', headerTitleStyle: { fontWeight: '700' } }} />
         <Stack.Screen name="DoctorPatientDetail" component={DoctorPatientDetailScreen} options={{ title: 'Patient Detail', headerStyle: { backgroundColor: DoctorColors.primaryDark }, headerTintColor: '#fff', headerTitleStyle: { fontWeight: '700' } }} />

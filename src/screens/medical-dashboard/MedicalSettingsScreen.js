@@ -3,7 +3,7 @@ import QuestionnaireAnswersMobile from '../../components/QuestionnaireAnswersMob
 import DateField from '../../components/provider/DateField';
 import TwoFactorChannelPicker from '../../components/TwoFactorChannelPicker';
 import PhoneForSmsMobile from '../../components/PhoneForSmsMobile';
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, TextInput, TouchableOpacity,
   Alert, Switch, ActivityIndicator, Share, Modal, Platform, KeyboardAvoidingView,
@@ -11,6 +11,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { api, getStoredUserId, clearSession } from '../../services/apiClient';
+import { announceTypedLocation } from '../../services/liveLocation';
 import { MedicalColors } from '../../constants/colors';
 import UserAvatar from '../../components/common/UserAvatar';
 import { pickAndUploadAvatar, avatarUrlOf } from '../../utils/profileImage';
@@ -147,6 +148,8 @@ export default function MedicalSettingsScreen({ navigation, variant = 'medical' 
 
   useEffect(() => { loadAll(); }, []);
 
+  // The address as loaded, to tell a changed one from a save of something else.
+  const addressOnFile = useRef(null);
   const loadAll = async () => {
     try {
       const uid = await getStoredUserId();
@@ -162,6 +165,7 @@ export default function MedicalSettingsScreen({ navigation, variant = 'medical' 
       const roleProfile = await api(`/api/v1/auth/mobile/resolve-role/${uid}`).catch(() => null);
       setAvatarUrl(avatarUrlOf(roleProfile?.profile) || avatarUrlOf(patData) || null);
       if (patData) {
+        addressOnFile.current = { ...(patData.locationMeta || {}), ...Object.fromEntries(Object.entries(patData).filter(([, v]) => v != null)) };
         setForm(f => ({
           ...f,
           name: patData.name || '',
@@ -202,6 +206,8 @@ export default function MedicalSettingsScreen({ navigation, variant = 'medical' 
         method: 'PATCH',
         body: { name: form.name, phone: form.phone, dob: form.dob, bloodType: form.bloodType, allergies: form.allergies, country: form.country || null, city: form.city || null, area: form.area || null, region: form.region || null, street: form.street || null, ghanaDigitalAddress: form.ghanaDigitalAddress || null, latitude, longitude },
       });
+      announceTypedLocation(form, addressOnFile.current).catch(() => {});
+      addressOnFile.current = form;
       if (form.name) await AsyncStorage.setItem('userName', form.name);
       Alert.alert('Saved', 'Profile updated successfully.');
     } catch { Alert.alert('Error', 'Failed to save. Please try again.'); }

@@ -12,7 +12,15 @@ function roleEndpoint(role, id) {
   return `/api/v1/patients/${id}`;
 }
 
+const CENTRES = { pharmacy: 'pharmacies', branch_user: 'pharmacyBranches', lab: 'labs', lab_branch: 'labBranches', scan: 'scanCenters', scan_center: 'scanCenters', scan_branch: 'scanBranches' };
+
 function roleTarget(role, profile) {
+  const centre = CENTRES[role];
+  if (centre) {
+    const id = (/Branches$/.test(centre) ? profile?.branchId : profile?.organizationId) || profile?.id;
+    // A centre's address came with the profile; it is only filled in when empty.
+    return id ? { id, endpoint: `/api/v1/entity-operations/${centre}/${id}/location`, known: profile } : null;
+  }
   const id = profile?.id || null;
   if (!id) return null;
   return { endpoint: roleEndpoint(role, id), id };
@@ -48,7 +56,7 @@ export default function DashboardLocationGateMobile({ role, profile, active = fa
         const doneKey = `loc.autosaved.${target.id}`;
         if (await AsyncStorage.getItem(doneKey)) return; // already auto-saved this account
 
-        const data = (target.endpoint ? await api(target.endpoint).catch(() => null) : null) || {};
+        const data = target.known || (target.endpoint ? await api(target.endpoint).catch(() => null) : null) || {};
         if (hasLocationData(data)) { await AsyncStorage.setItem(doneKey, '1'); return; }
 
         // No location yet — detect the current location and save it silently.
@@ -63,11 +71,9 @@ export default function DashboardLocationGateMobile({ role, profile, active = fa
               body: {
                 country: loc.countryCode || loc.country || null,
                 city: loc.city || null,
-                area: loc.area || null,
                 region: loc.region || null,
-                street: loc.street || null,
-                latitude,
-                longitude,
+                // Patients can read a clinician's record: the town is enough, never the street or the exact spot.
+                ...(['doctor', 'therapist'].includes(role) ? {} : { area: loc.area || null, street: loc.street || null, latitude, longitude }),
               },
             });
             await AsyncStorage.setItem(doneKey, '1');

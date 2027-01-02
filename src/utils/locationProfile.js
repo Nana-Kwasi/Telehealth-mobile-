@@ -16,7 +16,14 @@ export function mergeLocationProfile(...sources) {
     }
   }
   out.locationMeta = Object.assign({}, ...filtered.map((s) => s.locationMeta || {}));
-  out.location = Object.assign({}, ...filtered.map((s) => s.location || {}));
+  // A plain address is kept whole: spreading text gave { 0: 'A', 1: 'c', … }.
+  out.location = Object.assign({}, ...filtered.map((s) => (s.location && typeof s.location === 'object' ? s.location : {})));
+  const text = filtered.map((s) => s.location).find((l) => typeof l === 'string' && l.trim());
+  if (!out.address && text) out.address = text;
+  // Where the person is now: the newest one any source knows of.
+  const live = filtered.map((s) => s.currentLocation || s.metadata?.currentLocation).filter(Boolean)
+    .sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')))[0];
+  if (live) out.currentLocation = live;
   return out;
 }
 

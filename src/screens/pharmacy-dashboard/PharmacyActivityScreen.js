@@ -35,7 +35,7 @@ const EVENT_LABELS = {
 };
 const plainWords = (v) => String(v || '').replace(/_/g, ' ').toLowerCase().replace(/^\w/, c => c.toUpperCase());
 
-function eventLabel(action) {
+export function eventLabel(action) {
   return EVENT_LABELS[action] || plainWords(action) || 'Activity';
 }
 

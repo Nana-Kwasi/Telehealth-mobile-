@@ -1,5 +1,5 @@
 import { coordinate } from '../../utils/coordinate';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity,
   TextInput, ActivityIndicator, Alert, Image, Platform,
@@ -8,6 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { api, uploadFile } from '../../services/apiClient';
+import { announceTypedLocation } from '../../services/liveLocation';
 import { performLogout } from '../../services/authService';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { TherapistColors } from '../../constants/colors';
@@ -86,11 +87,14 @@ const TherapistSettingsScreen = ({ navigation }) => {
   const loadProfile = async (uid) => {
     try {
       const data = await api(`/api/v1/therapists/${uid || therapistId}`);
+      if (data) addressOnFile.current = data;
       if (data) setProfile(prev => ({ ...prev, ...data, name: data.fullName || data.name || prev.name }));
     } catch (e) { console.error('Load profile error:', e); }
     finally { setIsLoading(false); }
   };
 
+  // The address as loaded, to tell a changed one from a save of something else.
+  const addressOnFile = useRef(null);
   const handleSaveProfile = async () => {
     if (!profile.name.trim()) { Alert.alert('Error', 'Name is required.'); return; }
     setIsSaving(true);
@@ -133,6 +137,8 @@ const TherapistSettingsScreen = ({ navigation }) => {
           metadataJson: JSON.stringify(metadata),
         },
       });
+      announceTypedLocation(metadata, addressOnFile.current).catch(() => {});
+      addressOnFile.current = metadata;
       Alert.alert('Saved', 'Profile updated successfully.');
     } catch (e) {
       Alert.alert('Error', 'Failed to save profile.');

@@ -77,7 +77,7 @@ export function QuickRow({ items, inset = 0 }) {
     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -inset, flexGrow: 0 }} contentContainerStyle={s.quickRow}>
       {items.map((x) => (
         <TouchableOpacity key={x.label} style={[homeCard, s.quick]} onPress={x.onPress} activeOpacity={0.85} accessibilityRole="button" accessibilityLabel={x.label}>
-          <MaterialCommunityIcons name={x.icon} size={36} color={x.color} />
+          <MaterialCommunityIcons name={x.icon} size={26} color={x.color} />
           <Text style={s.quickText} numberOfLines={x.label.includes(' ') ? 2 : 1} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={1.1}>{x.label}</Text>
         </TouchableOpacity>
       ))}
@@ -128,9 +128,9 @@ const s = StyleSheet.create({
   seeAll: { flexDirection: 'row', alignItems: 'center', gap: 3, paddingVertical: 4 },
   seeAllText: { fontSize: 14, fontWeight: '700', color: MedicalColors.primary },
   quickRow: { gap: 9, paddingHorizontal: 16, paddingTop: 2, paddingBottom: 18 },
-  // Just under four to a screen, so the cut-off card shows there is more.
-  quick: { width: 96, minHeight: 92, alignItems: 'center', gap: 5, paddingTop: 11, paddingBottom: 9, paddingHorizontal: 4 },
-  quickText: { fontSize: 12.5, lineHeight: 15, fontWeight: '600', textAlign: 'center', color: INK },
+  // Just over four to a screen, so the cut-off card shows there is more.
+  quick: { width: 80, minHeight: 72, borderRadius: 18, alignItems: 'center', gap: 4, paddingTop: 9, paddingBottom: 7, paddingHorizontal: 3 },
+  quickText: { fontSize: 11.5, lineHeight: 14, fontWeight: '600', textAlign: 'center', color: INK },
   panelCard: { overflow: 'hidden' },
   rowHead: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 70, overflow: 'hidden', paddingHorizontal: 12, paddingVertical: 6 },
   rowBlob: { position: 'absolute', right: -10, top: 8, width: 190, height: 130, borderTopLeftRadius: 100, backgroundColor: 'rgba(30,107,184,0.08)' },

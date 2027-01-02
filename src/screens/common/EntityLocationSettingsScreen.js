@@ -3,6 +3,7 @@ import React, { useMemo, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TextInput, TouchableOpacity, ActivityIndicator, Alert } from 'react-native';
 import useAddressAutofillMobile from '../../hooks/useAddressAutofillMobile';
 import { api } from '../../services/apiClient';
+import { announceTypedLocation } from '../../services/liveLocation';
 
 export default function EntityLocationSettingsScreen({ profile, collectionName = 'auth', title = 'Location Settings' }) {
   const [saving, setSaving] = useState(false);
@@ -59,8 +60,9 @@ export default function EntityLocationSettingsScreen({ profile, collectionName =
           longitude,
         },
       };
-      await api(`/api/v1/entity-operations/${collectionName}/${profile.id}/location`, { method: 'PATCH', body: payload });
-      Alert.alert('Saved', 'Location updated successfully.');
+      await api(`/api/v1/entity-operations/${collectionName}/${(/Branches$/.test(collectionName) ? profile.branchId : profile.organizationId) || profile.id}/location`, { method: 'PATCH', body: payload });
+      await announceTypedLocation(payload);
+      Alert.alert('Saved', 'Your dashboard shows the new address now.');
     } catch {
       Alert.alert('Error', 'Could not save location. Please try again.');
     } finally {

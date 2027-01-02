@@ -34,6 +34,17 @@ export async function geocodeAddressMobile(address) {
   }
 }
 
+/** Where a point is, in words and in parts, from the phone's own maps. */
+export async function describePlaceMobile(latitude, longitude) {
+  if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return null;
+  try {
+    const r = (await Location.reverseGeocodeAsync({ latitude, longitude }))?.[0];
+    if (!r) return null;
+    const line = [...new Set([r.name, r.street, r.district, r.city, r.region, r.postalCode, r.country].filter(Boolean))].join(', ');
+    return { address: line, country: r.country || '', region: r.region || '', city: r.city || r.subregion || '', area: r.district || '', street: r.street || '' };
+  } catch { return null; }
+}
+
 export async function reverseGeocodeMobile(latitude, longitude) {
   if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return null;
   try {

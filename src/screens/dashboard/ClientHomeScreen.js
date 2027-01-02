@@ -34,9 +34,10 @@ import { BarChart, LineChart, PieChart } from 'react-native-chart-kit';
 import NessaHubHeartLogo from '../../components/NessaHubHeartLogo';
 import NotificationBellButton from '../../components/NotificationBellButton';
 import { CalendarArt, TrophyArt, Ring, MiniBars, MiniLine } from '../../components/HomeArt';
-import ClinicianStatusBadge from '../../components/ClinicianStatusBadge';
-import { pickLocation } from '../../components/LocationSummaryCardMobile';
 import { resolveFileUrl, avatarOf } from '../../utils/mediaUrl';
+import { therapistRole } from '../../utils/clinicianDetail';
+import CareCardMobile from '../../components/CareCardMobile';
+import LocationSummaryCardMobile from '../../components/LocationSummaryCardMobile';
 import WeatherCardMobile from '../../components/WeatherCardMobile';
 import TodaysMedsCardMobile from '../../components/TodaysMedsCardMobile';
 import PhoneVerifyBannerMobile from '../../components/PhoneVerifyBannerMobile';
@@ -171,8 +172,6 @@ const ClientHomeScreen = ({ navigation }) => {
     return () => sub.remove();
   }, []);
   const [therapistData, setTherapistData] = useState(null);
-  // An unloadable photo falls back to the initial rather than an empty circle.
-  const [photoFailed, setPhotoFailed] = useState(false);
   const [sessionsCompleted, setSessionsCompleted] = useState(0);
   const [clientGoals, setClientGoals] = useState([]);
   const [progressMetrics, setProgressMetrics] = useState([]);
@@ -262,7 +261,6 @@ const ClientHomeScreen = ({ navigation }) => {
       // so a freshly-assigned therapist never appeared.
       const therapist = client?.therapist || getCachedTherapistData();
       setTherapistData(therapist || null);
-      setPhotoFailed(false);
 
       const clientId = await AsyncStorage.getItem('th.clientId') || client?.id || await AsyncStorage.getItem('th.userId');
       if (!clientId) {
@@ -539,8 +537,7 @@ const ClientHomeScreen = ({ navigation }) => {
 
   const firstName = String(clientData?.name || clientData?.fullName || sessionName || '').trim().split(/\s+/)[0];
   const photo = avatarOf(clientData, storedProfile);
-  const role = [therapistData?.title, therapistData?.specialization, therapistData?.specialty]
-    .find((v) => typeof v === 'string' && v.trim()) || 'Therapist';
+  const role = therapistRole(therapistData);
   const recentMonths = sessionsByMonth.slice(-4);
   // Only ratings somebody recorded; nothing is filled in for the gaps.
   const ratings = therapyNotes.map((n) => Number(n.moodRating)).filter((n) => n >= 1 && n <= 10).slice(-10);
@@ -548,7 +545,6 @@ const ClientHomeScreen = ({ navigation }) => {
   const moodLine = [...moodEntries]
     .sort((a, b) => new Date(a.createdAt || a.created_at || 0) - new Date(b.createdAt || b.created_at || 0))
     .map((m) => Number(m.moodScore ?? m.mood_score)).filter((n) => n >= 1).slice(-6);
-  const homeLoc = pickLocation(locationProfile || clientData || {});
 
   return (
     <LinearGradient colors={['#f3f8f6', '#f5f7fa', '#eef6f1', '#cdeed8']} locations={[0, 0.35, 0.75, 1]} style={styles.page}>
@@ -620,34 +616,21 @@ const ClientHomeScreen = ({ navigation }) => {
         ))}
       </View>
 
-      {/* The therapist, or a way to find one; then place, mood and crisis help. */}
-      <View style={[styles.card, styles.careRow]}>
-        <TouchableOpacity style={styles.careWho} onPress={() => navigation.navigate(therapistData ? 'Messages' : 'MatchTherapist')} activeOpacity={0.8}
-          accessibilityRole="button" accessibilityLabel={therapistData ? `Message your therapist, ${therapistData.name || ''}` : 'Find a therapist'}>
-          {therapistData?.photoURL && !photoFailed
-            ? <Image source={{ uri: resolveFileUrl(therapistData.photoURL) }} style={styles.careAvatar} onError={() => setPhotoFailed(true)} />
-            : (
-              <View style={[styles.careAvatar, styles.avatarEmpty]}>
-                {therapistData ? <Text style={styles.avatarText}>{(therapistData.name || 'T').replace(/^dr\.?\s+/i, '').charAt(0).toUpperCase()}</Text> : <Ionicons name="search" size={19} color={GREEN} />}
-              </View>
-            )}
-          <View style={{ flex: 1 }}>
-            <Text style={styles.careName} numberOfLines={2}>{therapistData ? therapistData.name || 'Your therapist' : 'Find a therapist'}</Text>
-            <Text style={styles.careRole} numberOfLines={1}>{therapistData ? role : 'None yet'}</Text>
-            {therapistData ? <ClinicianStatusBadge status={therapistData} /> : null}
-          </View>
-        </TouchableOpacity>
-        {[
-          { icon: 'map-marker', color: '#3a9a50', label: homeLoc.city || homeLoc.area || homeLoc.country || 'Location', a11y: 'Update your location', go: () => navigation.navigate('Settings') },
-          { icon: 'emoticon-happy-outline', color: GREEN, label: 'Log Mood', a11y: 'Log how you feel', go: () => setShowMoodModal(true) },
-          { icon: 'lifebuoy', color: '#dc2626', label: 'Get Help', a11y: 'In crisis? Tap for immediate help', go: () => setShowEmergencyModal(true) },
-        ].map((x) => (
-          <TouchableOpacity key={x.icon} style={styles.careItem} onPress={x.go} activeOpacity={0.8} accessibilityRole="button" accessibilityLabel={x.a11y}>
-            <MaterialCommunityIcons name={x.icon} size={29} color={x.color} />
-            <Text style={styles.careItemText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{x.label}</Text>
-          </TouchableOpacity>
-        ))}
-      </View>
+      {/* The therapist, or a way to find one; then mood and crisis help. */}
+      <CareCardMobile
+        color={GREEN}
+        label={therapistData ? 'Your therapist' : 'You have no therapist yet'}
+        name={therapistData ? therapistData.name || 'Your therapist' : 'Find a therapist'}
+        role={therapistData ? role : 'Choose someone who fits you'}
+        photo={therapistData?.photoURL}
+        status={therapistData}
+        onOpen={() => (therapistData ? navigation.navigate('TherapistDetail', { therapistId: therapistData.id }) : navigation.navigate('MatchTherapist'))}
+        actions={[
+          ...(therapistData ? [{ icon: 'message-text', label: 'Message', onPress: () => navigation.navigate('Messages') }] : []),
+          { icon: 'emoticon-happy-outline', label: 'Log mood', a11y: 'Log how you feel', onPress: () => setShowMoodModal(true) },
+          { icon: 'lifebuoy', color: '#dc2626', label: 'Get help', a11y: 'In crisis? Tap for immediate help', onPress: () => setShowEmergencyModal(true) },
+        ]}
+      />
 
       <View style={styles.headingRow}>
         <Text style={styles.heading}>Quick Actions</Text>
@@ -659,7 +642,7 @@ const ClientHomeScreen = ({ navigation }) => {
       <View style={styles.row}>
         {quickActions.map((x) => (
           <TouchableOpacity key={x.label} style={[styles.card, styles.action]} onPress={() => navigation.navigate(x.screen)} activeOpacity={0.85} accessibilityRole="button">
-            <MaterialCommunityIcons name={x.icon} size={36} color={x.color} />
+            <MaterialCommunityIcons name={x.icon} size={27} color={x.color} />
             <Text style={styles.actionText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{x.label}</Text>
           </TouchableOpacity>
         ))}
@@ -987,6 +970,7 @@ const ClientHomeScreen = ({ navigation }) => {
         </View>
       ) : null}
 
+      <LocationSummaryCardMobile profile={locationProfile || clientData} onEdit={() => navigation.navigate('Settings')} style={{ marginHorizontal: 0, marginTop: 0 }} />
       <WeatherCardMobile strip profile={locationProfile || clientData} />
     </ScrollView>
       <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: insets.top, backgroundColor: 'rgba(243,248,246,0.94)' }} />
@@ -1194,18 +1178,11 @@ const styles = StyleSheet.create({
     position: 'absolute', right: 7, bottom: 32, width: 22, height: 22, borderRadius: 11, backgroundColor: '#ffffff',
     alignItems: 'center', justifyContent: 'center', boxShadow: '0px 1px 5px rgba(23,64,42,0.16)',
   },
-  careRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 9, paddingLeft: 10 },
-  careWho: { flex: 2.1, flexDirection: 'row', alignItems: 'center', gap: 9, paddingRight: 6 },
-  careAvatar: { width: 44, height: 44, borderRadius: 22 },
-  careName: { fontSize: 13, fontWeight: '800', color: INK },
-  careRole: { fontSize: 11.5, color: '#3f5166', marginTop: 1 },
-  careItem: { flex: 1, alignItems: 'center', gap: 3, paddingHorizontal: 4, borderLeftWidth: 1, borderLeftColor: '#d3ddd8' },
-  careItemText: { fontSize: 12, fontWeight: '600', color: INK },
   headingRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 4, marginTop: 4 },
   heading: { fontSize: 19, fontWeight: '800', color: GREEN_DARK },
   seeAll: { flexDirection: 'row', alignItems: 'center', gap: 3, paddingVertical: 4 },
   seeAllText: { fontSize: 14, fontWeight: '700', color: GREEN },
-  action: { flex: 1, alignItems: 'center', gap: 5, paddingVertical: 11, paddingHorizontal: 4 },
+  action: { flex: 1, alignItems: 'center', gap: 4, paddingVertical: 8, paddingHorizontal: 4 },
   actionText: { fontSize: 12.5, fontWeight: '600', color: INK },
   rowHead: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 70, overflow: 'hidden', paddingHorizontal: 12, paddingVertical: 6 },
   rowBlob: { position: 'absolute', right: -10, top: 8, width: 190, height: 130, borderTopLeftRadius: 100, backgroundColor: 'rgba(120,205,150,0.16)' },

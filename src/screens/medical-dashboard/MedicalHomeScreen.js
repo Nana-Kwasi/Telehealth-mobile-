@@ -3,7 +3,7 @@ import { usePlatformFeatures, featureOn, SCREEN_FEATURE } from '../../utils/plat
 import React, { useState, useEffect } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity,
-  ActivityIndicator, RefreshControl, Image, Dimensions,
+  ActivityIndicator, RefreshControl, Dimensions,
   Modal, TextInput, Alert, KeyboardAvoidingView, Platform, Switch, DeviceEventEmitter } from 'react-native';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { CalendarArt } from '../../components/HomeArt';
@@ -13,6 +13,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { api, getStoredUserId } from '../../services/apiClient';
 import { fetchClientAppointments, fetchClientPrescriptions } from '../../services/doctorDataService';
 import { MedicalColors } from '../../constants/colors';
+import CareCardMobile from '../../components/CareCardMobile';
 import LocationSummaryCardMobile from '../../components/LocationSummaryCardMobile';
 import { mergeLocationProfile } from '../../utils/locationProfile';
 import WeatherCardMobile from '../../components/WeatherCardMobile';
@@ -20,7 +21,6 @@ import TodaysMedsCardMobile from '../../components/TodaysMedsCardMobile';
 import PhoneVerifyBannerMobile from '../../components/PhoneVerifyBannerMobile';
 import { ClaimConfirmationsMobile } from '../../components/InsuranceMobile';
 import { dateMillis, formatDate } from '../../utils/dateDisplay';
-import { resolveFileUrl } from '../../utils/mediaUrl';
 import AiAssistantFab from '../../components/AiAssistantFab';
 import SymptomTriageCard from '../../components/SymptomTriageCard';
 
@@ -57,12 +57,6 @@ function summariseVitals(v) {
   if (v.spo2) bits.push(`SpO2 ${v.spo2}%`);
   if (v.temperature) bits.push(`${v.temperature}\u00b0${v.tempUnit || 'C'}`);
   return bits.length ? bits.join(' \u00b7 ') : 'Recorded';
-}
-
-function getInitials(name) {
-  if (!name) return 'D';
-  const p = name.trim().split(' ').filter(Boolean);
-  return p.length >= 2 ? (p[0][0] + p[p.length - 1][0]).toUpperCase() : name.slice(0, 2).toUpperCase();
 }
 
 /** Local YYYY-MM-DD. Using toISOString() here would shift the day across UTC. */
@@ -260,6 +254,7 @@ const MedicalHomeScreen = ({ navigation }) => {
             pd.name = drData.name || drData.fullName || drData.displayName || pd.name;
             pd.spec = drData.specialization || drData.specialty || pd.spec;
             pd.photoURL = drData.photoURL || null;
+            pd.status = drData.availabilityStatus;
           }
           setPrimaryDoctor(pd);
           await AsyncStorage.removeItem('th.newBookingDoctor');
@@ -451,20 +446,20 @@ const MedicalHomeScreen = ({ navigation }) => {
   const pieData = buildStatusData(appointments);
 
   const quickActions = [
+    { icon: 'storefront', label: 'E-Pharmacy', color: '#7c3aed', onPress: () => navigation.getParent()?.navigate('EPharmacy') },
+    { icon: 'heart-pulse', label: 'Record Vitals', color: '#ef4444', onPress: () => navigation.getParent()?.navigate('HealthRecords') },
+    { icon: 'phone-alert', label: 'Emergency Contacts', color: '#f97316', onPress: () => navigation.getParent()?.navigate('EmergencyContact') },
+    { icon: 'clipboard-text-clock', label: 'Medical History', color: '#f59e0b', onPress: () => navigation.navigate('MedicalHistory') },
+    { icon: 'pill', label: 'Prescriptions', color: '#10b981', onPress: () => navigation.navigate('MedicalPrescriptions') },
+    { icon: 'lifebuoy', label: 'Support', color: '#ef4444', onPress: () => navigation.getParent()?.navigate('Support') },
     primaryDoctor
       ? { icon: 'calendar-plus', label: 'Book Appointment', color: '#1d4ed8', onPress: () => navigation.navigate('MedicalAppointments', { book: true }) }
       : { icon: 'doctor', label: 'Find Doctor', color: '#1d4ed8', onPress: () => navigation.getParent()?.navigate('DoctorSearch') },
     { icon: 'video', label: 'Video Calls', color: '#7c3aed', onPress: () => navigation.navigate('MedicalVideo') },
     { icon: 'message-text', label: 'Messages', color: '#0ea5e9', onPress: () => navigation.navigate('MedicalMessages') },
-    { icon: 'pill', label: 'Prescriptions', color: '#10b981', onPress: () => navigation.navigate('MedicalPrescriptions') },
-    { icon: 'clipboard-text-clock', label: 'Medical History', color: '#f59e0b', onPress: () => navigation.navigate('MedicalHistory') },
     { icon: 'shield-check', label: 'Insurance', color: '#0ea5e9', onPress: () => navigation.getParent()?.navigate('InsuranceDetails') },
-    { icon: 'phone-alert', label: 'Emergency Contacts', color: '#f97316', onPress: () => navigation.getParent()?.navigate('EmergencyContact') },
     { icon: 'folder-heart', label: 'Health Records', color: '#22c55e', onPress: () => navigation.getParent()?.navigate('HealthRecords') },
-    { icon: 'heart-pulse', label: 'Record Vitals', color: '#ef4444', onPress: () => navigation.getParent()?.navigate('HealthRecords') },
-    { icon: 'storefront', label: 'E-Pharmacy', color: '#7c3aed', onPress: () => navigation.getParent()?.navigate('EPharmacy') },
     { icon: 'account-circle', label: 'My Profile', color: '#64748b', onPress: () => navigation.navigate('MedicalSettings') },
-    { icon: 'lifebuoy', label: 'Support', color: '#ef4444', onPress: () => navigation.getParent()?.navigate('Support') },
   ];
 
   if (isLoading) {
@@ -540,37 +535,20 @@ const MedicalHomeScreen = ({ navigation }) => {
 
       {/* Their doctor, then the three things done most with them. */}
       {primaryDoctor && (
-        <View style={styles.careRow}>
-          <TouchableOpacity
-            style={styles.careWho}
-            activeOpacity={0.8}
-            onPress={() => navigation.getParent()?.navigate('DoctorDetail', { doctorId: primaryDoctor.id })}
-            accessibilityRole="button"
-            accessibilityLabel={`Your doctor, Dr. ${primaryDoctor.name}. View profile`}
-          >
-            <View style={styles.ydAvatar}>
-              {primaryDoctor.photoURL ? (
-                <Image source={{ uri: resolveFileUrl(primaryDoctor.photoURL) }} style={{ width: '100%', height: '100%' }} />
-              ) : (
-                <Text style={styles.ydAvatarText}>{getInitials(primaryDoctor.name)}</Text>
-              )}
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.ydName} numberOfLines={2}>Dr. {primaryDoctor.name}</Text>
-              <Text style={styles.ydSpec} numberOfLines={1}>{primaryDoctor.spec}</Text>
-            </View>
-          </TouchableOpacity>
-          {[
-            { icon: 'calendar-plus', label: 'Schedule', go: () => navigation.navigate('MedicalAppointments', { book: true }) },
-            { icon: 'message-text', label: 'Message', go: () => navigation.navigate('MedicalMessages') },
-            { icon: 'emoticon-happy-outline', label: 'Check-In', go: openDailyCheckIn },
-          ].map((x) => (
-            <TouchableOpacity key={x.label} style={styles.careItem} onPress={x.go} activeOpacity={0.8} accessibilityRole="button" accessibilityLabel={x.label}>
-              <MaterialCommunityIcons name={x.icon} size={28} color="#ffffff" />
-              <Text style={styles.careItemText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{x.label}</Text>
-            </TouchableOpacity>
-          ))}
-        </View>
+        <CareCardMobile
+          style={styles.gapBelow}
+          label="Your doctor"
+          name={`Dr. ${primaryDoctor.name}`}
+          role={primaryDoctor.spec}
+          photo={primaryDoctor.photoURL}
+          status={primaryDoctor.status}
+          onOpen={() => navigation.getParent()?.navigate('DoctorDetail', { doctorId: primaryDoctor.id })}
+          actions={[
+            { icon: 'calendar-plus', label: 'Schedule', onPress: () => navigation.navigate('MedicalAppointments', { book: true }) },
+            { icon: 'message-text', label: 'Message', onPress: () => navigation.navigate('MedicalMessages') },
+            { icon: 'emoticon-happy-outline', label: 'Check in', onPress: openDailyCheckIn },
+          ]}
+        />
       )}
 
       {/* Find Doctor CTA Banner */}
@@ -1296,20 +1274,6 @@ const styles = StyleSheet.create({
   },
 
   /* Their doctor */
-  careRow: {
-    flexDirection: 'row', alignItems: 'center', paddingVertical: 11, paddingLeft: 10, marginBottom: 14, borderRadius: 22,
-    backgroundColor: MedicalColors.primary, boxShadow: '0px 4px 14px rgba(19,60,100,0.16)',
-  },
-  careWho: { flex: 2.1, flexDirection: 'row', alignItems: 'center', gap: 9, paddingRight: 6 },
-  careItem: { flex: 1, alignItems: 'center', gap: 3, paddingHorizontal: 4, borderLeftWidth: 1, borderLeftColor: 'rgba(255,255,255,0.28)' },
-  careItemText: { fontSize: 12, fontWeight: '600', color: '#ffffff' },
-  ydAvatar: {
-    width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', overflow: 'hidden',
-    backgroundColor: 'rgba(255,255,255,0.2)', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.4)',
-  },
-  ydAvatarText: { fontSize: 16, fontWeight: '800', color: 'white' },
-  ydName: { fontSize: 13, fontWeight: '800', color: 'white' },
-  ydSpec: { fontSize: 11.5, color: 'rgba(255,255,255,0.85)', marginTop: 1 },
 
 
   calNav: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 },

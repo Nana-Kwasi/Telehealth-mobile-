@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, StyleSheet, Animated, Easing, ScrollView, AccessibilityInfo, TouchableOpacity } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { useLiveProfile } from '../utils/locationBus';
 import { pickLocation } from './LocationSummaryCardMobile';
 import { fetchCurrentWeather, weatherTheme } from '../services/weatherService';
 
@@ -119,7 +120,8 @@ function AnimatedIcon({ theme, name, size, color, motion }) {
   );
 }
 
-export default function WeatherCardMobile({ profile, embedded = false, compact = false, strip = false }) {
+export default function WeatherCardMobile({ profile: given, embedded = false, compact = false, strip = false }) {
+  const profile = useLiveProfile(given);
   const { latitude, longitude, city, area, region, country } = pickLocation(profile);
   const [weather, setWeather] = useState(null);
   const [height, setHeight] = useState(0);
