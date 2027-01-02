@@ -674,11 +674,3 @@ export async function fetchUserNotifications(targetId, limitCount = 40) {
 export async function markNotificationRead(notifId) {
   await api(`/api/v1/homecare/notifications/${notifId}/read`, { method: 'PATCH' });
 }
-
-export async function registerPushToken(uid, token, collectionName = 'homeCareNurses') {
-  if (!uid || !token) return;
-  await api('/api/v1/push-tokens', {
-    method: 'POST',
-    body: { userId: uid, token, role: 'HOME_CARE_NURSE', platform: 'expo' },
-  });
-}

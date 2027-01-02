@@ -3,7 +3,7 @@ import { IonBubble } from '../components/EmptyStateMobile';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   View, Text, StyleSheet, FlatList, TouchableOpacity,
-  ActivityIndicator, RefreshControl, ScrollView,
+  ActivityIndicator, RefreshControl, ScrollView, DeviceEventEmitter,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { GREEN, toGreen } from '../constants/therapyGreen';
@@ -46,6 +46,11 @@ export default function NotificationsScreen({ navigation, route }) {
     if (!navigation?.addListener) return undefined;
     return navigation.addListener('focus', load);
   }, [navigation, load]);
+
+  useEffect(() => {
+    const sub = DeviceEventEmitter.addListener('notificationsChanged', load);
+    return () => sub.remove();
+  }, [load]);
 
   const openDetail = async (item) => {
     setDetail(item);

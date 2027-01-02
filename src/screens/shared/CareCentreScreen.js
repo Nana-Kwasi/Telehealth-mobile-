@@ -10,6 +10,7 @@ import { useRoute } from '@react-navigation/native';
 // Plain ground, the same as My Journal (no artwork behind the cards).
 const PlainGround = ({ children }) => <View style={{ flex: 1 }}>{children}</View>;
 import { api, getStoredUserId } from '../../services/apiClient';
+import { syncPhoneAlerts } from '../../services/phoneAlerts';
 
 /**
  * Medication reminders and check-ins, for the person receiving care.
@@ -123,6 +124,7 @@ export default function CareCentreScreen() {
       setAdding(false);
       setPick({ prescriptionId: '', times: ['08:00'] });
       load();
+      syncPhoneAlerts({ force: true });
     } catch (e) {
       Alert.alert('Could not set reminder', e?.message || 'Please try again.');
     }
@@ -136,7 +138,7 @@ export default function CareCentreScreen() {
     Alert.alert('Stop reminder?', `You will no longer be reminded about ${medication}.`, [
       { text: 'Keep it', style: 'cancel' },
       { text: 'Stop', style: 'destructive', onPress: async () => {
-          try { await api(`/api/v1/care/reminders/${id}`, { method: 'DELETE' }); load(); }
+          try { await api(`/api/v1/care/reminders/${id}`, { method: 'DELETE' }); load(); syncPhoneAlerts({ force: true }); }
           catch (e) { Alert.alert('Could not stop', e?.message || 'Please try again.'); }
         } },
     ]);

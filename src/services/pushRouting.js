@@ -46,6 +46,7 @@ const ROUTES = {
     '/dashboard/timeline': 'MedicalTimeline',
     '/dashboard/check-ins': 'TherapyCare',
     '/dashboard/settings': 'Settings',
+    '/dashboard/my-records': 'TherapyRecords',
   },
   medical: {
     '/dashboard/messages':      'MedicalMessages',
@@ -65,6 +66,8 @@ const ROUTES = {
     '/dashboard/timeline': 'MedicalTimeline',
     '/dashboard/check-ins': 'MedicalCare',
     '/dashboard/settings': 'MedicalSettings',
+    '/dashboard/my-records': 'MedicalRecords',
+    '/dashboard/schedule': 'MedicalAppointments',
   },
   therapist: {
     '/dashboard/messages':      'TherapistMessages',
@@ -167,6 +170,10 @@ const ROUTES = {
     '/dashboard/report-issue': 'ScanReportIssue',
     '/dashboard/settings': 'ScanSettings',
   },
+  homecare_nurse: {
+    '/dashboard/bookings': 'NurseBookings',
+    '/dashboard/settings': 'NurseAccount',
+  },
   scan_branch: {
     '/dashboard/orders': 'ScanBranchOrders',
     '/dashboard/diagnostics': 'ScanBranchOrders',
@@ -191,6 +198,8 @@ const ROOT_SCREEN = {
   lab_branch: 'LabBranchHome',
   scan: 'ScanHome',
   scan_branch: 'ScanBranchHome',
+  homecare_nurse: 'NurseDashboard',
+  homecare: 'HomeCareHome',
 };
 
 /**
@@ -212,6 +221,8 @@ const ROOT_STACK = {
   lab_branch: 'LabBranchMain',
   scan: 'ScanMain',
   scan_branch: 'ScanBranchMain',
+  homecare_nurse: 'HomeCareNurseMain',
+  homecare: 'HomeCareFlow',
 };
 
 export function stackForIntent(userIntent) {
@@ -235,13 +246,12 @@ const NOTIFICATIONS_SCREEN = {
 /**
  * Resolve a notification into a screen name.
  *
- * @returns the screen name, or null when this role has no mapping at all —
- *          the home-care navigators do not register a notification screen, and navigating to a name that does not exist
- *          throws rather than doing nothing.
+ * @returns the screen name, or null for an unknown role.
  */
 export function screenForNotification(link, userIntent) {
   const table = ROUTES[userIntent];
-  const fallback = NOTIFICATIONS_SCREEN[userIntent] || null;
+  // The home care navigators have no list screen; their home is the closest thing.
+  const fallback = NOTIFICATIONS_SCREEN[userIntent] || (userIntent?.startsWith('homecare') ? ROOT_SCREEN[userIntent] : null);
   if (!table) return fallback;
 
   const path = String(link || '').split('?')[0].replace(/\/+$/, '');
@@ -254,6 +264,21 @@ export function screenForNotification(link, userIntent) {
     .sort((a, b) => b.length - a.length)[0];
 
   return match ? table[match] : fallback;
+}
+
+/**
+ * Where a tapped push goes: { stack, screen, params }, or null to just open the app.
+ *
+ * A ringing call has no screen of its own: IncomingCallMobile rings over whatever is open.
+ */
+export function targetForPush(data, userIntent) {
+  if (!data || data.test || data.eventType === 'call.incoming') return null;
+  // Any patient can book home care, whichever dashboard they use.
+  const visit = /^\/home-care\/booking\/([\w-]+)/.exec(String(data.link || ''));
+  if (visit) return { stack: 'HomeCareFlow', screen: 'HomeCareBookingStatus', params: { bookingId: visit[1] } };
+  const stack = stackForIntent(userIntent);
+  const screen = screenForNotification(data.link, userIntent);
+  return stack && screen ? { stack, screen } : null;
 }
 
 /**

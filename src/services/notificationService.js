@@ -7,7 +7,7 @@
 // registers the device's push token so the backend can reach it, and reads the
 // stored rows for the notification screen and the bell badge.
 
-import { Platform } from 'react-native';
+import { DeviceEventEmitter, Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
 import * as Notifications from 'expo-notifications';
@@ -44,15 +44,67 @@ function pushProjectId() {
 // deprecated and no longer sufficient on its own: with only the old field set,
 // a notification arriving while the app was open displayed nothing. The old
 // field stays for any older runtime that still reads it.
+let openScreen = '';
+/** The navigator says which screen is showing, so a chat does not announce itself. */
+export function setOpenScreen(name) { openScreen = name || ''; }
+
 Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldShowAlert: true,
-    shouldShowBanner: true,
-    shouldShowList: true,
-    shouldPlaySound: true,
-    shouldSetBadge: true,
-  }),
+  handleNotification: async (notification) => {
+    const type = String(dataOf(notification).eventType || '');
+    // The ringing screen is already up (IncomingCallMobile), or the conversation is open.
+    const quiet = type === 'call.incoming' || (type.startsWith('message.') && /Messages$/.test(openScreen));
+    return {
+      shouldShowAlert: !quiet,
+      shouldShowBanner: !quiet,
+      shouldShowList: !quiet,
+      shouldPlaySound: !quiet,
+      shouldSetBadge: true,
+    };
+  },
 });
+
+/** The data sent with a push. Android keeps it in a different place when Firebase showed the notice itself. */
+export function dataOf(notification) {
+  const request = notification?.request || {};
+  const direct = request.content?.data;
+  if (direct && Object.keys(direct).length) return direct;
+  return request.trigger?.remoteMessage?.data || {};
+}
+
+/** Android sound and importance per kind of alert. The server sends these ids (PushMessage.channelFor). */
+async function createChannels() {
+  if (Platform.OS !== 'android') return;
+  const { MAX, HIGH, DEFAULT } = Notifications.AndroidImportance;
+  const make = (id, name, importance, more = {}) => Notifications.setNotificationChannelAsync(id, {
+    name,
+    importance,
+    lightColor: '#2f6b4a',
+    // Someone who hides private content on the lock screen has these hidden too.
+    lockscreenVisibility: Notifications.AndroidNotificationVisibility.PRIVATE,
+    ...more,
+  });
+  await Promise.all([
+    make('calls', 'Video calls', MAX, { sound: 'ringtone.wav', vibrationPattern: [0, 700, 500, 700, 500, 700] }),
+    make('urgent', 'Urgent', MAX),
+    make('messages', 'Messages', HIGH),
+    make('reminders', 'Medicine and appointment reminders', HIGH),
+    make('updates', 'Care updates', HIGH),
+    make('news', 'News and offers', DEFAULT),
+  ]);
+}
+
+/** True when the server can reach this phone, so the app need not raise its own alerts. */
+export async function hasServerPush() {
+  return Boolean(await AsyncStorage.getItem(TOKEN_KEY).catch(() => null));
+}
+
+/** Android talks to our own Firebase project; iPhones go through Expo. */
+async function deviceToken() {
+  if (Platform.OS === 'android') return String((await Notifications.getDevicePushTokenAsync())?.data || '');
+  const projectId = pushProjectId();
+  if (!projectId) return '';
+  return (await Notifications.getExpoPushTokenAsync({ projectId }))?.data || '';
+}
 
 /**
  * Ask for permission, get this device's Expo push token, and register it with
@@ -71,6 +123,8 @@ export async function registerForPushNotifications() {
     // getExpoPushTokenAsync, which throws and is caught below; the guard is not
     // reinstated because that would mean pulling in expo-device for one boolean.
 
+    // Android 13+ asks for permission only once a channel exists.
+    await createChannels();
     const existing = await Notifications.getPermissionsAsync();
     let status = existing.status;
     if (status !== 'granted') {
@@ -79,33 +133,17 @@ export async function registerForPushNotifications() {
     }
     if (status !== 'granted') return null;
 
-    // Android needs a channel before anything will display.
-    if (Platform.OS === 'android') {
-      await Notifications.setNotificationChannelAsync('default', {
-        name: 'Default',
-        importance: Notifications.AndroidImportance.DEFAULT,
-      });
-    }
-
-    const projectId = pushProjectId();
-    if (!projectId) {
-      console.warn(
-        '[push] No EAS projectId in app.json (extra.eas.projectId) — Expo cannot issue a '
-        + 'push token. Run `eas init` in the mobile project to create one.',
-      );
-      return null;
-    }
-    const tokenData = await Notifications.getExpoPushTokenAsync({ projectId });
-    const token = tokenData?.data;
-    if (!token) return null;
-
     const uid = await getStoredUserId();
     if (!uid) return null;
 
+    const token = await deviceToken();
+    if (!token) return null;
+
+    // Only a token the server has counts: without it the phone keeps raising its own alerts.
     await api('/api/v1/push-tokens', {
       method: 'POST',
       body: { userId: uid, token, platform: Platform.OS },
-    }).catch(() => null); // Registration is best-effort; never block startup.
+    });
 
     await AsyncStorage.setItem(TOKEN_KEY, token).catch(() => {});
     return token;
@@ -127,6 +165,13 @@ export async function registerForPushNotifications() {
  */
 export async function unregisterPushNotifications() {
   try {
+    // Nothing of this person's may stay on the lock screen, or ring later.
+    await Promise.all([
+      Notifications.cancelAllScheduledNotificationsAsync(),
+      Notifications.dismissAllNotificationsAsync(),
+      Notifications.setBadgeCountAsync(0),
+      AsyncStorage.multiRemove(['nessa.localReminders', 'nessa.alertsSeen']),
+    ]).catch(() => {});
     const token = await AsyncStorage.getItem(TOKEN_KEY);
     if (!token) return false;
     await api('/api/v1/push-tokens/unregister', {
@@ -157,7 +202,9 @@ export async function getPushStatus() {
     preferenceOn: true,
     // False means the BUILD cannot do push at all — nothing the user does on
     // this screen will change that, so the screen must not ask them to try.
-    configured: Boolean(pushProjectId()),
+    configured: Platform.OS === 'android' || Boolean(pushProjectId()),
+    // False when the server cannot reach this phone; reminders are then kept on the phone.
+    serverPush: await hasServerPush(),
   };
 
   try {
@@ -228,12 +275,19 @@ export async function fetchNotification(id) {
   return api(`/api/v1/notifications/mine/${id}`).catch(() => null);
 }
 
+/** The bells listen for this, so the number changes at once. */
+export const notificationsChanged = () => DeviceEventEmitter.emit('notificationsChanged');
+
 export async function markNotificationRead(id) {
-  return api(`/api/v1/notifications/mine/${id}/read`, { method: 'POST' }).catch(() => null);
+  const r = await api(`/api/v1/notifications/mine/${id}/read`, { method: 'POST' }).catch(() => null);
+  notificationsChanged();
+  return r;
 }
 
 export async function markAllNotificationsRead() {
-  return api('/api/v1/notifications/mine/read-all', { method: 'POST' }).catch(() => null);
+  const r = await api('/api/v1/notifications/mine/read-all', { method: 'POST' }).catch(() => null);
+  notificationsChanged();
+  return r;
 }
 
 /**
@@ -249,6 +303,8 @@ export function iconForEvent(eventType) {
     case 'diagnostic': return 'flask-outline';
     case 'therapy': return 'heart-outline';
     case 'couple': return 'people-outline';
+    case 'call': return 'videocam-outline';
+    case 'medication': return 'medkit-outline';
     case 'support': return 'help-buoy-outline';
     case 'account': return 'person-circle-outline';
     default: return 'notifications-outline';

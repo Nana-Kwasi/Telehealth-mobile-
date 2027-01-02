@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { NavigationContainer, useFocusEffect, useNavigation, getFocusedRouteNameFromRoute } from '@react-navigation/native';
 import { guardScreen } from '../components/ScreenGuard';
-import * as Notifications from 'expo-notifications';
 import { createStackNavigator } from '@react-navigation/stack';
 import { createDrawerNavigator } from '@react-navigation/drawer';
 import { View, ActivityIndicator, Alert, DeviceEventEmitter, AppState } from 'react-native';
@@ -12,8 +11,8 @@ import { touchActivity, isIdleExpired, clearActivity } from '../services/session
 import { api, clearSession } from '../services/apiClient';
 import { applyCoupleLandingIfNeeded } from '../services/coupleTherapyService';
 import { PRIVACY_STORAGE_KEY, syncPrivacyConsentToUser } from '../services/privacyConsentService';
-import { ensurePushRegistered, markNotificationRead } from '../services/notificationService';
-import { screenForNotification, stackForIntent } from '../services/pushRouting';
+import { ensurePushRegistered } from '../services/notificationService';
+import usePushNotifications from '../hooks/usePushNotifications';
 
 // Onboarding / Auth screens
 import IntroHomeScreen from '../screens/IntroHomeScreen';
@@ -1191,57 +1190,7 @@ const AppNavigator = () => {
     return () => sub.remove();
   }, []);
 
-  /**
-   * Tapping a push notification.
-   *
-   * The backend ships a `link` with every notification, but it is a web path
-   * because the same notification drives the web bell — nothing here read it,
-   * so a tap merely reopened the app wherever it was last left. This resolves
-   * the link against the signed-in role and navigates, and marks the
-   * notification read, since tapping it IS reading it.
-   *
-   * Two entry points, because they are genuinely different: a cold start
-   * carries the tap in getLastNotificationResponseAsync, while a tap on a
-   * running app arrives through the listener.
-   */
-  const handledResponse = useRef(null);
-
-  const openFromNotification = useCallback((response) => {
-    try {
-      const id = response?.notification?.request?.identifier;
-      // A cold start replays the same response to the listener as well; without
-      // this the user is navigated twice.
-      if (id && handledResponse.current === id) return;
-      if (id) handledResponse.current = id;
-
-      const data = response?.notification?.request?.content?.data || {};
-      if (data.test) return;   // the settings-screen test push goes nowhere
-
-      const screen = screenForNotification(data.link, userIntent);
-      const stack = stackForIntent(userIntent);
-      if (data.notificationId) markNotificationRead(data.notificationId).catch(() => {});
-      if (!screen || !stack || !navigationRef.current?.isReady()) return;
-      // Nested form on purpose: the target lives in a drawer under this stack
-      // screen, and a bare navigate(screen) from the root resolves nothing.
-      navigationRef.current.navigate(stack, { screen });
-    } catch {
-      /* A bad payload must never crash the app on launch. */
-    }
-  }, [userIntent]);
-
-  useEffect(() => {
-    // Only once the role is known — the same link maps to a different screen
-    // for a client and a doctor.
-    if (!isAuthenticated || !userIntent) return undefined;
-
-    let cancelled = false;
-    Notifications.getLastNotificationResponseAsync()
-      .then((response) => { if (!cancelled && response) openFromNotification(response); })
-      .catch(() => {});
-
-    const sub = Notifications.addNotificationResponseReceivedListener(openFromNotification);
-    return () => { cancelled = true; sub.remove(); };
-  }, [isAuthenticated, userIntent, openFromNotification]);
+  const onNavigation = usePushNotifications(navigationRef);
 
   const getInitialRoute = () => {
     if (isAuthenticated) {
@@ -1278,7 +1227,7 @@ const AppNavigator = () => {
   if (isLoading) return <LoadingScreen />;
 
   return (
-    <NavigationContainer ref={navigationRef} linking={linking}>
+    <NavigationContainer ref={navigationRef} linking={linking} onReady={onNavigation} onStateChange={onNavigation}>
       {isAuthenticated ? <PolicyUpdateGate userId={profile?.id} role={userRole} /> : null}
       {/* Rings over any screen when a clinician calls. Always mounted: an in-app
           login doesn't update isAuthenticated/userIntent here, so the component

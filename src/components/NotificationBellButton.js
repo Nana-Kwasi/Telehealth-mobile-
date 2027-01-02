@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { TouchableOpacity, View, Text, StyleSheet } from 'react-native';
+import { DeviceEventEmitter, TouchableOpacity, View, Text, StyleSheet } from 'react-native';
+import * as Notifications from 'expo-notifications';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { useFocusEffect } from '@react-navigation/native';
@@ -30,6 +31,8 @@ export default function NotificationBellButton({ screen = 'Notifications', tint 
     const res = await api('/api/v1/notifications/mine/unread-count').catch(() => null);
     const n = typeof res === 'number' ? res : res?.count ?? res?.unread ?? 0;
     setUnread(Number(n) || 0);
+    // The number on the app icon follows the bell.
+    if (res) Notifications.setBadgeCountAsync(Number(n) || 0).catch(() => {});
   }, []);
 
   // Refresh whenever the screen regains focus — coming back from the list
@@ -38,7 +41,8 @@ export default function NotificationBellButton({ screen = 'Notifications', tint 
 
   useEffect(() => {
     const t = setInterval(refresh, 60000);
-    return () => clearInterval(t);
+    const sub = DeviceEventEmitter.addListener('notificationsChanged', refresh);
+    return () => { clearInterval(t); sub.remove(); };
   }, [refresh]);
 
   return (

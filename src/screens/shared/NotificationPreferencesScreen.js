@@ -10,8 +10,9 @@ import { ZC as BASE_ZC, zcStyles as baseZcStyles } from '../../constants/zencare
 import { api } from '../../services/apiClient';
 import { ZC_GREEN, toGreen, zcGreenStyles } from '../../constants/therapyGreen';
 import {
-  getPushStatus, sendTestPush, registerForPushNotifications,
+  getPushStatus, sendTestPush, registerForPushNotifications, hasServerPush,
 } from '../../services/notificationService';
+import { showTestAlert, syncPhoneAlerts } from '../../services/phoneAlerts';
 
 /**
  * A person's own delivery controls.
@@ -66,7 +67,7 @@ export default function NotificationPreferencesScreen({ route }) {
       Alert.alert('Not saved', e?.message || 'Please try again.');
     } finally {
       setSaving(false);
-      if (key === 'pushEnabled') loadPush();
+      if (key === 'pushEnabled') { loadPush(); syncPhoneAlerts({ force: true }); }
     }
   };
 
@@ -81,6 +82,11 @@ export default function NotificationPreferencesScreen({ route }) {
   const runTest = async () => {
     setTesting(true);
     try {
+      if (!(await hasServerPush())) {
+        await showTestAlert();
+        Alert.alert('Test sent', 'It should appear in about 5 seconds. Close the app now to see it on your lock screen.');
+        return;
+      }
       const res = await sendTestPush();
       Alert.alert(
         res?.sent ? 'Test sent' : 'Nothing sent',
@@ -96,9 +102,11 @@ export default function NotificationPreferencesScreen({ route }) {
 
   /** Ask for OS permission, then register — for a device that has never been asked. */
   const enableOnThisDevice = async () => {
-    const token = await registerForPushNotifications();
-    await loadPush();
-    if (!token) {
+    await registerForPushNotifications();
+    await syncPhoneAlerts({ force: true });
+    const now = await getPushStatus();
+    setPush(now);
+    if (now.permission !== 'granted') {
       Alert.alert(
         'Not enabled',
         'This device did not grant permission for notifications. You can turn them on '
@@ -177,8 +185,9 @@ export default function NotificationPreferencesScreen({ route }) {
             <StatusLine
               ok={push.deviceRegistered}
               label={push.deviceRegistered
-                ? 'Registered to receive push'
-                : 'Not registered for push yet'}
+                ? 'Alerts arrive even when NessaHub is closed'
+                : 'Alerts arrive while NessaHub is open. Medicine and appointment reminders '
+                  + 'also arrive when it is closed.'}
             />
             <StatusLine
               ok={push.preferenceOn}

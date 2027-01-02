@@ -10,15 +10,10 @@ import NurseBookingsScreen from '../screens/home-care/nurse/NurseBookingsScreen'
 import NurseAccountScreen from '../screens/home-care/nurse/NurseAccountScreen';
 import NurseActiveVisitScreen from '../screens/home-care/nurse/NurseActiveVisitScreen';
 import NurseVisitReportScreen from '../screens/home-care/nurse/NurseVisitReportScreen';
-import { registerHomeCarePush } from '../services/homeCarePushService';
 
 const Drawer = createDrawerNavigator();
 
 function HomeCareNurseDrawerNavigator({ profile }) {
-  React.useEffect(() => {
-    if (profile?.id) registerHomeCarePush(profile.id, 'homeCareNurses');
-  }, [profile?.id]);
-
   return (
     <Drawer.Navigator
       drawerContent={(props) => <HomeCareNurseDrawerContent {...props} profile={profile} />}
