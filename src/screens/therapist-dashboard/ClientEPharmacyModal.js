@@ -13,6 +13,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { api } from '../../services/apiClient';
 import { DoctorColors } from '../../constants/colors';
 import { dedupePatientPharmacies, hasPatientPharmacy } from '../../utils/patientPharmacyDedupe';
+import PharmacyMatch from '../../components/PharmacyMatch';
 
 export default function ClientEPharmacyModal({ visible, onClose, therapistId }) {
   const [showEPharmacyModal, setShowEPharmacyModal] = useState(false);
@@ -139,6 +140,16 @@ export default function ClientEPharmacyModal({ visible, onClose, therapistId }) 
     setShowEphBrPicker(false);
   };
 
+  // A typed pharmacy turned out to be on NessaHub: select it in the directory instead.
+  const pickMatchedPharmacy = ({ ph, br, branches }) => {
+    setEphSource('platform');
+    setEphPharmacyId(ph.id);
+    setEphPharmacyName(ph.pharmacyName || ph.name || '');
+    setEphBranches(branches);
+    setEphBranchId(br.id);
+    setEphBranchName(br.branchName || '');
+  };
+
   const saveEPharmacy = async () => {
     if (selectedPatientIds.size === 0) {
       alert('Please select at least one client.');
@@ -165,7 +176,7 @@ export default function ClientEPharmacyModal({ visible, onClose, therapistId }) 
         ghanaDigitalAddress: (br?.ghanaDigitalAddress || ph?.ghanaDigitalAddress || '').trim(),
         latitude: coordinate(br?.latitude ?? ph?.latitude ?? br?.location?.latitude ?? ph?.location?.latitude),
         longitude: coordinate(br?.longitude ?? ph?.longitude ?? br?.location?.longitude ?? ph?.location?.longitude),
-        phone: (br?.phone || ph?.phone || '').trim(),
+        phone: (br?.phone || br?.contactNumber || ph?.phone || ph?.contactNumber || '').trim(),
         pharmacyId: ephPharmacyId,
         branchId: ephBranchId,
         pharmacyName: ephPharmacyName,
@@ -354,6 +365,7 @@ export default function ClientEPharmacyModal({ visible, onClose, therapistId }) 
                     value={pharmacyForm.phone}
                     onChangeText={v => setPharmacyForm(p => ({ ...p, phone: v }))}
                   />
+                  <PharmacyMatch name={pharmacyForm.name} phone={pharmacyForm.phone} onUse={pickMatchedPharmacy} />
                 </>
               )}
             </View>

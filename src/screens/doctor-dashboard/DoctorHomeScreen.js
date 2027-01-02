@@ -28,6 +28,7 @@ import AiAssistantFab from '../../components/AiAssistantFab';
 
 import FaqSection from '../../components/FaqSection';
 import WeatherCardMobile from '../../components/WeatherCardMobile';
+import PharmacyMatch from '../../components/PharmacyMatch';
 const TODAY = new Date().toISOString().split('T')[0];
 // The local date, for "is this day in the past": TODAY above is UTC.
 const localToday = () => {
@@ -333,6 +334,16 @@ export default function DoctorHomeScreen({ navigation }) {
     setShowEphBrPicker(false);
   };
 
+  // A typed pharmacy turned out to be on NessaHub: select it in the directory instead.
+  const pickMatchedPharmacy = ({ ph, br, branches }) => {
+    setEphSource('platform');
+    setEphPharmacyId(ph.id);
+    setEphPharmacyName(ph.pharmacyName || ph.name || '');
+    setEphBranches(branches);
+    setEphBranchId(br.id);
+    setEphBranchName(br.branchName || '');
+  };
+
   const saveEPharmacy = async () => {
     if (selectedPatientIds.size === 0) {
       alert('Please select at least one patient.');
@@ -359,7 +370,7 @@ export default function DoctorHomeScreen({ navigation }) {
         ghanaDigitalAddress: (br?.ghanaDigitalAddress || ph?.ghanaDigitalAddress || '').trim(),
         latitude: coordinate(br?.latitude ?? ph?.latitude ?? br?.location?.latitude ?? ph?.location?.latitude),
         longitude: coordinate(br?.longitude ?? ph?.longitude ?? br?.location?.longitude ?? ph?.location?.longitude),
-        phone: (br?.phone || ph?.phone || '').trim(),
+        phone: (br?.phone || br?.contactNumber || ph?.phone || ph?.contactNumber || '').trim(),
         pharmacyId: ephPharmacyId,
         branchId: ephBranchId,
         pharmacyName: ephPharmacyName,
@@ -891,6 +902,7 @@ export default function DoctorHomeScreen({ navigation }) {
                     value={pharmacyForm.phone}
                     onChangeText={v => setPharmacyForm(p => ({ ...p, phone: v }))}
                   />
+                  <PharmacyMatch name={pharmacyForm.name} phone={pharmacyForm.phone} onUse={pickMatchedPharmacy} />
                 </>
               )}
             </View>

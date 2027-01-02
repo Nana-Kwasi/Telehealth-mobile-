@@ -64,7 +64,7 @@ export function pharmacyEntryFromDirectory(ph, br, addedBy = 'patient') {
     ghanaDigitalAddress: pick('ghanaDigitalAddress'),
     latitude: num('latitude'),
     longitude: num('longitude'),
-    phone: String(br?.phone || ph?.phone || '').trim(),
+    phone: String(br?.phone || br?.contactNumber || ph?.phone || ph?.contactNumber || '').trim(),
     pharmacyId: ph?.id || null,
     branchId: br?.id || null,
     pharmacyName,
